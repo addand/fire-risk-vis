@@ -1,0 +1,67 @@
+import * as d3 from 'd3';
+import { card, COLORS, MARGIN } from './common.js';
+import { showTooltip, hideTooltip } from '../tooltip.js';
+
+/** V4: success rate vs withdrawal rate, with goal line and the max feasible spending. */
+export function createWithdrawalCurve(root) {
+  return {
+    update(vm) {
+      const c = vm.curve;
+      const { svg, width, height } = card(root, {
+        title: 'V4　提領率與成功率：每年最多能花多少？',
+        hint: '曲線跌破紫色目標線的位置，就是在你的風險偏好下最高可行的提領額。實心點是目前設定。',
+        height: 280,
+      });
+      const W = width();
+      svg.attr('width', W);
+      const iw = W - MARGIN.left - MARGIN.right;
+      const ih = height - MARGIN.top - MARGIN.bottom - 10;
+      const g = svg.append('g').attr('transform', `translate(${MARGIN.left},${MARGIN.top})`);
+      const x = d3.scaleLinear().domain(d3.extent(c.points, (p) => p.rate)).range([0, iw]);
+      const yMin = Math.min(0.5, d3.min(c.points, (p) => p.successRate), c.noIncomePoints ? d3.min(c.noIncomePoints, (p) => p.successRate) : 1);
+      const y = d3.scaleLinear().domain([Math.floor(yMin * 10) / 10, 1]).range([ih, 0]);
+      g.append('g').attr('class', 'grid').call(d3.axisLeft(y).ticks(5).tickSize(-iw).tickFormat(''));
+
+      if (c.points[0].interval) {
+        g.append('path').datum(c.points).attr('fill', COLORS.blueLight)
+          .attr('d', d3.area().x((p) => x(p.rate)).y0((p) => y(p.interval[0])).y1((p) => y(p.interval[1])));
+      }
+      if (c.noIncomePoints) {
+        g.append('path').datum(c.noIncomePoints).attr('fill', 'none').attr('stroke', COLORS.survive).attr('stroke-width', 2)
+          .attr('d', d3.line().x((p) => x(p.rate)).y((p) => y(p.successRate)));
+        const last = c.noIncomePoints.at(-1);
+        g.append('text').attr('x', x(last.rate)).attr('y', y(last.successRate) + 14).attr('text-anchor', 'end').attr('font-size', 11).attr('fill', COLORS.quiet).text('沒有年金');
+      }
+      g.append('path').datum(c.points).attr('fill', 'none').attr('stroke', COLORS.blue).attr('stroke-width', 2)
+        .attr('d', d3.line().x((p) => x(p.rate)).y((p) => y(p.successRate)));
+      g.append('line').attr('x1', 0).attr('x2', iw).attr('y1', y(c.target)).attr('y2', y(c.target))
+        .attr('stroke', COLORS.goal).attr('stroke-dasharray', '6 4').attr('stroke-width', 1.5);
+      g.append('text').attr('x', 4).attr('y', y(c.target) - 5).attr('font-size', 11).attr('fill', COLORS.goal).text(`目標 ${Math.round(c.target * 100)}%`);
+
+      if (c.maxRate >= x.domain()[0] && c.maxRate <= x.domain()[1]) {
+        g.append('line').attr('x1', x(c.maxRate)).attr('x2', x(c.maxRate)).attr('y1', y(c.target)).attr('y2', ih).attr('stroke', COLORS.goal).attr('stroke-width', 1.5);
+        g.append('text').attr('x', x(c.maxRate) + 5).attr('y', ih - 6).attr('font-size', 12).attr('font-weight', 700).attr('fill', COLORS.ink)
+          .text(`最高可行 ${vm.money(c.maxSpending)}（${(c.maxRate * 100).toFixed(2)}%）`);
+      }
+      const cur = c.points.reduce((a, b) => (Math.abs(b.rate - c.currentRate) < Math.abs(a.rate - c.currentRate) ? b : a));
+      if (c.currentRate >= x.domain()[0] && c.currentRate <= x.domain()[1]) {
+        g.append('circle').attr('cx', x(c.currentRate)).attr('cy', y(cur.successRate)).attr('r', 6)
+          .attr('fill', COLORS.ink).attr('stroke', '#fff').attr('stroke-width', 2);
+      }
+      const savings = vm.inputs.savings;
+      g.append('g').attr('class', 'axis').attr('transform', `translate(0,${ih})`)
+        .call(d3.axisBottom(x).ticks(6).tickFormat((r) => `${(r * 100).toFixed(1)}%\n`))
+        .call((s) => s.selectAll('.tick').append('text').attr('y', 28).attr('fill', COLORS.quiet).text((r) => vm.compact(r * savings)))
+        .call((s) => s.append('text').attr('x', iw).attr('y', 44).attr('fill', COLORS.quiet).attr('text-anchor', 'end').text('提領率／每年支出'));
+      g.append('g').attr('class', 'axis').call(d3.axisLeft(y).ticks(5).tickFormat(d3.format('.0%')));
+      g.append('rect').attr('width', iw).attr('height', ih).attr('fill', 'transparent')
+        .on('mousemove', (e) => {
+          const r = x.invert(d3.pointer(e)[0]);
+          const p = c.points.reduce((a, b) => (Math.abs(b.rate - r) < Math.abs(a.rate - r) ? b : a));
+          const ci = p.interval ? `<br>90% 區間 ${(p.interval[0] * 100).toFixed(1)}–${(p.interval[1] * 100).toFixed(1)}%` : '';
+          showTooltip(e, `提領率 ${(p.rate * 100).toFixed(1)}%（每年 ${vm.money(p.spending)}）<br>成功率 <strong>${(p.successRate * 100).toFixed(1)}%</strong>${ci}`);
+        })
+        .on('mouseleave', hideTooltip);
+    },
+  };
+}

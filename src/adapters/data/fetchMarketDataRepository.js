@@ -1,0 +1,26 @@
+/**
+ * Adapter: MarketDataRepository backed by static JSON files under
+ * public/data (served by Vite / GitHub Pages).
+ * @implements {import('../../application/ports.js').MarketDataRepository}
+ */
+const FILES = { us: 'us_shiller_annual.json', tw: 'tw_annual.json' };
+
+export function createFetchMarketDataRepository(baseUrl = import.meta.env?.BASE_URL ?? '/', fetchImpl = fetch) {
+  const cache = new Map();
+  return {
+    available: () => Object.keys(FILES),
+    async load(id) {
+      if (!FILES[id]) throw new Error(`unknown dataset ${id}`);
+      if (!cache.has(id)) {
+        cache.set(
+          id,
+          fetchImpl(`${baseUrl}data/${FILES[id]}`).then((r) => {
+            if (!r.ok) throw new Error(`無法載入資料 ${FILES[id]}（${r.status}）`);
+            return r.json();
+          }),
+        );
+      }
+      return cache.get(id);
+    },
+  };
+}

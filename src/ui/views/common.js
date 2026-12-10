@@ -1,0 +1,61 @@
+import * as d3 from 'd3';
+
+export const COLORS = {
+  ink: '#1f2328',
+  quiet: '#5b6470',
+  grid: '#e6e8eb',
+  axis: '#8a929c',
+  blue: '#2563a8',
+  blueMid: '#9dbde0',
+  blueLight: '#d6e4f3',
+  ruin: '#d9480f',
+  goal: '#6b4fbb',
+  survive: '#b8bec6',
+  shade: '#f1f3f5',
+};
+
+export const MARGIN = { top: 16, right: 24, bottom: 36, left: 64 };
+
+/** Card scaffolding: title, one-line reading hint, svg. */
+export function card(root, { title, hint, height = 260 }) {
+  root.innerHTML = '';
+  const h = document.createElement('h3');
+  h.textContent = title;
+  const p = document.createElement('p');
+  p.className = 'hint';
+  p.textContent = hint;
+  root.append(h, p);
+  const width = () => Math.max(320, root.clientWidth - 32);
+  const svg = d3.select(root).append('svg').attr('height', height).attr('role', 'img').attr('aria-label', title);
+  return { svg, width, height, hintEl: p };
+}
+
+export function ageAxis(g, x, innerH) {
+  g.append('g')
+    .attr('class', 'axis')
+    .attr('transform', `translate(0,${innerH})`)
+    .call(d3.axisBottom(x).ticks(8).tickFormat((d) => `${d}`))
+    .call((s) => s.append('text').attr('x', x.range()[1]).attr('y', 30).attr('fill', COLORS.quiet).attr('text-anchor', 'end').text('年齡'));
+}
+
+export function shadeSpans(g, x, innerH, { incomeAge, ltc, startAge }) {
+  if (incomeAge !== null && incomeAge !== undefined && incomeAge > startAge) {
+    g.append('rect').attr('x', x(startAge)).attr('width', Math.max(0, x(Math.min(incomeAge, x.domain()[1])) - x(startAge)))
+      .attr('y', 0).attr('height', innerH).attr('fill', COLORS.shade);
+    if (incomeAge <= x.domain()[1]) {
+      g.append('line').attr('x1', x(incomeAge)).attr('x2', x(incomeAge)).attr('y1', 0).attr('y2', innerH)
+        .attr('stroke', COLORS.axis).attr('stroke-dasharray', '3 3');
+      g.append('text').attr('x', x(incomeAge) + 4).attr('y', 12).attr('font-size', 11).attr('fill', COLORS.quiet).text(`${incomeAge} 歲起領年金`);
+      g.append('text').attr('x', x(startAge) + 4).attr('y', 12).attr('font-size', 11).attr('fill', COLORS.quiet).text('過渡期');
+    }
+  }
+  if (ltc) {
+    const a = Math.max(ltc.startAge, x.domain()[0]);
+    const b = Math.min(ltc.endAge, x.domain()[1]);
+    if (b > a) {
+      g.append('rect').attr('x', x(a)).attr('width', x(b) - x(a)).attr('y', 0).attr('height', innerH)
+        .attr('fill', COLORS.ruin).attr('opacity', 0.06);
+      g.append('text').attr('x', x(a) + 4).attr('y', innerH - 6).attr('font-size', 11).attr('fill', COLORS.quiet).text('長照期');
+    }
+  }
+}

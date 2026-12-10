@@ -1,0 +1,25 @@
+{
+  "name": "fire-risk-vis",
+  "version": "1.0.0",
+  "description": "Goal-Aware Retirement Risk Visualization (InfoVis final project)",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "data:us": "python3 -I scripts/preprocess_shiller.py data-raw/ie_data.xls public/data/us_shiller_annual.json"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "d3": "^7.9.2"
+  },
+  "devDependencies": {
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  },
+  "type": "module",
+  "private": true
+}

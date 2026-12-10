@@ -1,0 +1,73 @@
+# Goal-Aware Retirement Risk Visualization
+
+InfoVis 期末專題：重新設計 Engaging Data 的〈Visualizing the 4% rule〉。網站回答的不是「4% 法則成功率 96.7%」，而是：
+
+> **在我要求的成功率之下，我每年最多能花多少？萬一失敗，通常幾歲會發生？**
+
+設計依據 Wesslen et al. (2022, TVCG) §7.1–7.4。完整規劃見課程專案中的規劃文件。
+
+## 開發
+
+```bash
+npm install
+npm run dev        # http://localhost:5173
+npm test           # Vitest：domain / application / adapters 單元測試
+npm run build      # 輸出 dist/
+npm run data:us    # 由 data-raw/ie_data.xls 重新產生 public/data/us_shiller_annual.json
+```
+
+推到 `main` 後，GitHub Actions 會跑測試、建置並部署到 GitHub Pages（repo 需公開，或帳號支援私人 repo 的 Pages；Settings → Pages → Source 選 GitHub Actions）。
+
+## 架構（Clean Architecture）
+
+依賴方向只能由外往內：`ui → adapters → application → domain`。
+
+```
+src/
+  domain/          純函式，不碰 DOM／D3／fetch
+    portfolio.js     組合報酬、再平衡、年化報酬
+    cashflows.js     勞保年金（提前／延後 ±4%）、勞退、長照衝擊、稅
+    simulate.js      單一路徑：年初提領 → 套用當年報酬；記錄耗盡年齡
+    sequences.js     歷史循環、循環式區塊拔靴（block bootstrap）
+    scenarios.js     壓力情境：歷史重演、最差／最佳區間、波動放大
+    statistics.js    分位數帶、累積失敗曲線、quantile dot plot、Wilson 區間
+    riskProfiles.js  保守 99%／穩健 95%／積極 85%
+    rng.js           固定種子亂數（每位受試者看到同一份 MC 結果）
+  application/     Use cases（只依賴 domain 與 ports）
+    inputs.js          使用者輸入 → domain Plan；預設值
+    buildSequences.js  建立報酬序列（同一組序列供多個 use case 共用）
+    runSimulation.js   主要模擬報告（V0–V3、V6）
+    findMaxWithdrawal.js  二分搜尋：達到目標成功率的最高支出（T4）
+    withdrawalCurve.js    提領率 2%–7% 的成功率曲線（V4）
+    compareScenarios.js   壓力測試（V5）
+    ports.js           MarketDataRepository 介面
+  adapters/        介面轉接
+    data/              以 fetch 讀 public/data/*.json 的 repository
+    presenters/        report → view model（結論句、圖表資料、格式化）
+    state/urlState.js  設定 ↔ 網址 hash（#spend=40000&stock=80&goal=95）
+    controller.js      持有目前輸入、呼叫 use cases、發布 view model
+  ui/              D3 視圖與設定面板（只吃 view model）
+    views/             V1 區間帶、V2 耗盡年齡點圖、V3 累積耗盡、V4 提領率曲線、V5 情境、V6 順序風險
+    controls/panel.js  左側設定面板與 ? 說明
+  main.js          Composition root：唯一知道所有層的地方
+tests/             對應各層的單元測試（含以真實 Shiller 資料驗證）
+scripts/           一次性資料前處理（Python）
+```
+
+## 資料與假設
+
+- **美國**：Robert J. Shiller `ie_data.xls`（[shillerdata.com](https://shillerdata.com/)），取每年 1 月值計算年度報酬，1871–2025 共 155 年。
+  - 股票：Real Total Return Price（含股利再投入）
+  - 債券：Real Total Bond Returns（10 年期公債）
+  - 通膨：CPI
+  - 名目報酬 = (1 + 實質報酬) × (1 + 通膨) − 1
+- **現金**：Shiller 沒有短期利率序列，假設實質報酬 0%（名目 = 通膨）。待決。
+- **提領時點**：年初提領，再套用當年報酬（較保守）。
+- **年金與長照**：以實質金額計（假設跟著通膨調整）。
+- **台灣模式**：尚未加入資料（TAIEX、央行利率、主計總處 CPI，1975 年起）。
+
+驗證（`tests/application/usecases.test.js`）：4% 提領、30 年、75/25、無費用 → 歷史循環成功率 97.6%（126 個循環），失敗的起始年是 1965、1966、1968、1969，與 4% 法則文獻一致。
+
+## AI 使用
+
+課程期末專題 AI 政策為「Open, logged」，紀錄見 [AI_LOG.md](AI_LOG.md)。
