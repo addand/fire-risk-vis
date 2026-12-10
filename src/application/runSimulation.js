@@ -36,7 +36,8 @@ export function runSimulation(dataset, inputs, sequences = buildSequences(datase
     bands: balanceBands(paths, plan.retireAge, inputs.display ?? 'real'),
     failureCurve: failureCurve(paths, plan.retireAge, plan.years),
     failureBeforeCheckAge: failureBefore(paths, inputs.checkAge ?? endAge + 1),
-    ruinDots: ruinAgeDots(paths, 50),
+    // few historical cycles (Taiwan): one dot per cycle instead of quantiles
+    ruinDots: ruinAgeDots(paths, Math.min(50, paths.length)),
     medianRuinAge: medianRuinAge(paths),
     earliestRuinAge: earliestRuinAge(paths),
     terminal: terminalSummary(paths, inputs.display ?? 'real'),

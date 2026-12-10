@@ -42,7 +42,9 @@ controller.subscribe((vm) => {
   renderSummary(document.getElementById('v0'), vm);
   views.forEach((v) => v.update(vm));
   document.getElementById('foot').textContent =
-    `資料：${vm.dataset.name} ${vm.dataset.firstYear}–${vm.dataset.lastYear}（Robert J. Shiller, ie_data.xls）。現金假設實質報酬 0%。本網站為課程研究原型，不構成投資建議。`;
+    vm.dataset.id === 'tw'
+      ? `資料：${vm.dataset.name} ${vm.dataset.firstYear}–${vm.dataset.lastYear}（證交所加權指數與報酬指數、中央銀行利率、主計總處 CPI）。現金 = 一年期存款利率。本網站為課程研究原型，不構成投資建議。`
+      : `資料：${vm.dataset.name} ${vm.dataset.firstYear}–${vm.dataset.lastYear}（Robert J. Shiller, ie_data.xls）。現金假設實質報酬 0%。本網站為課程研究原型，不構成投資建議。`;
 });
 
 window.addEventListener('hashchange', () => controller.update(decodeHash(location.hash)));

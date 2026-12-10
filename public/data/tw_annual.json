@@ -1,0 +1,471 @@
+{
+"id": "tw",
+"name": "台灣（TAIEX）",
+"currency": "TWD",
+"source": "TWSE TAIEX & TAIEX Total Return Index; CBC interest rates; DGBAS CPI",
+"notes": "Stock = TAIEX price return x dividend factor; before 2003 the 2003-2025 geometric-mean dividend factor (3.64%/yr) is assumed. Bond = 10Y government bond from 1995; 1-year deposit rate before that. Cash = 1-year deposit rate. Inflation = DGBAS CPI Dec/Dec.",
+"assumedDividendYield": 0.036394,
+"firstYear": 1975,
+"lastYear": 2025,
+"years": [
+{
+"year": 1975,
+"stock": 0.771951,
+"bond": 0.12,
+"cash": 0.12,
+"inflation": 0.001943,
+"dividend": "assumed",
+"bondSource": "deposit1y"
+},
+{
+"year": 1976,
+"stock": 0.168643,
+"bond": 0.12,
+"cash": 0.12,
+"inflation": 0.036199,
+"dividend": "assumed",
+"bondSource": "deposit1y"
+},
+{
+"year": 1977,
+"stock": 0.254254,
+"bond": 0.1075,
+"cash": 0.1075,
+"inflation": 0.067686,
+"dividend": "assumed",
+"bondSource": "deposit1y"
+},
+{
+"year": 1978,
+"stock": 0.225041,
+"bond": 0.095,
+"cash": 0.095,
+"inflation": 0.076541,
+"dividend": "assumed",
+"bondSource": "deposit1y"
+},
+{
+"year": 1979,
+"stock": 0.069719,
+"bond": 0.095,
+"cash": 0.095,
+"inflation": 0.125102,
+"dividend": "assumed",
+"bondSource": "deposit1y"
+},
+{
+"year": 1980,
+"stock": 0.053178,
+"bond": 0.125,
+"cash": 0.125,
+"inflation": 0.221901,
+"dividend": "assumed",
+"bondSource": "deposit1y"
+},
+{
+"year": 1981,
+"stock": 0.022624,
+"bond": 0.125,
+"cash": 0.125,
+"inflation": 0.090801,
+"dividend": "assumed",
+"bondSource": "deposit1y"
+},
+{
+"year": 1982,
+"stock": -0.16572,
+"bond": 0.13,
+"cash": 0.13,
+"inflation": 0.024249,
+"dividend": "assumed",
+"bondSource": "deposit1y"
+},
+{
+"year": 1983,
+"stock": 0.780213,
+"bond": 0.09,
+"cash": 0.09,
+"inflation": -0.011837,
+"dividend": "assumed",
+"bondSource": "deposit1y"
+},
+{
+"year": 1984,
+"stock": 0.139976,
+"bond": 0.085,
+"cash": 0.085,
+"inflation": 0.016449,
+"dividend": "assumed",
+"bondSource": "deposit1y"
+},
+{
+"year": 1985,
+"stock": 0.032746,
+"bond": 0.08,
+"cash": 0.08,
+"inflation": -0.013017,
+"dividend": "assumed",
+"bondSource": "deposit1y"
+},
+{
+"year": 1986,
+"stock": 0.289548,
+"bond": 0.0625,
+"cash": 0.0625,
+"inflation": 0.026199,
+"dividend": "assumed",
+"bondSource": "deposit1y"
+},
+{
+"year": 1987,
+"stock": 1.333744,
+"bond": 0.05,
+"cash": 0.05,
+"inflation": 0.019278,
+"dividend": "assumed",
+"bondSource": "deposit1y"
+},
+{
+"year": 1988,
+"stock": 1.267407,
+"bond": 0.05,
+"cash": 0.05,
+"inflation": 0.011075,
+"dividend": "assumed",
+"bondSource": "deposit1y"
+},
+{
+"year": 1989,
+"stock": 0.948472,
+"bond": 0.0525,
+"cash": 0.0525,
+"inflation": 0.031345,
+"dividend": "assumed",
+"bondSource": "deposit1y"
+},
+{
+"year": 1990,
+"stock": -0.512163,
+"bond": 0.095,
+"cash": 0.095,
+"inflation": 0.045588,
+"dividend": "assumed",
+"bondSource": "deposit1y"
+},
+{
+"year": 1991,
+"stock": 0.038771,
+"bond": 0.095,
+"cash": 0.095,
+"inflation": 0.038912,
+"dividend": "assumed",
+"bondSource": "deposit1y"
+},
+{
+"year": 1992,
+"stock": -0.229176,
+"bond": 0.08262,
+"cash": 0.08262,
+"inflation": 0.034146,
+"dividend": "assumed",
+"bondSource": "deposit1y"
+},
+{
+"year": 1993,
+"stock": 0.863009,
+"bond": 0.0779,
+"cash": 0.0779,
+"inflation": 0.046255,
+"dividend": "assumed",
+"bondSource": "deposit1y"
+},
+{
+"year": 1994,
+"stock": 0.21404,
+"bond": 0.07585,
+"cash": 0.07585,
+"inflation": 0.026554,
+"dividend": "assumed",
+"bondSource": "deposit1y"
+},
+{
+"year": 1995,
+"stock": -0.248162,
+"bond": 0.101982,
+"cash": 0.0729,
+"inflation": 0.045639,
+"dividend": "assumed",
+"bondSource": "gov10y"
+},
+{
+"year": 1996,
+"stock": 0.393057,
+"bond": 0.118824,
+"cash": 0.0673,
+"inflation": 0.025256,
+"dividend": "assumed",
+"bondSource": "gov10y"
+},
+{
+"year": 1997,
+"stock": 0.223725,
+"bond": 0.05364,
+"cash": 0.0602,
+"inflation": 0.002653,
+"dividend": "assumed",
+"bondSource": "gov10y"
+},
+{
+"year": 1998,
+"stock": -0.187516,
+"bond": 0.071607,
+"cash": 0.06025,
+"inflation": 0.021167,
+"dividend": "assumed",
+"bondSource": "gov10y"
+},
+{
+"year": 1999,
+"stock": 0.364247,
+"bond": 0.072936,
+"cash": 0.0544,
+"inflation": 0.001481,
+"dividend": "assumed",
+"bondSource": "gov10y"
+},
+{
+"year": 2000,
+"stock": -0.418075,
+"bond": 0.069751,
+"cash": 0.0503,
+"inflation": 0.016385,
+"dividend": "assumed",
+"bondSource": "gov10y"
+},
+{
+"year": 2001,
+"stock": 0.212762,
+"bond": 0.175103,
+"cash": 0.05,
+"inflation": -0.016848,
+"dividend": "assumed",
+"bondSource": "gov10y"
+},
+{
+"year": 2002,
+"stock": -0.168746,
+"bond": 0.083744,
+"cash": 0.0241,
+"inflation": 0.007767,
+"dividend": "assumed",
+"bondSource": "gov10y"
+},
+{
+"year": 2003,
+"stock": 0.352417,
+"bond": 0.139903,
+"cash": 0.0186,
+"inflation": -0.000612,
+"dividend": "official",
+"bondSource": "gov10y"
+},
+{
+"year": 2004,
+"stock": 0.075932,
+"bond": -0.017955,
+"cash": 0.014,
+"inflation": 0.016159,
+"dividend": "official",
+"bondSource": "gov10y"
+},
+{
+"year": 2005,
+"stock": 0.107948,
+"bond": 0.076271,
+"cash": 0.0152,
+"inflation": 0.022046,
+"dividend": "interpolated",
+"bondSource": "gov10y"
+},
+{
+"year": 2006,
+"stock": 0.241128,
+"bond": 0.026219,
+"cash": 0.0199,
+"inflation": 0.006836,
+"dividend": "interpolated",
+"bondSource": "gov10y"
+},
+{
+"year": 2007,
+"stock": 0.129434,
+"bond": -0.007533,
+"cash": 0.022,
+"inflation": 0.033247,
+"dividend": "interpolated",
+"bondSource": "gov10y"
+},
+{
+"year": 2008,
+"stock": -0.430688,
+"bond": 0.025615,
+"cash": 0.0262,
+"inflation": 0.01269,
+"dividend": "official",
+"bondSource": "gov10y"
+},
+{
+"year": 2009,
+"stock": 0.833449,
+"bond": 0.088081,
+"cash": 0.0142,
+"inflation": -0.002461,
+"dividend": "official",
+"bondSource": "gov10y"
+},
+{
+"year": 2010,
+"stock": 0.135736,
+"bond": 0.026879,
+"cash": 0.0089,
+"inflation": 0.012337,
+"dividend": "official",
+"bondSource": "gov10y"
+},
+{
+"year": 2011,
+"stock": -0.179789,
+"bond": 0.012859,
+"cash": 0.0113,
+"inflation": 0.020275,
+"dividend": "official",
+"bondSource": "gov10y"
+},
+{
+"year": 2012,
+"stock": 0.129415,
+"bond": 0.028214,
+"cash": 0.0136,
+"inflation": 0.01618,
+"dividend": "official",
+"bondSource": "gov10y"
+},
+{
+"year": 2013,
+"stock": 0.151412,
+"bond": -0.008842,
+"cash": 0.0136,
+"inflation": 0.003313,
+"dividend": "official",
+"bondSource": "gov10y"
+},
+{
+"year": 2014,
+"stock": 0.113898,
+"bond": 0.002952,
+"cash": 0.0136,
+"inflation": 0.006071,
+"dividend": "official",
+"bondSource": "gov10y"
+},
+{
+"year": 2015,
+"stock": -0.068712,
+"bond": 0.033651,
+"cash": 0.0136,
+"inflation": 0.00127,
+"dividend": "official",
+"bondSource": "gov10y"
+},
+{
+"year": 2016,
+"stock": 0.155898,
+"bond": 0.063158,
+"cash": 0.0121,
+"inflation": 0.016917,
+"dividend": "official",
+"bondSource": "gov10y"
+},
+{
+"year": 2017,
+"stock": 0.195234,
+"bond": -0.012298,
+"cash": 0.0104,
+"inflation": 0.012165,
+"dividend": "official",
+"bondSource": "gov10y"
+},
+{
+"year": 2018,
+"stock": -0.046447,
+"bond": 0.020909,
+"cash": 0.0104,
+"inflation": -0.000616,
+"dividend": "interpolated",
+"bondSource": "gov10y"
+},
+{
+"year": 2019,
+"stock": 0.286727,
+"bond": 0.026752,
+"cash": 0.0104,
+"inflation": 0.011512,
+"dividend": "interpolated",
+"bondSource": "gov10y"
+},
+{
+"year": 2020,
+"stock": 0.271215,
+"bond": 0.030248,
+"cash": 0.0104,
+"inflation": 0.000406,
+"dividend": "official",
+"bondSource": "gov10y"
+},
+{
+"year": 2021,
+"stock": 0.270631,
+"bond": 0.008322,
+"cash": 0.0077,
+"inflation": 0.026308,
+"dividend": "official",
+"bondSource": "gov10y"
+},
+{
+"year": 2022,
+"stock": -0.186772,
+"bond": -0.051035,
+"cash": 0.0077,
+"inflation": 0.027118,
+"dividend": "official",
+"bondSource": "gov10y"
+},
+{
+"year": 2023,
+"stock": 0.314827,
+"bond": 0.000725,
+"cash": 0.0145,
+"inflation": 0.02698,
+"dividend": "official",
+"bondSource": "gov10y"
+},
+{
+"year": 2024,
+"stock": 0.31733,
+"bond": -0.006355,
+"cash": 0.0158,
+"inflation": 0.021017,
+"dividend": "official",
+"bondSource": "gov10y"
+},
+{
+"year": 2025,
+"stock": 0.294731,
+"bond": 0.012624,
+"cash": 0.017,
+"inflation": 0.013049,
+"dividend": "official",
+"bondSource": "gov10y"
+}
+]
+}

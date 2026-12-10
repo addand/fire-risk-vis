@@ -14,6 +14,20 @@ export const US_SCENARIOS = Object.freeze([
   { id: 'highvol', label: '高波動：股票波動 ×1.5', scenario: { kind: 'volatility', factor: 1.5 } },
 ]);
 
+/** Taiwan stress scenarios anchored on Taiwan's own market history. */
+export const TW_SCENARIOS = Object.freeze([
+  { id: 'normal', label: '一般', scenario: { kind: 'normal' } },
+  { id: 'crash1990', label: '股市泡沫破裂：1990 重演', scenario: { kind: 'replay', fromYear: 1990, length: 1 } },
+  { id: 'crash2000', label: '網路泡沫：2000 重演', scenario: { kind: 'replay', fromYear: 2000, length: 1 } },
+  { id: 'crash2008', label: '金融海嘯：2008 重演', scenario: { kind: 'replay', fromYear: 2008, length: 1 } },
+  { id: 'boom', label: '暴漲：歷史最佳 3 年', scenario: { kind: 'best', length: 3 } },
+  { id: 'highvol', label: '高波動：股票波動 ×1.5', scenario: { kind: 'volatility', factor: 1.5 } },
+]);
+
+export function scenariosFor(datasetId) {
+  return datasetId === 'tw' ? TW_SCENARIOS : US_SCENARIOS;
+}
+
 /** Use case: terminal balance point + interval and success rate per scenario. */
 export function compareScenarios(dataset, inputs, scenarios = US_SCENARIOS) {
   const plan = planFromInputs(inputs);

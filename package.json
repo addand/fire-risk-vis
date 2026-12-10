@@ -8,7 +8,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "data:us": "python3 -I scripts/preprocess_shiller.py data-raw/ie_data.xls public/data/us_shiller_annual.json"
+    "data:us": "python3 -I scripts/preprocess_shiller.py data-raw/ie_data.xls public/data/us_shiller_annual.json",
+    "data:tw": "python3 -I scripts/preprocess_taiwan.py data-raw/tw public/data/tw_annual.json"
   },
   "keywords": [],
   "author": "",

@@ -57,5 +57,9 @@ export function presentSummary({ report, maxWithdrawal, inputs, dataset, money, 
     inputs.source === 'mc'
       ? `Monte Carlo：從 ${dataset.firstYear}–${dataset.lastYear} 年資料以 ${inputs.blockLength} 年區塊重抽 ${n} 條路徑（固定亂數種子）。100 種情境中，${profile?.label ?? '目標'}最多容許 ${allowedFailuresPer100(inputs.target)} 種用完錢。`
       : `歷史循環：${n} 個彼此高度重疊的 ${report.plan.years} 年區段（${dataset.firstYear}–${dataset.lastYear}），真正獨立的只有約 ${Math.max(1, Math.floor(dataset.years.length / report.plan.years))} 段，結果不是未來預測。`;
-  return { lines, caveat };
+  const twNote =
+    dataset.id === 'tw'
+      ? ` 台灣資料：2003 年前沒有官方報酬指數，股利以 2003 年後平均（每年約 ${((dataset.assumedDividendYield ?? 0) * 100).toFixed(1)}%）補上；1995 年前債券以一年期存款利率代替。`
+      : '';
+  return { lines, caveat: caveat + twNote };
 }

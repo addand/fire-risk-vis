@@ -30,7 +30,7 @@ function numberField(controller, { key, label, help, min, max, step, scale = 1, 
     'div',
     { class: 'field' },
     h('label', { for: `f-${key}` }, label, help ? helpBadge(help) : null),
-    h('div', { class: 'input-wrap' }, input, unit ? h('span', { class: 'unit' }, unit) : null),
+    h('div', { class: 'input-wrap' }, input, unit ? h('span', { class: unit === '$' ? 'unit unit-money' : 'unit' }, unit === '$' ? '' : unit) : null),
   );
   return { row, sync: (inputs) => {
     if (document.activeElement === input) return;
@@ -63,7 +63,7 @@ export function renderPanel(root, controller) {
   const data = section('資料與模擬');
   add(data, segmented(controller, {
     key: 'datasetId', label: '市場資料',
-    help: '美國：Shiller 1871 年起的 S&P 500、10 年期公債與 CPI。台灣模式：資料整理中。',
+    help: '美國：Shiller 1871 年起的 S&P 500、10 年期公債與 CPI（美元）。台灣：1975 年起的加權指數（含股利）、十年期公債／一年期存款與主計總處 CPI（新台幣），只有約 22 個 30 年循環，預設用 Monte Carlo。',
     options: [['us', '美國'], ['tw', '台灣']],
   }));
   add(data, segmented(controller, {
@@ -87,8 +87,8 @@ export function renderPanel(root, controller) {
 
   const basics = section('現況');
   const fields = [
-    { key: 'savings', label: '退休時資產', step: 10000, min: 0, help: '退休第一天的投資組合市值。' },
-    { key: 'spending', label: '每年支出', step: 1000, min: 0, help: '第 1 年的提領額，之後每年依 CPI 調整，維持購買力（同 4% 法則）。' },
+    { key: 'savings', label: '退休時資產', unit: '$', step: 10000, min: 0, help: '退休第一天的投資組合市值。' },
+    { key: 'spending', label: '每年支出', unit: '$', step: 1000, min: 0, help: '第 1 年的提領額，之後每年依 CPI 調整，維持購買力（同 4% 法則）。' },
     { key: 'retireAge', label: '退休年齡', step: 1, min: 20, max: 80, unit: '歲' },
     { key: 'years', label: '退休年數', step: 1, min: 10, max: 60, unit: '年', help: '40 歲退休只算 30 年只到 70 歲；可以試試 50 年。' },
     { key: 'stockPct', label: '股票', step: 5, min: 0, max: 100, unit: '%', help: '每年年初再平衡回這個比例。' },
@@ -101,9 +101,9 @@ export function renderPanel(root, controller) {
   add(basics, segmented(controller, { key: 'display', label: '金額顯示', help: '實質 = 以今天的購買力表示。', options: [['real', '實質'], ['nominal', '名目']] }));
 
   const income = section('退休收入', '每年需要從投資組合提領的金額會扣掉當年的年金收入（不低於 0）。年金假設跟著通膨調整。');
-  add(income, numberField(controller, { key: 'pensionMonthly', label: '勞保年金／其他退休收入（月）', step: 1000, min: 0, help: '填 65 歲可領的月金額（可用勞保局試算）。提前請領每年減 4%（最多 20%），延後每年加 4%（最多 20%），網站自動換算。' }));
+  add(income, numberField(controller, { key: 'pensionMonthly', label: '勞保年金／其他退休收入（月）', unit: '$', step: 1000, min: 0, help: '填 65 歲可領的月金額（可用勞保局試算）。提前請領每年減 4%（最多 20%），延後每年加 4%（最多 20%），網站自動換算。' }));
   add(income, numberField(controller, { key: 'pensionClaimAge', label: '開始請領年齡', step: 1, min: 60, max: 70, unit: '歲' }));
-  add(income, numberField(controller, { key: 'laborPensionMonthly', label: '勞退月退休金（月）', step: 1000, min: 0, help: '年滿 60 歲、年資滿 15 年可月領；一次領請直接加到退休時資產。' }));
+  add(income, numberField(controller, { key: 'laborPensionMonthly', label: '勞退月退休金（月）', unit: '$', step: 1000, min: 0, help: '年滿 60 歲、年資滿 15 年可月領；一次領請直接加到退休時資產。' }));
   add(income, numberField(controller, { key: 'laborPensionAge', label: '勞退開始年齡', step: 1, min: 60, max: 80, unit: '歲' }));
 
   const stress = section('壓力測試：長照支出');
@@ -112,7 +112,7 @@ export function renderPanel(root, controller) {
   syncs.push((inp) => { ltcToggle.checked = inp.ltcEnabled; });
   add(stress, numberField(controller, { key: 'ltcStartAge', label: '起始年齡', step: 1, min: 40, max: 110, unit: '歲' }));
   add(stress, numberField(controller, { key: 'ltcYears', label: '持續年數', step: 1, min: 1, max: 30, unit: '年' }));
-  add(stress, numberField(controller, { key: 'ltcMonthly', label: '每月費用', step: 1000, min: 0 }));
+  add(stress, numberField(controller, { key: 'ltcMonthly', label: '每月費用', unit: '$', step: 1000, min: 0, help: '台灣模式預設 2.2 萬元（家總 2023 調查平均）；高額照顧可設 4 萬元。美國模式請自行填入。' }));
   const ltcWarn = h('p', { class: 'warn' });
   stress.append(ltcWarn);
   syncs.push((inp) => {
@@ -123,11 +123,8 @@ export function renderPanel(root, controller) {
   return {
     sync(vm) {
       syncs.forEach((fn) => fn(vm.inputs));
-      const tw = root.querySelector('.segs button:nth-child(2)');
-      if (tw) {
-        tw.disabled = !vm.twAvailable;
-        tw.title = vm.twAvailable ? '' : '台灣資料整理中（TAIEX、央行利率、主計總處 CPI）';
-      }
+      const cur = vm.dataset.currency === 'TWD' ? '元' : 'US$';
+      root.querySelectorAll('.unit-money').forEach((el) => { el.textContent = cur; });
     },
   };
 }

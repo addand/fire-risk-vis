@@ -4,7 +4,7 @@ import { DEFAULT_INPUTS } from '../../src/application/inputs.js';
 import { runSimulation } from '../../src/application/runSimulation.js';
 import { findMaxWithdrawal } from '../../src/application/findMaxWithdrawal.js';
 import { withdrawalCurve } from '../../src/application/withdrawalCurve.js';
-import { compareScenarios } from '../../src/application/compareScenarios.js';
+import { compareScenarios, scenariosFor } from '../../src/application/compareScenarios.js';
 import { buildSequences } from '../../src/application/buildSequences.js';
 
 // Real Shiller data, produced by scripts/preprocess_shiller.py
@@ -53,5 +53,22 @@ describe('compareScenarios', () => {
     const normal = rows.find((r) => r.id === 'normal');
     const crash = rows.find((r) => r.id === 'crash1929');
     expect(crash.successRate).toBeLessThan(normal.successRate);
+  });
+});
+
+describe('Taiwan dataset', () => {
+  const tw = JSON.parse(readFileSync(new URL('../../public/data/tw_annual.json', import.meta.url)));
+  const twInputs = { ...DEFAULT_INPUTS, datasetId: 'tw', savings: 30_000_000, spending: 1_200_000, source: 'historical' };
+
+  it('covers 1975 onward with about 22 thirty-year cycles', () => {
+    expect(tw.firstYear).toBe(1975);
+    const r = runSimulation(tw, twInputs);
+    expect(r.pathCount).toBe(tw.years.length - 30 + 1);
+    expect(r.ruinDots).toHaveLength(r.pathCount); // one dot per cycle
+  });
+
+  it('1990 bubble replay is worse than normal', () => {
+    const rows = compareScenarios(tw, twInputs, scenariosFor('tw'));
+    expect(rows.find((r) => r.id === 'crash1990').successRate).toBeLessThanOrEqual(rows.find((r) => r.id === 'normal').successRate);
   });
 });

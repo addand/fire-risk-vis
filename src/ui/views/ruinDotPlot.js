@@ -9,7 +9,9 @@ export function createRuinDots(root, highlight) {
       const d = vm.dots;
       const { svg, width, height } = card(root, {
         title: 'V2　耗盡年齡：失敗通常在幾歲發生？',
-        hint: `每個點代表 ${Math.round(d.perDot * 100)}% 的模擬。橘點堆在耗盡年齡，灰點是撐過全期的路徑。`,
+        hint: d.perCycle
+          ? `每個點代表 1 個歷史循環（共 ${d.dots.length} 個；循環少，不做分位數）。橘點堆在耗盡年齡，灰點是撐過全期的循環。`
+          : `每個點代表 ${Math.round(d.perDot * 100)}% 的模擬。橘點堆在耗盡年齡，灰點是撐過全期的路徑。`,
         height: 200,
       });
       const W = width();

@@ -34,7 +34,7 @@ export const DEFAULT_INPUTS = Object.freeze({
   ltcEnabled: false,
   ltcStartAge: 77,
   ltcYears: 8,
-  ltcMonthly: 22_000,
+  ltcMonthly: 0, // Taiwan default comes from TAIWAN_OVERRIDES; US users enter their own
   ltcSubsidyMonthly: 0,
 });
 
@@ -44,6 +44,7 @@ export const TAIWAN_OVERRIDES = Object.freeze({
   savings: 30_000_000,
   spending: 1_200_000,
   source: 'mc',
+  ltcMonthly: 22_000, // 家總 2023 survey: average ~NT$21,923 per month
 });
 
 /** @returns {import('../domain/simulate.js').Plan} */

@@ -5,6 +5,8 @@ export function currencyFormatter(currency) {
     currency,
     maximumFractionDigits: 0,
   });
+  // zh-TW renders TWD as a bare "$"; make the currency explicit
+  if (currency === 'TWD') return (v) => `NT${nf.format(Math.round(v))}`;
   return (v) => nf.format(Math.round(v));
 }
 

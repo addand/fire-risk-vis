@@ -3,4 +3,4 @@ export { buildSequences } from './buildSequences.js';
 export { runSimulation } from './runSimulation.js';
 export { findMaxWithdrawal } from './findMaxWithdrawal.js';
 export { withdrawalCurve } from './withdrawalCurve.js';
-export { compareScenarios, US_SCENARIOS } from './compareScenarios.js';
+export { compareScenarios, US_SCENARIOS, TW_SCENARIOS, scenariosFor } from './compareScenarios.js';

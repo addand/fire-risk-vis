@@ -6,7 +6,7 @@ import {
   findMaxWithdrawal,
   withdrawalCurve,
   compareScenarios,
-  US_SCENARIOS,
+  scenariosFor,
 } from '../application/index.js';
 import { RISK_PROFILES } from '../domain/riskProfiles.js';
 import { presentSummary } from './presenters/summaryPresenter.js';
@@ -41,12 +41,11 @@ export function createController(repository, initial = {}) {
     const ltcBaseline = inputs.ltcEnabled
       ? runSimulation(dataset, { ...inputs, ltcEnabled: false }, sequences).successRate
       : undefined;
-    const scenarios = dataset.id === 'us' ? US_SCENARIOS : (dataset.scenarios ?? US_SCENARIOS.slice(0, 1));
     const ltc = inputs.ltcEnabled ? { startAge: inputs.ltcStartAge, endAge: inputs.ltcStartAge + inputs.ltcYears } : null;
 
     return {
       inputs,
-      dataset: { id: dataset.id, name: dataset.name, currency: dataset.currency, firstYear: dataset.firstYear, lastYear: dataset.lastYear },
+      dataset: { id: dataset.id, name: dataset.name, currency: dataset.currency, firstYear: dataset.firstYear, lastYear: dataset.lastYear, source: dataset.source },
       money,
       compact: compactMoney(dataset.currency),
       summary: presentSummary({ report, maxWithdrawal: maxW, inputs, dataset, money, ltcBaseline }),
@@ -59,7 +58,7 @@ export function createController(repository, initial = {}) {
         maxWithdrawal: maxW,
         noIncomePoints: noIncomeCurve,
       }),
-      scenarios: scenarioVM(compareScenarios(dataset, inputs, scenarios)),
+      scenarios: scenarioVM(compareScenarios(dataset, inputs, scenariosFor(dataset.id))),
       sequenceRisk: sequenceRiskVM(report),
       successRate: report.successRate,
     };
@@ -87,7 +86,7 @@ export function createController(repository, initial = {}) {
       if (patch.riskProfile && RISK_PROFILES[patch.riskProfile]) next.target = RISK_PROFILES[patch.riskProfile].target;
       if (patch.datasetId && patch.datasetId !== inputs.datasetId) {
         Object.assign(next, patch.datasetId === 'tw' ? TAIWAN_OVERRIDES : {
-          savings: DEFAULT_INPUTS.savings, spending: DEFAULT_INPUTS.spending, source: DEFAULT_INPUTS.source,
+          savings: DEFAULT_INPUTS.savings, spending: DEFAULT_INPUTS.spending, source: DEFAULT_INPUTS.source, ltcMonthly: DEFAULT_INPUTS.ltcMonthly,
         });
       }
       inputs = next;

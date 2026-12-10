@@ -25,6 +25,7 @@ export function ruinDotsVM(report) {
     startAge: report.plan.retireAge,
     endAge: report.plan.retireAge + report.plan.years,
     perDot: 1 / report.ruinDots.length,
+    perCycle: report.ruinDots.length === report.pathCount,
   };
 }
 
