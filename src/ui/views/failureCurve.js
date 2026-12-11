@@ -11,7 +11,7 @@ export function createFailureCurve(root, controller, highlight) {
     update(vm) {
       const f = vm.failure;
       const { svg, width, height } = card(root, {
-        title: 'V3　累積耗盡比例：到幾歲前有多少比例用完錢？',
+        title: 'V3　累積耗盡比例：到幾歲為止，有多少比例用完錢？',
         hint: `${f.sentence}　虛線是可容許的上限（${Math.round(f.threshold * 100)}%）。拖動黑色游標查看任一年齡。`,
           height: 260,
       });
@@ -82,7 +82,7 @@ export function createFailureCurve(root, controller, highlight) {
       const place = (age) => {
         cursor.attr('transform', `translate(${x(age)},0)`);
         cursor.select('circle').attr('cy', y(shareAt(age)));
-        cursor.select('text').text(`${age} 歲前 ${(shareAt(age) * 100).toFixed(1)}%`);
+        cursor.select('text').text(`到 ${age} 歲 ${(shareAt(age) * 100).toFixed(1)}%`);
       };
       cursor.append('line').attr('y1', 0).attr('y2', ih).attr('stroke', COLORS.ink);
       cursor.append('circle').attr('r', 5).attr('fill', COLORS.ink);
@@ -95,7 +95,7 @@ export function createFailureCurve(root, controller, highlight) {
       g.append('rect').attr('width', iw).attr('height', ih).attr('fill', 'transparent').lower()
         .on('mousemove', (e) => {
           const age = Math.round(x.invert(d3.pointer(e)[0]));
-          showTooltip(e, `${age} 歲前耗盡：${(shareAt(age) * 100).toFixed(1)}%`);
+          showTooltip(e, `到 ${age} 歲（含）已耗盡：${(shareAt(age) * 100).toFixed(1)}%`);
         })
         .on('mouseleave', hideTooltip);
       ageAxis(g, x, ih);

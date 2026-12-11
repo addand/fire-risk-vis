@@ -42,6 +42,13 @@ describe('acceptance baseline: DEFAULT_INPUTS on Shiller data', () => {
     expect(r.earliestRuinAge).toBe(64);
     expect(r.medianRuinAge).toBe(66);
   });
+  it('failure curve steps at the ruin ages, aligned with the rug', () => {
+    const at = (age) => r.failureCurve.find((d) => d.age === age).share;
+    expect(at(63)).toBe(0);
+    expect(at(64)).toBeCloseTo(1 / 126, 12);
+    expect(at(66)).toBeCloseTo(3 / 126, 12);
+    expect(at(67)).toBeCloseTo(4 / 126, 12);
+  });
   it('tail starts with 1966 and contains every failure', () => {
     expect(r.tail[0].startYear).toBe(1966);
     expect(r.worstPathIndex).toBe(r.tail[0].pathIndex);

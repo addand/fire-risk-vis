@@ -46,22 +46,23 @@ export function balanceBands(paths, retireAge, field = 'real') {
 }
 
 /**
- * Cumulative share of paths ruined by each age (step CDF), for ages
- * retireAge .. retireAge + years.
+ * Cumulative share of paths ruined at or before each age (step CDF), for ages
+ * retireAge .. retireAge + years. A path with ruinAge 64 counts from age 64,
+ * so the step lines up with the V3 rug tick at 64.
  */
 export function failureCurve(paths, retireAge, years) {
   const out = [];
   for (let t = 0; t <= years; t++) {
     const age = retireAge + t;
-    const ruined = paths.filter((p) => p.ruinAge !== null && p.ruinAge < age).length;
+    const ruined = paths.filter((p) => p.ruinAge !== null && p.ruinAge <= age).length;
     out.push({ age, share: ruined / paths.length });
   }
   return out;
 }
 
-/** Share of paths ruined before the given age. */
-export function failureBefore(paths, age) {
-  return paths.filter((p) => p.ruinAge !== null && p.ruinAge < age).length / paths.length;
+/** Share of paths ruined at or before the given age. */
+export function failureBy(paths, age) {
+  return paths.filter((p) => p.ruinAge !== null && p.ruinAge <= age).length / paths.length;
 }
 
 /**

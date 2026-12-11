@@ -43,7 +43,7 @@ export function presentSummary({ report, maxWithdrawal, inputs, dataset, money, 
           { text: `、中位 ${Number.isInteger(report.medianRuinAge) ? report.medianRuinAge : report.medianRuinAge.toFixed(1)} 歲` },
         ];
   if (checkAge !== endAge) {
-    first.push({ text: `；${checkAge} 歲前耗盡的比例是 ` }, { text: pct(report.failureBeforeCheckAge), strong: true });
+    first.push({ text: `；到 ${checkAge} 歲（含）已耗盡的比例是 ` }, { text: pct(report.failureByCheckAge), strong: true });
   }
   first.push({ text: '。' });
   lines.push(first);

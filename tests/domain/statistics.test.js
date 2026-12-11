@@ -21,8 +21,10 @@ describe('statistics', () => {
     const paths = [path(null), path(null), path(62), path(65)];
     expect(successRate(paths)).toBe(0.5);
     const f = failureCurve(paths, 60, 6);
-    expect(f.find((d) => d.age === 62).share).toBe(0);
-    expect(f.find((d) => d.age === 63).share).toBe(0.25);
+    // ruined at or before the age: the path ruined at 62 counts from 62
+    expect(f.find((d) => d.age === 61).share).toBe(0);
+    expect(f.find((d) => d.age === 62).share).toBe(0.25);
+    expect(f.find((d) => d.age === 65).share).toBe(0.5);
     expect(f.at(-1).share).toBe(0.5);
   });
   it('builds a quantile dot plot with survivors last', () => {
