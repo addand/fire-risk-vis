@@ -114,3 +114,38 @@ export function wilsonInterval(successes, n, z = 1.645) {
   const half = (z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n))) / denom;
   return [Math.max(0, centre - half), Math.min(1, centre + half)];
 }
+
+/**
+ * Tail paths for V2: every ruined path, plus the worst paths by terminal balance
+ * below the `q` quantile. Sorted worst first.
+ * Ruined paths are always included, even beyond `max`; survivors fill the
+ * remaining slots up to `max`.
+ * @returns {Array<{pathIndex:number, startYear:number|null, ruinAge:number|null,
+ *                  terminal:number, minBalance:number}>}
+ */
+export function tailPaths(paths, { field = 'real', q = 0.1, max = 15 } = {}) {
+  const rows = paths.map((p, pathIndex) => {
+    const values = p[field];
+    let minBalance = Infinity;
+    for (let t = 0; t < values.length; t++) if (values[t] < minBalance) minBalance = values[t];
+    return { pathIndex, startYear: p.startYear, ruinAge: p.ruinAge, terminal: values[values.length - 1], minBalance };
+  });
+  const ruined = rows
+    .filter((r) => r.ruinAge !== null)
+    .sort((a, b) => a.ruinAge - b.ruinAge || a.minBalance - b.minBalance || a.pathIndex - b.pathIndex);
+  const cutoff = quantile(rows.map((r) => r.terminal), q);
+  const room = Math.max(0, max - ruined.length);
+  const survivors = rows
+    .filter((r) => r.ruinAge === null && r.terminal < cutoff)
+    .sort((a, b) => a.terminal - b.terminal || a.pathIndex - b.pathIndex)
+    .slice(0, room);
+  return [...ruined, ...survivors];
+}
+
+/** Every ruined path, unsampled, for the V3 rug. Sorted by ruin age, then path index. */
+export function failureList(paths) {
+  return paths
+    .map((p, pathIndex) => ({ pathIndex, startYear: p.startYear, ruinAge: p.ruinAge }))
+    .filter((r) => r.ruinAge !== null)
+    .sort((a, b) => a.ruinAge - b.ruinAge || a.pathIndex - b.pathIndex);
+}
