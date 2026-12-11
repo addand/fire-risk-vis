@@ -31,7 +31,7 @@ src/
     simulate.js      單一路徑：年初提領 → 套用當年報酬；記錄耗盡年齡
     sequences.js     歷史循環、循環式區塊拔靴（block bootstrap）
     scenarios.js     壓力情境：歷史重演、最差／最佳區間、波動放大
-    statistics.js    分位數帶、累積失敗曲線、quantile dot plot、Wilson 區間
+    statistics.js    分位數帶、累積失敗曲線、tailPaths（V2 尾端路徑）、failureList（V3 rug）、Wilson 區間
     riskProfiles.js  保守 99%／穩健 95%／積極 85%
     rng.js           固定種子亂數（每位受試者看到同一份 MC 結果）
   application/     Use cases（只依賴 domain 與 ports）
@@ -48,12 +48,18 @@ src/
     state/urlState.js  設定 ↔ 網址 hash（#spend=40000&stock=80&goal=95）
     controller.js      持有目前輸入、呼叫 use cases、發布 view model
   ui/              D3 視圖與設定面板（只吃 view model）
-    views/             V1 區間帶、V2 耗盡年齡點圖、V3 累積耗盡、V4 提領率曲線、V5 情境、V6 順序風險
+    views/             V1 區間帶、V2 尾端放大鏡、V3 累積耗盡（rug＋自然頻率句）、V4 提領率曲線、V5 情境、V6 順序風險
     controls/panel.js  左側設定面板與 ? 說明
   main.js          Composition root：唯一知道所有層的地方
 tests/             對應各層的單元測試（含以真實 Shiller 資料驗證）
 scripts/           一次性資料前處理（Python）
 ```
+
+## 視圖分工
+
+V1 → V2 → V6 對應 overview → zoom → details：V1 看全貌，V2 看尾端「誰」出事（逐條畫出區間外的最差路徑，背景沿用 V1 的點＋區間），V6 看原因（頭 10 年報酬）。V3 把所有路徑彙總成累積耗盡比例，看「多少」出事，並和目標門檻比較；rug 逐條標出每條失敗路徑的耗盡年齡。
+
+Phase 2（TODO）：V2 情境 small multiples（一般／股災重演／波動 ×1.5，共用 y 軸，資料用 compareScenarios）；V3 疊加生命表存活率（錢比人先走的機率，需 50 年以上退休期）。
 
 ## 資料與假設
 

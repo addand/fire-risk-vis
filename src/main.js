@@ -11,7 +11,7 @@ import { renderPanel } from './ui/controls/panel.js';
 import { createHighlight } from './ui/highlight.js';
 import { renderSummary } from './ui/views/summaryView.js';
 import { createFanChart } from './ui/views/fanChart.js';
-import { createRuinDots } from './ui/views/ruinDotPlot.js';
+import { createTailLens } from './ui/views/tailLens.js';
 import { createFailureCurve } from './ui/views/failureCurve.js';
 import { createWithdrawalCurve } from './ui/views/withdrawalCurve.js';
 import { createScenarioChart } from './ui/views/scenarioChart.js';
@@ -24,8 +24,8 @@ const highlight = createHighlight();
 const panel = renderPanel(document.getElementById('panel'), controller);
 const views = [
   createFanChart(document.getElementById('v1'), highlight),
-  createRuinDots(document.getElementById('v2'), highlight),
-  createFailureCurve(document.getElementById('v3'), controller),
+  createTailLens(document.getElementById('v2'), highlight),
+  createFailureCurve(document.getElementById('v3'), controller, highlight),
   createWithdrawalCurve(document.getElementById('v4')),
   createScenarioChart(document.getElementById('v5')),
   createSequenceRisk(document.getElementById('v6'), highlight),

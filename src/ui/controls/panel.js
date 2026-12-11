@@ -83,7 +83,7 @@ export function renderPanel(root, controller) {
   goal.append(riskRow);
   syncs.push((inp) => riskBtns.forEach((b, i) => b.setAttribute('aria-pressed', String(Object.values(RISK_PROFILES)[i].target === inp.target))));
   add(goal, numberField(controller, { key: 'target', label: '自訂成功率', min: 50, max: 100, step: 1, scale: 0.01, unit: '%' }));
-  add(goal, numberField(controller, { key: 'checkAge', label: '檢查年齡', help: '看「幾歲前有多少比例耗盡」。留空 = 退休期末。', min: 30, max: 120, step: 1, unit: '歲' }));
+  add(goal, numberField(controller, { key: 'checkAge', label: '檢查年齡', help: '看「到幾歲（含）為止有多少比例耗盡」。留空 = 退休期末。', min: 30, max: 120, step: 1, unit: '歲' }));
 
   const basics = section('現況');
   const fields = [

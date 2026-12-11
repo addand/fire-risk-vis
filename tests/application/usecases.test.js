@@ -29,6 +29,35 @@ describe('runSimulation on Shiller data', () => {
   });
 });
 
+describe('acceptance baseline: DEFAULT_INPUTS on Shiller data', () => {
+  const r = runSimulation(dataset, DEFAULT_INPUTS);
+  it('126 cycles starting 1871–1996, success 96.8%', () => {
+    expect(r.pathCount).toBe(126);
+    expect(r.paths[0].startYear).toBe(1871);
+    expect(r.paths.at(-1).startYear).toBe(1996);
+    expect(r.successRate).toBeCloseTo(122 / 126, 10);
+  });
+  it('lists the four failures in age order', () => {
+    expect(r.failures.map((f) => [f.startYear, f.ruinAge])).toEqual([[1966, 64], [1965, 66], [1969, 66], [1968, 67]]);
+    expect(r.earliestRuinAge).toBe(64);
+    expect(r.medianRuinAge).toBe(66);
+  });
+  it('failure curve steps at the ruin ages, aligned with the rug', () => {
+    const at = (age) => r.failureCurve.find((d) => d.age === age).share;
+    expect(at(63)).toBe(0);
+    expect(at(64)).toBeCloseTo(1 / 126, 12);
+    expect(at(66)).toBeCloseTo(3 / 126, 12);
+    expect(at(67)).toBeCloseTo(4 / 126, 12);
+  });
+  it('tail starts with 1966 and contains every failure', () => {
+    expect(r.tail[0].startYear).toBe(1966);
+    expect(r.worstPathIndex).toBe(r.tail[0].pathIndex);
+    const tailIdx = new Set(r.tail.map((t) => t.pathIndex));
+    for (const f of r.failures) expect(tailIdx.has(f.pathIndex)).toBe(true);
+    expect(r.worstFirstDecadeReturn).toBe(r.paths[r.worstPathIndex].earlyReturn);
+  });
+});
+
 describe('findMaxWithdrawal', () => {
   it('returns the largest spending that still meets the target', () => {
     const seqs = buildSequences(dataset, DEFAULT_INPUTS);
@@ -64,7 +93,7 @@ describe('Taiwan dataset', () => {
     expect(tw.firstYear).toBe(1975);
     const r = runSimulation(tw, twInputs);
     expect(r.pathCount).toBe(tw.years.length - 30 + 1);
-    expect(r.ruinDots).toHaveLength(r.pathCount); // one dot per cycle
+    expect(r.failures.length).toBeLessThan(r.pathCount);
   });
 
   it('1990 bubble replay is worse than normal', () => {
