@@ -16,21 +16,41 @@ export function fanChartVM(report, { checkAge, ltc, money, display = 'real' }) {
   };
 }
 
-export function ruinDotsVM(report) {
-  const failed = report.ruinDots.filter((d) => d.ruinAge !== null);
+/** "1966 年退休" for historical cycles, "路徑 #12" for Monte Carlo paths. */
+export function pathLabel(startYear, pathIndex) {
+  return startYear === null || startYear === undefined ? `路徑 #${pathIndex + 1}` : `${startYear} 年退休`;
+}
+
+/** V2 tail lens: V1's bands as background plus every tail path drawn individually. */
+export function tailLensVM(report, { display = 'real', money } = {}) {
+  const tail = report.tail.map((t) => ({
+    ...t,
+    values: report.paths[t.pathIndex][display],
+    label: pathLabel(t.startYear, t.pathIndex),
+  }));
+  const w = tail[0];
   return {
-    dots: report.ruinDots,
-    failedCount: failed.length,
-    medianRuinAge: report.medianRuinAge,
+    bands: report.bands,
     startAge: report.plan.retireAge,
     endAge: report.plan.retireAge + report.plan.years,
-    perDot: 1 / report.ruinDots.length,
-    perCycle: report.ruinDots.length === report.pathCount,
+    tail,
+    worst: w
+      ? { pathIndex: w.pathIndex, label: w.label, ruinAge: w.ruinAge, firstDecadeReturn: report.worstFirstDecadeReturn }
+      : null,
+    pathCount: report.pathCount,
+    failedCount: report.failures.length,
+    money,
   };
 }
 
-export function failureCurveVM(report, { target, checkAge }) {
+export function failureCurveVM(report, { target, checkAge, source, sentence }) {
   return {
+    failures: report.failures.map((f) => ({ ...f, label: pathLabel(f.startYear, f.pathIndex) })),
+    earliestRuinAge: report.earliestRuinAge,
+    medianRuinAge: report.medianRuinAge,
+    pathCount: report.pathCount,
+    sourceLabel: source === 'mc' ? '模擬路徑' : '歷史循環',
+    sentence,
     points: report.failureCurve,
     threshold: 1 - target,
     checkAge: checkAge ?? report.plan.retireAge + report.plan.years,

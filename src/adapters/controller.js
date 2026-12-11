@@ -9,11 +9,11 @@ import {
   scenariosFor,
 } from '../application/index.js';
 import { RISK_PROFILES } from '../domain/riskProfiles.js';
-import { presentSummary } from './presenters/summaryPresenter.js';
+import { presentSummary, naturalFrequencySentence } from './presenters/summaryPresenter.js';
 import { currencyFormatter, compactMoney } from './presenters/format.js';
 import {
   fanChartVM,
-  ruinDotsVM,
+  tailLensVM,
   failureCurveVM,
   withdrawalCurveVM,
   scenarioVM,
@@ -50,8 +50,13 @@ export function createController(repository, initial = {}) {
       compact: compactMoney(dataset.currency),
       summary: presentSummary({ report, maxWithdrawal: maxW, inputs, dataset, money, ltcBaseline }),
       fan: fanChartVM(report, { checkAge: inputs.checkAge, ltc, money, display: inputs.display }),
-      dots: ruinDotsVM(report),
-      failure: failureCurveVM(report, { target: inputs.target, checkAge: inputs.checkAge }),
+      tail: tailLensVM(report, { display: inputs.display, money }),
+      failure: failureCurveVM(report, {
+        target: inputs.target,
+        checkAge: inputs.checkAge,
+        source: inputs.source,
+        sentence: naturalFrequencySentence(report, inputs),
+      }),
       curve: withdrawalCurveVM(curve, {
         target: inputs.target,
         currentRate: inputs.spending / inputs.savings,

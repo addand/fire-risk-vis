@@ -4,6 +4,12 @@ import { showTooltip, hideTooltip } from '../tooltip.js';
 
 /** V6: sequence-of-returns risk — first-10-year real return vs terminal balance. */
 export function createSequenceRisk(root, highlight) {
+  let dots = null;
+  highlight.on((id) => {
+    if (!dots) return;
+    dots.attr('stroke', (p) => (p.id === id ? COLORS.ink : 'none')).attr('stroke-width', 2)
+      .filter((p) => p.id === id).raise();
+  });
   return {
     update(vm) {
       const pts = vm.sequenceRisk.points;
@@ -30,7 +36,7 @@ export function createSequenceRisk(root, highlight) {
       }
       const jitter = d3.randomLcg(42);
       const r = pts.length > 500 ? 2.5 : 4;
-      g.selectAll('circle').data(pts).join('circle')
+      dots = g.selectAll('circle').data(pts).join('circle')
         .attr('cx', (p) => x(p.earlyReturn))
         .attr('cy', (p) => (p.ruined ? ih - ruinBand + 10 + jitter() * (ruinBand - 14) : y(p.terminal)))
         .attr('r', r)

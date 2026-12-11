@@ -7,6 +7,19 @@ import { RISK_PROFILES, allowedFailuresPer100 } from '../../domain/riskProfiles.
  * key numbers without parsing strings.
  * @returns {{lines: Array<Array<{text:string, strong?:boolean, tone?:'ruin'|'goal'}>>, caveat:string}}
  */
+/**
+ * Natural-frequency sentence shared by V3's hint and the summary, e.g.
+ * 「126 個歷史循環中，4 個在退休期間耗盡（3.2%），最早 64 歲、中位 66 歲。」
+ */
+export function naturalFrequencySentence(report, inputs) {
+  const unit = inputs.source === 'mc' ? '模擬路徑' : '歷史循環';
+  const n = report.pathCount.toLocaleString('en-US');
+  const failed = report.paths ? report.paths.filter((p) => p.ruinAge !== null).length : report.failures.length;
+  if (failed === 0) return `${n} 個${unit}都撐過 ${report.plan.years} 年。`;
+  const median = Number.isInteger(report.medianRuinAge) ? report.medianRuinAge : report.medianRuinAge.toFixed(1);
+  return `${n} 個${unit}中，${failed.toLocaleString('en-US')} 個在退休期間耗盡（${pct(failed / report.pathCount)}），最早 ${report.earliestRuinAge} 歲、中位 ${median} 歲。`;
+}
+
 export function presentSummary({ report, maxWithdrawal, inputs, dataset, money, ltcBaseline }) {
   const endAge = report.plan.retireAge + report.plan.years;
   const checkAge = inputs.checkAge ?? endAge;
@@ -15,16 +28,22 @@ export function presentSummary({ report, maxWithdrawal, inputs, dataset, money, 
   const goalLabel = profile ? `${profile.label}（成功率 ≥ ${pct(inputs.target, 0)}）` : `成功率 ≥ ${pct(inputs.target, 0)}`;
 
   const lines = [];
-  const first = [
-    { text: `${report.plan.years} 年內 ` },
-    { text: pct(failed), strong: true },
-    { text: ` 的${inputs.source === 'mc' ? '模擬' : '歷史循環'}資金耗盡` },
-  ];
-  if (report.earliestRuinAge !== null) {
-    first.push({ text: '，最早在 ' }, { text: `${report.earliestRuinAge} 歲`, strong: true, tone: 'ruin' });
-  }
+  // natural-frequency wording (same as naturalFrequencySentence), with the key numbers emphasised
+  const unit = inputs.source === 'mc' ? '模擬路徑' : '歷史循環';
+  const nText = report.pathCount.toLocaleString('en-US');
+  const failedCount = Math.round(failed * report.pathCount);
+  const first =
+    failedCount === 0
+      ? [{ text: `${nText} 個${unit}都撐過 ${report.plan.years} 年` }]
+      : [
+          { text: `${nText} 個${unit}中，` },
+          { text: `${failedCount.toLocaleString('en-US')} 個`, strong: true },
+          { text: `在退休期間耗盡（${pct(failed)}），最早 ` },
+          { text: `${report.earliestRuinAge} 歲`, strong: true, tone: 'ruin' },
+          { text: `、中位 ${Number.isInteger(report.medianRuinAge) ? report.medianRuinAge : report.medianRuinAge.toFixed(1)} 歲` },
+        ];
   if (checkAge !== endAge) {
-    first.push({ text: `；${checkAge} 歲前耗盡的比例是 ` }, { text: pct(report.failureBeforeCheckAge), strong: true });
+    first.push({ text: `；到 ${checkAge} 歲（含）已耗盡的比例是 ` }, { text: pct(report.failureByCheckAge), strong: true });
   }
   first.push({ text: '。' });
   lines.push(first);
@@ -61,5 +80,5 @@ export function presentSummary({ report, maxWithdrawal, inputs, dataset, money, 
     dataset.id === 'tw'
       ? ` 台灣資料：2003 年前沒有官方報酬指數，股利以 2003 年後平均（每年約 ${((dataset.assumedDividendYield ?? 0) * 100).toFixed(1)}%）補上；1995 年前債券以一年期存款利率代替。`
       : '';
-  return { lines, caveat: caveat + twNote };
+  return { lines, caveat: caveat + twNote, frequency: naturalFrequencySentence(report, inputs) };
 }
