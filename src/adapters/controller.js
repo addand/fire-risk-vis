@@ -63,7 +63,9 @@ export function createController(repository, initial = {}) {
         maxWithdrawal: maxW,
         noIncomePoints: noIncomeCurve,
       }),
-      scenarios: scenarioVM(compareScenarios(dataset, inputs, scenariosFor(dataset.id))),
+      scenarios: scenarioVM(compareScenarios(dataset, inputs, scenariosFor(dataset.id)), {
+        fmt: (v) => (v <= 0 ? (dataset.currency === 'TWD' ? '0 元' : '$0') : compactMoney(dataset.currency)(v)),
+      }),
       sequenceRisk: sequenceRiskVM(report),
       successRate: report.successRate,
     };

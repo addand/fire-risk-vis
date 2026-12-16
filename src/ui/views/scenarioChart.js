@@ -9,11 +9,21 @@ export function createScenarioChart(root) {
       const rows = vm.scenarios.rows;
       const rowH = 34;
       const margin = { top: 10, right: 90, bottom: 34, left: 230 };
-      const { svg, width } = card(root, {
+      const { svg, width, hintEl } = card(root, {
         title: 'V5　壓力測試：不同市場情境下的期末資產',
-        hint: '條件式結果：假設退休頭幾年真的遇到這段歷史，不是發生機率。點 = 中位數，粗段 = 中間 50%，細段 = 中間 90%；0 左側的橘色短條長度 = 耗盡比例。',
+        hint: '條件式結果：假設退休頭幾年真的遇到這段歷史，不是發生機率，也不算進頁首的成功率。點 = 中位數，粗段 = 中間 50%，細段 = 中間 90%，列尾是成功率；0 左側的橘色短條長度 = 耗盡比例。',
         height: margin.top + margin.bottom + rows.length * rowH,
       });
+      if (vm.scenarios.conclusion?.length) {
+        const c = document.createElement('p');
+        c.className = 'conclusion';
+        for (const seg of vm.scenarios.conclusion) {
+          const n = document.createElement(seg.strong ? 'strong' : 'span');
+          n.textContent = seg.text;
+          c.append(n);
+        }
+        hintEl.after(c);
+      }
       const W = width();
       svg.attr('width', W);
       const iw = W - margin.left - margin.right;

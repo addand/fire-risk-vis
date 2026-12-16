@@ -28,15 +28,22 @@ export function presentSummary({ report, maxWithdrawal, inputs, dataset, money, 
   const goalLabel = profile ? `${profile.label}（成功率 ≥ ${pct(inputs.target, 0)}）` : `成功率 ≥ ${pct(inputs.target, 0)}`;
 
   const lines = [];
-  // natural-frequency wording (same as naturalFrequencySentence), with the key numbers emphasised
+  // Goal first (deck v3, principle 1): answer "how much can I spend at my target success rate?"
+  lines.push([
+    { text: `要達到${goalLabel}，每年最多可花 ` },
+    { text: money(maxWithdrawal.spending), strong: true, tone: 'goal' },
+    { text: `（提領率 ${pct(maxWithdrawal.rate, 2)}）。` },
+  ]);
+
+  // then the current setting, in natural-frequency wording (same as naturalFrequencySentence), with the key numbers emphasised
   const unit = inputs.source === 'mc' ? '模擬路徑' : '歷史循環';
   const nText = report.pathCount.toLocaleString('en-US');
   const failedCount = Math.round(failed * report.pathCount);
   const first =
     failedCount === 0
-      ? [{ text: `${nText} 個${unit}都撐過 ${report.plan.years} 年` }]
+      ? [{ text: `以目前每年 ${money(inputs.spending)} 計算，${nText} 個${unit}都撐過 ${report.plan.years} 年` }]
       : [
-          { text: `${nText} 個${unit}中，` },
+          { text: `以目前每年 ${money(inputs.spending)} 計算，${nText} 個${unit}中，` },
           { text: `${failedCount.toLocaleString('en-US')} 個`, strong: true },
           { text: `在退休期間耗盡（${pct(failed)}），最早 ` },
           { text: `${report.earliestRuinAge} 歲`, strong: true, tone: 'ruin' },
@@ -47,12 +54,6 @@ export function presentSummary({ report, maxWithdrawal, inputs, dataset, money, 
   }
   first.push({ text: '。' });
   lines.push(first);
-
-  lines.push([
-    { text: `要達到${goalLabel}，每年最多可花 ` },
-    { text: money(maxWithdrawal.spending), strong: true, tone: 'goal' },
-    { text: `（提領率 ${pct(maxWithdrawal.rate, 2)}）。` },
-  ]);
 
   if (report.failedBeforeIncomeShare !== null) {
     lines.push([
