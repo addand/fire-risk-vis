@@ -80,3 +80,22 @@ export function previousOf(prevVm, nextVm, pick) {
 }
 
 export const GHOST = '#9aa1ab';
+
+/**
+ * The simulated path whose value at `age` is closest to the band's quantile
+ * `key` (p5…p95): the median line is a statistic per age, not a path anyone
+ * lives, so a click on it shows a real path that passes near it.
+ */
+export function pathNearQuantile(fan, age, key) {
+  const t = age - fan.startAge;
+  const band = fan.bands[t];
+  if (!band) return null;
+  const target = band[key];
+  let best = null;
+  let bestD = Infinity;
+  for (const p of fan.paths) {
+    const d = Math.abs(p.values[t] - target);
+    if (d < bestD) { bestD = d; best = p.id; }
+  }
+  return best;
+}

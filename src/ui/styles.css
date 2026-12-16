@@ -69,3 +69,5 @@ body { margin: 0; }
 .v0 table.compare td small { display: block; color: var(--quiet); font-size: 12px; }
 .v0 table.compare .active-tag { display: inline-block; margin-left: 6px; font-size: 11px; color: #fff; background: var(--ink); border-radius: 4px; padding: 0 5px; font-weight: 400; }
 @media (max-width: 520px) { .v0 table.compare { font-size: 13px; } .v0 table.compare th, .v0 table.compare td { padding: 4px; } }
+.card .view-modes { display: inline-flex; margin: 0 12px 6px 0; vertical-align: middle; }
+.card .view-modes .seg { font-size: 12px; padding: 3px 8px; }

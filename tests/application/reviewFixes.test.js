@@ -98,3 +98,37 @@ describe('勞退一次金 enters at its claim age, not on the retirement day (re
     expect(simulatePath(plan, seq).ruinAge).toBe(null);
   });
 });
+
+describe('V1 quantile click picks a real path (review P1)', async () => {
+  const { pathNearQuantile } = await import('../../src/ui/views/common.js');
+  it('returns the path whose value at that age is closest to the quantile', () => {
+    const fan = {
+      startAge: 60,
+      bands: [{ age: 60, p5: 1, p25: 2, p50: 3, p75: 4, p95: 5 }, { age: 61, p5: 0, p25: 1, p50: 2.1, p75: 3, p95: 9 }],
+      paths: [{ id: 0, values: [3, 0] }, { id: 1, values: [3, 2] }, { id: 2, values: [3, 8] }],
+    };
+    expect(pathNearQuantile(fan, 61, 'p50')).toBe(1);
+    expect(pathNearQuantile(fan, 61, 'p95')).toBe(2);
+    expect(pathNearQuantile(fan, 70, 'p50')).toBe(null);
+  });
+});
+
+describe('V5 groups and ranks stress tests (review P1)', async () => {
+  const { scenarioGroups } = await import('../../src/adapters/presenters/chartViewModels.js');
+  it('keeps the baseline first, groups by kind and sorts by impact', () => {
+    const t = { p5: 0, p25: 0, p50: 0, p75: 0, p95: 0 };
+    const rows = [
+      { id: 'normal', successRate: 0.49, terminal: t },
+      { id: 'crash2000', successRate: 0.23, terminal: t },
+      { id: 'crash1990', successRate: 0.17, terminal: t },
+      { id: 'boom', successRate: 1, terminal: t },
+      { id: 'highvol', successRate: 0.21, terminal: t },
+      { id: 'medInflation', successRate: 0.41, terminal: t },
+    ];
+    const g = scenarioGroups(rows);
+    expect(g.map((x) => x.id)).toEqual(['base', 'history', 'param', 'spending']);
+    expect(g[1].rows.map((r) => r.id)).toEqual(['crash1990', 'crash2000']);
+    expect(g[1].rows[0].deltaPp).toBe(-32);
+    expect(g[2].rows.map((r) => r.id)).toEqual(['highvol', 'boom']);
+  });
+});

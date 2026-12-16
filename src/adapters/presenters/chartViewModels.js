@@ -13,6 +13,10 @@ export function fanChartVM(report, { checkAge, uplift = null, money, display = '
     uplift, // [{age, pct}] | null — old-age spending uplift tiers
     paths: report.paths.map((p, i) => ({ id: i, startYear: p.startYear, values: p[display], ruinAge: p.ruinAge })),
     money,
+    display,
+    savings: report.plan.savings,
+    // reference levels for the downside view: years of withdrawals left
+    firstWithdrawal: report.firstWithdrawal ?? report.plan.spending,
   };
 }
 
@@ -72,7 +76,41 @@ export function withdrawalCurveVM(points, { target, currentRate, maxWithdrawal, 
  * view can bold the numbers.
  */
 export function scenarioVM(rows, { fmt = (v) => String(Math.round(v)) } = {}) {
-  return { rows, conclusion: scenarioConclusion(rows, fmt) };
+  return { rows, groups: scenarioGroups(rows), conclusion: scenarioConclusion(rows, fmt) };
+}
+
+const SCENARIO_GROUP = {
+  boom: 'param',
+  highvol: 'param',
+  upliftEarly: 'spending',
+  medInflation: 'spending',
+};
+const GROUP_LABEL = {
+  history: '歷史事件重演（退休頭幾年遇到）',
+  param: '市場參數改變',
+  spending: '老年支出（醫療與長照）',
+};
+
+/**
+ * V5 rows grouped by kind (historical events, market parameters, spending)
+ * and, inside a group, sorted by how much they lower the success rate, so the
+ * chart answers "what does my plan fear most?". Each row carries its change in
+ * percentage points against the baseline. Events of different kinds are not
+ * equally likely, which is why they are not mixed in one ranking.
+ */
+export function scenarioGroups(rows) {
+  const base = rows.find((r) => r.id === 'normal') ?? rows[0];
+  if (!base) return [];
+  const withDelta = (r) => ({ ...r, deltaPp: Math.round((r.successRate - base.successRate) * 1000) / 10 });
+  const out = [{ id: 'base', label: null, rows: [withDelta(base)] }];
+  for (const g of ['history', 'param', 'spending']) {
+    const list = rows
+      .filter((r) => r !== base && (SCENARIO_GROUP[r.id] ?? 'history') === g)
+      .map(withDelta)
+      .sort((a, b) => a.successRate - b.successRate);
+    if (list.length) out.push({ id: g, label: GROUP_LABEL[g], rows: list });
+  }
+  return out;
 }
 
 export function scenarioConclusion(rows, fmt) {
@@ -139,3 +177,4 @@ export function cashflowVM(table, { money, compact }) {
   const peak = table.rows.reduce((a, b) => (b.withdrawal > a.withdrawal ? b : a), first);
   return { rows: table.rows, sources, money, compact, first, peak, at };
 }
+
