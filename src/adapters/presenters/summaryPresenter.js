@@ -20,7 +20,7 @@ export function naturalFrequencySentence(report, inputs) {
   return `${n} 個${unit}中，${failed.toLocaleString('en-US')} 個在退休期間耗盡（${pct(failed / report.pathCount)}），最早 ${report.earliestRuinAge} 歲、中位 ${median} 歲。`;
 }
 
-export function presentSummary({ report, maxWithdrawal, inputs, dataset, money, ltcBaseline }) {
+export function presentSummary({ report, maxWithdrawal, inputs, dataset, money, otherMaxW }) {
   const endAge = report.plan.retireAge + report.plan.years;
   const checkAge = inputs.checkAge ?? endAge;
   const failed = 1 - report.successRate;
@@ -55,21 +55,29 @@ export function presentSummary({ report, maxWithdrawal, inputs, dataset, money, 
   first.push({ text: '。' });
   lines.push(first);
 
-  if (report.failedBeforeIncomeShare !== null) {
+  if (report.failedBeforeIncomeShare) {
     lines.push([
       { text: '耗盡的模擬中，' },
       { text: pct(report.failedBeforeIncomeShare, 0), strong: true },
       { text: ` 發生在 ${report.incomeAge} 歲開始領年金之前。` },
     ]);
   }
-  if (ltcBaseline !== undefined) {
+  if (report.longevity) {
+    const L = report.longevity;
+    const who = L.sex === 'male' ? '男性' : '女性';
     lines.push([
-      { text: '加入長照支出後，成功率從 ' },
-      { text: pct(ltcBaseline), strong: true },
-      { text: ' 降到 ' },
-      { text: pct(report.successRate), strong: true },
-      { text: '。' },
+      { text: `把「人還在不在」算進來（114 年生命表，${who}）：錢比人先走的機率是 ` },
+      { text: pct(L.outliveShare), strong: true, tone: 'ruin' },
+      { text: `。${report.plan.retireAge} 歲的${who}約 5% 會活到 ${L.age5} 歲。` },
     ]);
+  }
+  if (otherMaxW) {
+    const fwd = `前瞻報酬（股 ${inputs.fwdStockPct}%、債 ${inputs.fwdBondPct}%、現金 ${inputs.fwdCashPct}%，實質）`;
+    lines.push(
+      inputs.returnMode === 'forward'
+        ? [{ text: `目前用${fwd}。若照 ${dataset.firstYear}–${dataset.lastYear} 年的歷史報酬，最多可花 ` }, { text: money(otherMaxW.spending), strong: true }, { text: '。' }]
+        : [{ text: `以上照 ${dataset.firstYear}–${dataset.lastYear} 年的歷史報酬算；若改用${fwd}，最多可花 ` }, { text: money(otherMaxW.spending), strong: true }, { text: '。' }],
+    );
   }
 
   const n = report.pathCount;
@@ -81,5 +89,9 @@ export function presentSummary({ report, maxWithdrawal, inputs, dataset, money, 
     dataset.id === 'tw'
       ? ` 台灣資料：2003 年前沒有官方報酬指數，股利以 2003 年後平均（每年約 ${((dataset.assumedDividendYield ?? 0) * 100).toFixed(1)}%）補上；1995 年前債券以一年期存款利率代替。`
       : '';
-  return { lines, caveat: caveat + twNote, frequency: naturalFrequencySentence(report, inputs) };
+  const fwdNote =
+    inputs.returnMode === 'forward'
+      ? ` 前瞻報酬：保留每一年的漲跌形狀與股債相關性，只把各資產的長期平均實質報酬平移到你設定的數字。`
+      : '';
+  return { lines, caveat: caveat + twNote + fwdNote, frequency: naturalFrequencySentence(report, inputs) };
 }

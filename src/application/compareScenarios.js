@@ -24,15 +24,37 @@ export const TW_SCENARIOS = Object.freeze([
   { id: 'highvol', label: '高波動：股票波動 ×1.5', scenario: { kind: 'volatility', factor: 1.5 } },
 ]);
 
-export function scenariosFor(datasetId) {
-  return datasetId === 'tw' ? TW_SCENARIOS : US_SCENARIOS;
+/**
+ * Spending-side scenarios for the old-age uplift (醫療＋長照). They change the
+ * plan, not the market, and only apply when the uplift is on.
+ */
+export const UPLIFT_SCENARIOS = Object.freeze([
+  {
+    id: 'upliftEarly',
+    label: '老年加成提早 5 年',
+    scenario: { kind: 'normal' },
+    patch: (inp) => ({ uplift1Age: inp.uplift1Age - 5, uplift2Age: inp.uplift2Age - 5 }),
+  },
+  {
+    id: 'medInflation',
+    label: '醫療通膨：加成每年多 2%',
+    scenario: { kind: 'normal' },
+    patch: (inp) => ({ upliftGrowthPct: (inp.upliftGrowthPct ?? 0) + 2 }),
+  },
+]);
+
+export function scenariosFor(datasetId, inputs = {}) {
+  const market = datasetId === 'tw' ? TW_SCENARIOS : US_SCENARIOS;
+  return inputs.upliftEnabled ? [...market, ...UPLIFT_SCENARIOS] : market;
 }
 
 /** Use case: terminal balance point + interval and success rate per scenario. */
 export function compareScenarios(dataset, inputs, scenarios = US_SCENARIOS) {
-  const plan = planFromInputs(inputs);
-  return scenarios.map(({ id, label, scenario }) => {
-    const paths = simulateAll(plan, buildSequences(dataset, inputs, scenario));
+  const normal = buildSequences(dataset, inputs);
+  return scenarios.map(({ id, label, scenario, patch }) => {
+    const plan = planFromInputs(patch ? { ...inputs, ...patch(inputs) } : inputs);
+    const sequences = scenario.kind === 'normal' ? normal : buildSequences(dataset, inputs, scenario);
+    const paths = simulateAll(plan, sequences);
     const failed = paths.filter((p) => p.ruinAge !== null).length / paths.length;
     return {
       id,

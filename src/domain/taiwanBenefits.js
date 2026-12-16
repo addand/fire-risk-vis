@@ -1,0 +1,70 @@
+/**
+ * Taiwan social-insurance benefits under current rules (2026). Amounts are
+ * monthly NTD in today's money. The site models only the benefit each rule
+ * pays; it does not model changes to the rules or the funds' finances.
+ *
+ * Sources (checked 2026-12):
+ * - 勞工保險條例 §58、§58-1：法定請領年齡、年金 A/B 式、提前／延後 ±4%
+ * - 勞保投保薪資分級表：最高 45,800 元
+ * - 國民年金法 §30：A 式 = 月投保金額 × 年資 × 0.65% + 4,049；B 式 = × 1.3%
+ * - 勞工退休金條例 §23、§24：60 歲請領，月退休金依年金生命表、平均餘命與利率計算
+ */
+
+export const LI_MAX_SALARY = 45_800;
+export const NP_INSURED_AMOUNT = 21_103;
+export const NP_A_BASE = 4_049;
+export const LI_A_BASE = 3_000;
+/** 勞退月退休金試算利率（年）。 */
+export const LP_RATE = 0.011473;
+/** 健保第六類（地區人口）每人每月保費、國保每月保費（2026）。 */
+export const NHI_CLASS6_MONTHLY = 826;
+export const NP_PREMIUM_MONTHLY = 1_330;
+
+/**
+ * 勞保老年年金法定請領年齡：民國 46 年（1957）以前出生 60 歲，之後每晚一年出生
+ * 加 1 歲，51 年（1962）以後出生 65 歲。
+ */
+export function laborInsuranceStatutoryAge(birthYear) {
+  return Math.min(65, Math.max(60, 60 + (birthYear - 1957)));
+}
+
+/**
+ * 勞保老年年金（月，法定請領年齡時）：A 式 = 平均月投保薪資 × 年資 × 0.775% + 3,000，
+ * B 式 = 平均月投保薪資 × 年資 × 1.55%，取高者。年資未滿 15 年不能領年金，回傳 0。
+ */
+export function laborInsuranceMonthly({ salary, years }) {
+  if (years < 15) return 0;
+  const s = Math.min(salary, LI_MAX_SALARY);
+  return Math.max(s * years * 0.00775 + LI_A_BASE, s * years * 0.0155);
+}
+
+/**
+ * 勞保老年一次金（年資未滿 15 年）：每滿 1 年給 1 個月，超過 15 年的部分每年 2 個月，
+ * 最多 45 個月。
+ */
+export function laborInsuranceLumpSum({ salary, years }) {
+  const s = Math.min(salary, LI_MAX_SALARY);
+  const months = Math.min(45, Math.min(years, 15) + 2 * Math.max(0, years - 15));
+  return s * months;
+}
+
+/**
+ * 國民年金老年年金（月，65 歲起）。領有勞保等社會保險老年給付者只能用 B 式。
+ */
+export function nationalPensionMonthly({ years, hasOtherOldAgeBenefit }) {
+  if (years <= 0) return 0;
+  const b = NP_INSURED_AMOUNT * years * 0.013;
+  if (hasOtherOldAgeBenefit) return b;
+  return Math.max(NP_INSURED_AMOUNT * years * 0.0065 + NP_A_BASE, b);
+}
+
+/**
+ * 勞退月退休金：把帳戶餘額依平均餘命與利率攤成年金（年初給付的近似）。
+ * @returns {number} monthly amount
+ */
+export function laborPensionMonthly(balance, remainingYears, rate = LP_RATE) {
+  if (balance <= 0 || remainingYears <= 0) return 0;
+  const n = remainingYears;
+  const factor = rate === 0 ? n : (1 - (1 + rate) ** -n) / rate;
+  return balance / factor / 12;
+}

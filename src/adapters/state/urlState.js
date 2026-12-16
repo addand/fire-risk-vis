@@ -7,7 +7,8 @@ const KEYS = {
   spend: ['spending', Number],
   save: ['savings', Number],
   age: ['retireAge', Number],
-  yrs: ['years', Number],
+  end: ['planEndAge', Number],
+  yrs: ['years', Number], // older links: converted to planEndAge in decodeHash
   stock: ['stockPct', Number],
   bond: ['bondPct', Number],
   cash: ['cashPct', Number],
@@ -19,14 +20,28 @@ const KEYS = {
   src: ['source', String],
   data: ['datasetId', String],
   disp: ['display', String],
+  ret: ['returnMode', String],
+  fs: ['fwdStockPct', Number],
+  fb: ['fwdBondPct', Number],
+  fc: ['fwdCashPct', Number],
   pen: ['pensionMonthly', Number],
   penAge: ['pensionClaimAge', Number],
-  lp: ['laborPensionMonthly', Number],
+  born: ['birthYear', Number],
+  sex: ['sex', String],
+  liY: ['liYears', Number],
+  liS: ['liSalary', Number],
+  liAge: ['liClaimAge', Number],
+  np: ['npEnabled', (v) => v === '1'],
+  npY: ['npPriorYears', Number],
+  lp: ['lpBalance', Number],
   lpAge: ['laborPensionAge', Number],
-  ltc: ['ltcEnabled', (v) => v === '1'],
-  ltcAge: ['ltcStartAge', Number],
-  ltcYrs: ['ltcYears', Number],
-  ltcCost: ['ltcMonthly', Number],
+  nhi: ['nhiMonthly', Number],
+  up: ['upliftEnabled', (v) => v === '1'],
+  up1: ['uplift1Age', Number],
+  up1p: ['uplift1Pct', Number],
+  up2: ['uplift2Age', Number],
+  up2p: ['uplift2Pct', Number],
+  upg: ['upliftGrowthPct', Number],
 };
 
 export function decodeHash(hash) {
@@ -37,6 +52,10 @@ export function decodeHash(hash) {
       const v = parse(params.get(k));
       if (typeof v !== 'number' || Number.isFinite(v)) out[field] = v;
     }
+  }
+  if (out.years !== undefined) {
+    if (out.planEndAge === undefined) out.planEndAge = (out.retireAge ?? 40) + out.years;
+    delete out.years;
   }
   return out;
 }

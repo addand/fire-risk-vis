@@ -60,17 +60,36 @@ export function renderPanel(root, controller) {
 
   root.append(h('h1', {}, '退休資金風險'), h('p', { class: 'sub' }, '在我要求的成功率之下，每年最多能花多少？'));
 
+  // rows that only make sense with Taiwan data / forward-looking returns
+  const twOnly = [];
+  const fwdOnly = [];
+  const addTo = (list, parent, f) => { add(parent, f); list.push(f.row); return f; };
+  const derived = (parent, list = null) => {
+    const p = h('p', { class: 'derived' });
+    parent.append(p);
+    if (list) list.push(p);
+    return p;
+  };
+
   const data = section('資料與模擬');
   add(data, segmented(controller, {
     key: 'datasetId', label: '市場資料',
-    help: '美國：Shiller 1871 年起的 S&P 500、10 年期公債與 CPI（美元）。台灣：1975 年起的加權指數（含股利）、十年期公債／一年期存款與主計總處 CPI（新台幣），只有約 22 個 30 年循環，預設用 Monte Carlo。',
-    options: [['us', '美國'], ['tw', '台灣']],
+    help: '台灣：1975 年起的加權指數（含股利）、十年期公債／一年期存款與主計總處 CPI（新台幣），並套用勞保、國保、勞退、健保規則與 114 年生命表。美國：Shiller 1871 年起的 S&P 500、10 年期公債與 CPI（美元），可對照原站。',
+    options: [['tw', '台灣'], ['us', '美國']],
   }));
   add(data, segmented(controller, {
     key: 'source', label: '模擬方式',
-    help: '歷史循環：每個起始年跑一次真實歷史，可對照原站。Monte Carlo：以 5 年為一區塊重抽歷史年份，產生 2,000 條路徑（固定亂數種子）。',
+    help: '歷史循環：每個起始年跑一次真實歷史（Bengen 1994 的作法），台灣只有約 10–20 個循環。Monte Carlo：以 5 年為一區塊重抽歷史年份（區塊拔靴），產生 2,000 條路徑（固定亂數種子）。',
     options: [['historical', '歷史循環'], ['mc', 'Monte Carlo']],
   }));
+  add(data, segmented(controller, {
+    key: 'returnMode', label: '報酬假設',
+    help: '過去不代表未來。歷史：照資料期間的真實報酬。前瞻：保留每年的漲跌形狀、股災與股債相關性，只把各資產的長期平均實質報酬平移到下方數字。台灣 1975–2025 股票實質年化約 11.5%、債券約 3.3%，都明顯高於現在的殖利率所能提供的水準。',
+    options: [['historical', '歷史'], ['forward', '前瞻']],
+  }));
+  addTo(fwdOnly, data, numberField(controller, { key: 'fwdStockPct', label: '股票未來實質報酬', step: 0.5, min: -5, max: 15, unit: '%/年', help: '預設 5%：大型機構的長期資本市場假設（如 J.P. Morgan 2027 LTCMA 全球股票約 7.5% 名目）扣掉約 2.5% 通膨後的量級；不是對台股的預測，請依自己的看法調整。' }));
+  addTo(fwdOnly, data, numberField(controller, { key: 'fwdBondPct', label: '債券未來實質報酬', step: 0.5, min: -5, max: 10, unit: '%/年', help: '債券未來報酬最好的估計是現在的殖利率。台灣十年期公債 2025 年底約 1.45%，扣掉約 1.5–2% 通膨，實質約 0%。美國模式預設 2%（約為 10 年期抗通膨公債殖利率的量級）。' }));
+  addTo(fwdOnly, data, numberField(controller, { key: 'fwdCashPct', label: '現金未來實質報酬', step: 0.5, min: -5, max: 10, unit: '%/年', help: '一年期定存 1.7% 扣掉通膨，實質約 0%。' }));
 
   const goal = section('目標', '所有圖上的門檻線與頁首結論句都依這裡計算。');
   const riskBtns = Object.values(RISK_PROFILES).map((p) =>
@@ -83,48 +102,82 @@ export function renderPanel(root, controller) {
   goal.append(riskRow);
   syncs.push((inp) => riskBtns.forEach((b, i) => b.setAttribute('aria-pressed', String(Object.values(RISK_PROFILES)[i].target === inp.target))));
   add(goal, numberField(controller, { key: 'target', label: '自訂成功率', min: 50, max: 100, step: 1, scale: 0.01, unit: '%' }));
-  add(goal, numberField(controller, { key: 'checkAge', label: '檢查年齡', help: '看「到幾歲（含）為止有多少比例耗盡」。留空 = 退休期末。', min: 30, max: 120, step: 1, unit: '歲' }));
+  add(goal, numberField(controller, { key: 'checkAge', label: '檢查年齡', help: '看「到幾歲（含）為止有多少比例耗盡」。留空 = 規劃終點。', min: 30, max: 120, step: 1, unit: '歲' }));
 
   const basics = section('現況');
+  addTo(twOnly, basics, numberField(controller, { key: 'birthYear', label: '出生年（西元）', step: 1, min: 1940, max: 2010, help: '決定勞保老年年金的法定請領年齡：1957 年（民國 46 年）以前出生 60 歲，之後每晚一年加 1 歲，1962 年（民國 51 年）以後出生 65 歲。' }));
+  addTo(twOnly, basics, segmented(controller, { key: 'sex', label: '生命表', help: '用內政部 114 年簡易生命表估計活到各年齡的機率，算「錢比人先走」。女性平均餘命較長，比較保守。', options: [['female', '女性'], ['male', '男性']] }));
   const fields = [
-    { key: 'savings', label: '退休時資產', unit: '$', step: 10000, min: 0, help: '退休第一天的投資組合市值。' },
-    { key: 'spending', label: '每年支出', unit: '$', step: 1000, min: 0, help: '第 1 年的提領額，之後每年依 CPI 調整，維持購買力（同 4% 法則）。' },
+    { key: 'savings', label: '退休時資產', unit: '$', step: 100000, min: 0, help: '退休第一天的投資組合市值。勞退若一次領，請直接加在這裡，並把下方勞退餘額設 0。' },
+    { key: 'spending', label: '每年支出', unit: '$', step: 10000, min: 0, help: '第 1 年的提領額，之後每年依 CPI 調整，維持購買力（同 4% 法則）。不含下方的保費與老年加成。' },
     { key: 'retireAge', label: '退休年齡', step: 1, min: 20, max: 80, unit: '歲' },
-    { key: 'years', label: '退休年數', step: 1, min: 10, max: 60, unit: '年', help: '40 歲退休只算 30 年只到 70 歲；可以試試 50 年。' },
+    { key: 'planEndAge', label: '規劃到幾歲', step: 1, min: 50, max: 115, unit: '歲', help: '模擬到這個年齡為止。台灣模式下，頁首與 V3 會用生命表告訴你只剩 5% 的人活到幾歲，供你參考。' },
     { key: 'stockPct', label: '股票', step: 5, min: 0, max: 100, unit: '%', help: '每年年初再平衡回這個比例。' },
     { key: 'bondPct', label: '債券', step: 5, min: 0, max: 100, unit: '%' },
-    { key: 'cashPct', label: '現金', step: 5, min: 0, max: 100, unit: '%', help: '假設實質報酬 0%（名目報酬 = 通膨）。' },
+    { key: 'cashPct', label: '現金', step: 5, min: 0, max: 100, unit: '%', help: '台灣：一年期存款利率。美國：假設實質報酬 0%（名目報酬 = 通膨）。' },
     { key: 'taxPct', label: '平均稅率', step: 1, min: 0, max: 40, unit: '%', help: '實際提領 = 支出 ÷ (1 − 稅率)。' },
     { key: 'feePct', label: '投資費用', step: 0.05, min: 0, max: 2, unit: '%/年' },
   ];
   for (const f of fields) add(basics, numberField(controller, f));
+  const endHint = derived(basics, twOnly);
   add(basics, segmented(controller, { key: 'display', label: '金額顯示', help: '實質 = 以今天的購買力表示。', options: [['real', '實質'], ['nominal', '名目']] }));
 
-  const income = section('退休收入', '每年需要從投資組合提領的金額會扣掉當年的年金收入（不低於 0）。年金假設跟著通膨調整。');
-  add(income, numberField(controller, { key: 'pensionMonthly', label: '勞保年金／其他退休收入（月）', unit: '$', step: 1000, min: 0, help: '填 65 歲可領的月金額（可用勞保局試算）。提前請領每年減 4%（最多 20%），延後每年加 4%（最多 20%），網站自動換算。' }));
-  add(income, numberField(controller, { key: 'pensionClaimAge', label: '開始請領年齡', step: 1, min: 60, max: 70, unit: '歲' }));
-  add(income, numberField(controller, { key: 'laborPensionMonthly', label: '勞退月退休金（月）', unit: '$', step: 1000, min: 0, help: '年滿 60 歲、年資滿 15 年可月領；一次領請直接加到退休時資產。' }));
-  add(income, numberField(controller, { key: 'laborPensionAge', label: '勞退開始年齡', step: 1, min: 60, max: 80, unit: '歲' }));
+  const income = section('退休收入', '每年需要從投資組合提領的金額會扣掉當年的年金收入（不低於 0）。金額以今天的購買力計，假設跟著物價調整；規則照現行制度，不考慮未來修法或基金財務。');
+  addTo(twOnly, income, numberField(controller, { key: 'liYears', label: '勞保年資', step: 1, min: 0, max: 50, unit: '年', help: '滿 15 年可月領老年年金；未滿 15 年只能在法定年齡一次領（每年資 1 年給 1 個月）。' }));
+  addTo(twOnly, income, numberField(controller, { key: 'liSalary', label: '平均月投保薪資', unit: '$', step: 100, min: 0, max: 45800, help: '加保期間投保薪資最高 60 個月的平均；上限 45,800 元。' }));
+  addTo(twOnly, income, numberField(controller, { key: 'liClaimAge', label: '勞保請領年齡', step: 1, min: 55, max: 75, unit: '歲', help: '比法定年齡早領每年減 4%（最多 5 年），晚領每年加 4%（最多 5 年）。' }));
+  const liLine = derived(income, twOnly);
+  const npToggle = h('input', { type: 'checkbox', id: 'f-np', onchange: (e) => controller.update({ npEnabled: e.target.checked }) });
+  const npRow = h('div', { class: 'field check' }, npToggle, h('label', { for: 'f-np' }, '退休後加保國保（25–64 歲）', helpBadge('沒有在職保險的 25–64 歲國民要加保國民年金，每月保費約 1,330 元；65 歲起可領國保老年年金。已領勞保老年給付者只能用 B 式（月投保金額 × 年資 × 1.3%）。')));
+  income.append(npRow); twOnly.push(npRow);
+  syncs.push((inp) => { npToggle.checked = inp.npEnabled; });
+  addTo(twOnly, income, numberField(controller, { key: 'npPriorYears', label: '退休前已有的國保年資', step: 1, min: 0, max: 40, unit: '年' }));
+  const npLine = derived(income, twOnly);
+  addTo(twOnly, income, numberField(controller, { key: 'lpBalance', label: '勞退專戶（請領時預估）', unit: '$', step: 100000, min: 0, help: '勞退新制個人專戶在開始請領時的預估餘額（可在勞保局 e 化服務查目前餘額）。月領金額 = 依平均餘命與利率（1.1473%）攤提，領完為止；一次領請設 0 並加到退休時資產。' }));
+  addTo(twOnly, income, numberField(controller, { key: 'laborPensionAge', label: '勞退開始年齡', step: 1, min: 60, max: 80, unit: '歲' }));
+  const lpLine = derived(income, twOnly);
+  add(income, numberField(controller, { key: 'pensionMonthly', label: '其他退休收入（月）', unit: '$', step: 1000, min: 0, help: '台灣：軍公教退休金、私人年金、房租等。美國：Social Security 等。從下方年齡開始，金額跟著物價調整。' }));
+  add(income, numberField(controller, { key: 'pensionClaimAge', label: '其他收入開始年齡', step: 1, min: 40, max: 80, unit: '歲' }));
 
-  const stress = section('壓力測試：長照支出');
-  const ltcToggle = h('input', { type: 'checkbox', id: 'f-ltc', onchange: (e) => controller.update({ ltcEnabled: e.target.checked }) });
-  stress.append(h('div', { class: 'field check' }, ltcToggle, h('label', { for: 'f-ltc' }, '加入長照支出', helpBadge('預設依台灣統計：女性平均壽命 84.75 歲、不健康存活約 7.7 年 → 約 77 歲起 8 年；家總 2023 調查平均每月約 2.2 萬元。可自行修改。'))));
-  syncs.push((inp) => { ltcToggle.checked = inp.ltcEnabled; });
-  add(stress, numberField(controller, { key: 'ltcStartAge', label: '起始年齡', step: 1, min: 40, max: 110, unit: '歲' }));
-  add(stress, numberField(controller, { key: 'ltcYears', label: '持續年數', step: 1, min: 1, max: 30, unit: '年' }));
-  add(stress, numberField(controller, { key: 'ltcMonthly', label: '每月費用', unit: '$', step: 1000, min: 0, help: '台灣模式預設 2.2 萬元（家總 2023 調查平均）；高額照顧可設 4 萬元。美國模式請自行填入。' }));
-  const ltcWarn = h('p', { class: 'warn' });
-  stress.append(ltcWarn);
-  syncs.push((inp) => {
-    const outside = Math.max(0, inp.ltcStartAge + inp.ltcYears - Math.max(inp.retireAge + inp.years, inp.ltcStartAge));
-    ltcWarn.textContent = inp.ltcEnabled && outside > 0 ? `長照期有 ${outside} 年落在模擬範圍外，不會計入。可把退休年數加長。` : '';
-  });
+  const spend = section('退休後的額外支出');
+  addTo(twOnly, spend, numberField(controller, { key: 'nhiMonthly', label: '健保保費（月）', unit: '$', step: 1, min: 0, help: '退休後若不是依附家人投保，多以第六類（地區人口）投保，2026 年每人每月 826 元，終身繳。依附在職家人可設 0。' }));
+  const upToggle = h('input', { type: 'checkbox', id: 'f-up', onchange: (e) => controller.update({ upliftEnabled: e.target.checked }) });
+  spend.append(h('div', { class: 'field check' }, upToggle, h('label', { for: 'f-up' }, '老年支出加成（醫療＋長照）',
+    helpBadge('年紀越大花在醫療與照顧的錢越多。預設依台灣統計估計：醫療保健約占家庭消費 14.8%（113 年家庭收支調查），65–74 歲每人健保醫療點數約為 15–64 歲的 2.7 倍、75 歲以上約 4 倍（健保 113 年統計）→ 65 歲起 +25%；75 歲起再加長照（家總調查平均每月約 2.2 萬元）→ +67%。這是估計，請依自己的情況調整。'))));
+  syncs.push((inp) => { upToggle.checked = inp.upliftEnabled; });
+  add(spend, numberField(controller, { key: 'uplift1Age', label: '第一段起始年齡', step: 1, min: 40, max: 110, unit: '歲' }));
+  add(spend, numberField(controller, { key: 'uplift1Pct', label: '第一段加成', step: 1, min: 0, max: 300, unit: '%' }));
+  add(spend, numberField(controller, { key: 'uplift2Age', label: '第二段起始年齡', step: 1, min: 40, max: 115, unit: '歲' }));
+  add(spend, numberField(controller, { key: 'uplift2Pct', label: '第二段加成', step: 1, min: 0, max: 300, unit: '%', help: '相對於退休時的基本支出，不是在第一段上再乘。' }));
+  const upLine = derived(spend);
 
   return {
     sync(vm) {
-      syncs.forEach((fn) => fn(vm.inputs));
+      const inp = vm.inputs;
+      syncs.forEach((fn) => fn(inp));
       const cur = vm.dataset.currency === 'TWD' ? '元' : 'US$';
       root.querySelectorAll('.unit-money').forEach((el) => { el.textContent = cur; });
+      const isTw = vm.dataset.id === 'tw';
+      twOnly.forEach((el) => { el.hidden = !isTw; });
+      fwdOnly.forEach((el) => { el.hidden = inp.returnMode !== 'forward'; });
+      const m = vm.money;
+      const b = vm.benefits;
+      const L = vm.failure.longevity;
+      endHint.textContent = L ? `參考：${inp.retireAge} 歲的${L.sex === 'male' ? '男性' : '女性'}約 5% 會活到 ${L.age5} 歲；規劃到 ${inp.planEndAge} 歲時仍在世的機率約 ${Math.round(L.aliveAtEnd * 100)}%。` : '';
+      if (b) {
+        liLine.textContent = b.liMonthly > 0
+          ? `法定請領年齡 ${b.statutoryAge} 歲；${b.liClaimAge} 歲起每月約 ${m(b.liMonthly)}${b.liClaimAge === b.statutoryAge ? '' : `（法定年齡時 ${m(b.liAtStatutory)}）`}。`
+          : b.liLump > 0
+            ? `年資未滿 15 年：${b.liLumpAge} 歲一次領約 ${m(b.liLump)}，加進資產。`
+            : '沒有勞保年資。';
+        npLine.textContent = b.npMonthly > 0
+          ? `國保年資 ${b.npYears} 年，65 歲起每月約 ${m(b.npMonthly)}${b.npPremiumYears > 0 ? `；${b.npPremiumFrom}–64 歲每月繳保費約 1,330 元` : ''}。`
+          : '';
+        lpLine.textContent = b.lpMonthly > 0 ? `${b.lpAge} 歲起每月約 ${m(b.lpMonthly)}，約領 ${b.lpYears} 年（平均餘命）後領完。` : '';
+      }
+      upLine.textContent = inp.upliftEnabled
+        ? `換算：${inp.uplift1Age} 歲起每月多 ${m((inp.spending * inp.uplift1Pct) / 100 / 12)}，${inp.uplift2Age} 歲起每月多 ${m((inp.spending * inp.uplift2Pct) / 100 / 12)}（今天的購買力）。`
+        : '';
     },
   };
 }

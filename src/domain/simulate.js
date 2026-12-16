@@ -11,7 +11,9 @@ import { withdrawalAt } from './cashflows.js';
  * @property {number} [taxRate]    average tax rate on withdrawals
  * @property {number} [fee]        annual investment fee
  * @property {Array<{startAge:number, annual:number}>} [incomes]
- * @property {Array<{startAge:number, years:number, annual:number}>} [shocks]
+ * @property {Array<{startAge:number, years:number, annual:number}>} [shocks]  fixed extra costs, e.g. premiums
+ * @property {{tiers:Array<{age:number,pct:number}>, growth?:number}} [uplift]  old-age spending uplift
+ * @property {Array<{age:number, amount:number}>} [lumps]  one-off inflows, e.g. 勞保老年一次金
  */
 
 /**
@@ -30,7 +32,7 @@ import { withdrawalAt } from './cashflows.js';
  * @param {{startYear:number|null, years:Array<object>}} sequence market years, length >= plan.years
  * @returns {PathResult}
  */
-export function simulatePath(plan, sequence) {
+export function simulatePath(plan, sequence, needs = null, returns = null) {
   const n = plan.years;
   const real = new Float64Array(n + 1);
   const nominal = new Float64Array(n + 1);
@@ -43,10 +45,13 @@ export function simulatePath(plan, sequence) {
   nominal[0] = b;
   for (let t = 0; t < n; t++) {
     const m = sequence.years[t];
-    const r = realPortfolioReturn(m, plan.weights, fee);
+    const r = returns ? returns[t] : realPortfolioReturn(m, plan.weights, fee);
     if (t < 10) realReturns.push(r);
+    if (ruinAge === null && plan.lumps) {
+      for (const l of plan.lumps) if (l.age === plan.retireAge + t) b += l.amount;
+    }
     if (ruinAge === null) {
-      const need = withdrawalAt(plan, plan.retireAge + t);
+      const need = needs ? needs[t] : withdrawalAt(plan, plan.retireAge + t);
       if (need > b) {
         ruinAge = plan.retireAge + t;
         b = 0;
@@ -67,7 +72,52 @@ export function simulatePath(plan, sequence) {
   };
 }
 
+/** Withdrawal needed in each year of the plan (same for every path). */
+export function needsByYear(plan) {
+  const out = new Float64Array(plan.years);
+  for (let t = 0; t < plan.years; t++) out[t] = withdrawalAt(plan, plan.retireAge + t);
+  return out;
+}
+
+// Real portfolio returns per sequence, cached for the weights/fee they were computed with:
+// the same sequences are re-simulated many times at different spending levels.
+const returnCache = new WeakMap();
+function returnsFor(sequence, plan) {
+  const key = `${plan.weights.stock}|${plan.weights.bond}|${plan.weights.cash}|${plan.fee ?? 0}|${plan.years}`;
+  let entry = returnCache.get(sequence);
+  if (!entry || entry.key !== key) {
+    const r = new Float64Array(plan.years);
+    for (let t = 0; t < plan.years; t++) r[t] = realPortfolioReturn(sequence.years[t], plan.weights, plan.fee ?? 0);
+    entry = { key, r };
+    returnCache.set(sequence, entry);
+  }
+  return entry.r;
+}
+
 /** Simulate every sequence with the same plan. */
 export function simulateAll(plan, sequences) {
-  return sequences.map((s) => simulatePath(plan, s));
+  const needs = needsByYear(plan);
+  return sequences.map((s) => simulatePath(plan, s, needs, returnsFor(s, plan)));
+}
+
+/**
+ * Share of sequences that fund every year: the same rule as simulatePath,
+ * without recording balances. Used by searches that only need the rate.
+ */
+export function successRateOf(plan, sequences) {
+  const needs = needsByYear(plan);
+  const lumpAt = new Map((plan.lumps ?? []).map((l) => [l.age - plan.retireAge, l.amount]));
+  let ok = 0;
+  for (const s of sequences) {
+    const r = returnsFor(s, plan);
+    let b = plan.savings;
+    let ruined = false;
+    for (let t = 0; t < plan.years; t++) {
+      if (lumpAt.size) b += lumpAt.get(t) ?? 0;
+      if (needs[t] > b) { ruined = true; break; }
+      b = (b - needs[t]) * (1 + r[t]);
+    }
+    if (!ruined) ok++;
+  }
+  return ok / sequences.length;
 }

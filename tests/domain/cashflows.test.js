@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { laborInsuranceAnnual, withdrawalAt, shockYearsOutsideHorizon } from '../../src/domain/cashflows.js';
+import { laborInsuranceAnnual, withdrawalAt, upliftAt, cashflowBreakdown } from '../../src/domain/cashflows.js';
 
 describe('labor insurance claim-age adjustment', () => {
   it('is unchanged at the statutory age', () => {
@@ -21,11 +21,19 @@ describe('withdrawalAt', () => {
   });
 });
 
-describe('shockYearsOutsideHorizon', () => {
-  it('counts LTC years past the end of the simulation', () => {
-    const plan = { retireAge: 40, years: 30 };
-    expect(shockYearsOutsideHorizon(plan, { startAge: 77, years: 8 })).toBe(8);
-    expect(shockYearsOutsideHorizon(plan, { startAge: 66, years: 8 })).toBe(4);
-    expect(shockYearsOutsideHorizon(plan, { startAge: 50, years: 8 })).toBe(0);
+describe('old-age uplift', () => {
+  const plan = { spending: 100, retireAge: 55, uplift: { tiers: [{ age: 65, pct: 0.25 }, { age: 75, pct: 0.67 }] } };
+  it('applies the highest tier reached, relative to base spending', () => {
+    expect(upliftAt(plan, 64)).toBe(0);
+    expect(upliftAt(plan, 65)).toBeCloseTo(25);
+    expect(upliftAt(plan, 80)).toBeCloseTo(67);
+  });
+  it('adds extra real growth per year since retirement', () => {
+    expect(upliftAt({ ...plan, uplift: { ...plan.uplift, growth: 0.02 } }, 65)).toBeCloseTo(25 * 1.02 ** 10);
+  });
+  it('feeds the withdrawal together with premiums and income', () => {
+    const p = { ...plan, shocks: [{ startAge: 55, years: 200, annual: 10 }], incomes: [{ startAge: 65, annual: 30 }] };
+    expect(withdrawalAt(p, 70)).toBeCloseTo(100 + 25 + 10 - 30);
+    expect(cashflowBreakdown(p, 70)).toMatchObject({ spending: 100, costs: 10, income: 30 });
   });
 });

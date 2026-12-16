@@ -1,7 +1,8 @@
 /**
- * Cash-flow rules: retirement income (勞保/勞退, or "other retirement income")
- * and long-term-care (長照) shocks. Everything is in real (today's) money,
- * i.e. assumed to be indexed to inflation.
+ * Cash-flow rules: retirement income (勞保／國保／勞退, or "other retirement
+ * income"), fixed extra costs such as 健保／國保 premiums, and the old-age
+ * spending uplift (醫療＋長照). Everything is in real (today's) money, i.e.
+ * assumed to be indexed to inflation.
  */
 
 /**
@@ -31,7 +32,23 @@ export function incomeAt(incomes, age) {
 }
 
 /**
- * Extra spending from shocks such as long-term care.
+ * Old-age spending uplift: from each tier's age the year's spending is raised
+ * by that tier's percentage of the base spending (the highest tier reached
+ * applies). `growth` adds extra real growth per year since retirement, e.g. a
+ * medical-inflation scenario.
+ * @param {{spending:number, retireAge:number, uplift?:{tiers:Array<{age:number,pct:number}>, growth?:number}}} plan
+ */
+export function upliftAt(plan, age) {
+  const u = plan.uplift;
+  if (!u || !u.tiers?.length) return 0;
+  let pct = 0;
+  for (const t of u.tiers) if (age >= t.age) pct = t.pct;
+  if (pct === 0) return 0;
+  return plan.spending * pct * (1 + (u.growth ?? 0)) ** (age - plan.retireAge);
+}
+
+/**
+ * Extra fixed costs (premiums) over an age range.
  * @param {Array<{startAge:number, years:number, annual:number}>} shocks
  */
 export function shockAt(shocks, age) {
@@ -47,14 +64,21 @@ export function shockAt(shocks, age) {
  * net = spending + shocks - income (floored at 0), then grossed up for tax.
  */
 export function withdrawalAt(plan, age) {
-  const net = plan.spending + shockAt(plan.shocks ?? [], age) - incomeAt(plan.incomes ?? [], age);
+  const net = plan.spending + upliftAt(plan, age) + shockAt(plan.shocks ?? [], age) - incomeAt(plan.incomes ?? [], age);
   if (net <= 0) return 0;
   return net / (1 - (plan.taxRate ?? 0));
 }
 
-/** Years (relative to retirement) of a shock that fall outside the simulated horizon. */
-export function shockYearsOutsideHorizon(plan, shock) {
-  const end = plan.retireAge + plan.years;
-  const shockEnd = shock.startAge + shock.years;
-  return Math.max(0, shockEnd - Math.max(end, shock.startAge));
+/**
+ * The year's cash flows split into parts, for the cash-flow chart (V7).
+ * @returns {{spending:number, uplift:number, costs:number, income:number, withdrawal:number}}
+ */
+export function cashflowBreakdown(plan, age) {
+  return {
+    spending: plan.spending,
+    uplift: upliftAt(plan, age),
+    costs: shockAt(plan.shocks ?? [], age),
+    income: incomeAt(plan.incomes ?? [], age),
+    withdrawal: withdrawalAt(plan, age),
+  };
 }

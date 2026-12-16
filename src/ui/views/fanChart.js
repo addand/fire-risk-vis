@@ -40,7 +40,7 @@ export function createFanChart(root, highlight) {
     const yMax = d3.max(f.bands, (d) => d.p95) || 1;
     const y = d3.scaleLinear().domain([0, yMax]).nice().range([ih, 0]);
 
-    shadeSpans(g, x, ih, { incomeAge: f.incomeAge, ltc: f.ltc, startAge: f.startAge });
+    shadeSpans(g, x, ih, { incomeAge: f.incomeAge, uplift: f.uplift, startAge: f.startAge });
     g.append('g').attr('class', 'grid').call(d3.axisLeft(y).ticks(5).tickSize(-iw).tickFormat(''));
     const area = (lo, hi) => d3.area().x((d) => x(d.age)).y0((d) => y(d[lo])).y1((d) => y(d[hi]));
     g.append('path').datum(f.bands).attr('fill', COLORS.blueLight).attr('d', area('p5', 'p95'));

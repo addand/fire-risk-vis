@@ -1,6 +1,9 @@
 import {
-  DEFAULT_INPUTS,
+  INITIAL_INPUTS,
   TAIWAN_OVERRIDES,
+  US_OVERRIDES,
+  taiwanBenefits,
+  cashflowTable,
   buildSequences,
   runSimulation,
   findMaxWithdrawal,
@@ -18,6 +21,7 @@ import {
   withdrawalCurveVM,
   scenarioVM,
   sequenceRiskVM,
+  cashflowVM,
 } from './presenters/chartViewModels.js';
 
 /**
@@ -26,7 +30,7 @@ import {
  * renders what `subscribe` hands it.
  */
 export function createController(repository, initial = {}) {
-  let inputs = { ...DEFAULT_INPUTS, ...initial };
+  let inputs = { ...INITIAL_INPUTS, ...initial };
   const listeners = new Set();
 
   async function compute() {
@@ -38,32 +42,42 @@ export function createController(repository, initial = {}) {
     const curve = withdrawalCurve(dataset, inputs, { sequences });
     const hasIncome = report.incomeAge !== null;
     const noIncomeCurve = hasIncome ? withdrawalCurve(dataset, inputs, { sequences, withoutIncome: true }) : null;
-    const ltcBaseline = inputs.ltcEnabled
-      ? runSimulation(dataset, { ...inputs, ltcEnabled: false }, sequences).successRate
-      : undefined;
-    const ltc = inputs.ltcEnabled ? { startAge: inputs.ltcStartAge, endAge: inputs.ltcStartAge + inputs.ltcYears } : null;
+    // the same question under the other return assumption (history as is vs forward-looking)
+    const otherMode = inputs.returnMode === 'forward' ? 'historical' : 'forward';
+    const otherInputs = { ...inputs, returnMode: otherMode };
+    const otherMaxW = findMaxWithdrawal(dataset, otherInputs, inputs.target, { sequences: buildSequences(dataset, otherInputs) });
+    const uplift = inputs.upliftEnabled
+      ? [
+          { age: inputs.uplift1Age, pct: inputs.uplift1Pct },
+          { age: inputs.uplift2Age, pct: inputs.uplift2Pct },
+        ].sort((a, b) => a.age - b.age)
+      : null;
+    const benefits = dataset.id === 'tw' ? taiwanBenefits(inputs) : null;
 
     return {
       inputs,
       dataset: { id: dataset.id, name: dataset.name, currency: dataset.currency, firstYear: dataset.firstYear, lastYear: dataset.lastYear, source: dataset.source },
       money,
       compact: compactMoney(dataset.currency),
-      summary: presentSummary({ report, maxWithdrawal: maxW, inputs, dataset, money, ltcBaseline }),
-      fan: fanChartVM(report, { checkAge: inputs.checkAge, ltc, money, display: inputs.display }),
+      benefits,
+      summary: presentSummary({ report, maxWithdrawal: maxW, inputs, dataset, money, otherMaxW }),
+      fan: fanChartVM(report, { checkAge: inputs.checkAge, uplift, money, display: inputs.display }),
       tail: tailLensVM(report, { display: inputs.display, money }),
       failure: failureCurveVM(report, {
         target: inputs.target,
         checkAge: inputs.checkAge,
         source: inputs.source,
         sentence: naturalFrequencySentence(report, inputs),
+        longevity: report.longevity,
       }),
+      cashflow: cashflowVM(cashflowTable(inputs), { money, compact: compactMoney(dataset.currency) }),
       curve: withdrawalCurveVM(curve, {
         target: inputs.target,
         currentRate: inputs.spending / inputs.savings,
         maxWithdrawal: maxW,
         noIncomePoints: noIncomeCurve,
       }),
-      scenarios: scenarioVM(compareScenarios(dataset, inputs, scenariosFor(dataset.id)), {
+      scenarios: scenarioVM(compareScenarios(dataset, inputs, scenariosFor(dataset.id, inputs)), {
         fmt: (v) => (v <= 0 ? (dataset.currency === 'TWD' ? '0 元' : '$0') : compactMoney(dataset.currency)(v)),
       }),
       sequenceRisk: sequenceRiskVM(report),
@@ -92,9 +106,7 @@ export function createController(repository, initial = {}) {
       const next = { ...inputs, ...patch };
       if (patch.riskProfile && RISK_PROFILES[patch.riskProfile]) next.target = RISK_PROFILES[patch.riskProfile].target;
       if (patch.datasetId && patch.datasetId !== inputs.datasetId) {
-        Object.assign(next, patch.datasetId === 'tw' ? TAIWAN_OVERRIDES : {
-          savings: DEFAULT_INPUTS.savings, spending: DEFAULT_INPUTS.spending, source: DEFAULT_INPUTS.source, ltcMonthly: DEFAULT_INPUTS.ltcMonthly,
-        });
+        Object.assign(next, patch.datasetId === 'tw' ? TAIWAN_OVERRIDES : US_OVERRIDES, patch);
       }
       inputs = next;
       return publish();

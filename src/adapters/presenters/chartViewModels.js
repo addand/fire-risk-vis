@@ -3,14 +3,14 @@
  * No D3 and no DOM here: views receive plain arrays and labels.
  */
 
-export function fanChartVM(report, { checkAge, ltc, money, display = 'real' }) {
+export function fanChartVM(report, { checkAge, uplift = null, money, display = 'real' }) {
   return {
     bands: report.bands,
     startAge: report.plan.retireAge,
     endAge: report.plan.retireAge + report.plan.years,
     checkAge,
     incomeAge: report.incomeAge,
-    ltc, // {startAge, endAge} | null
+    uplift, // [{age, pct}] | null — old-age spending uplift tiers
     paths: report.paths.map((p, i) => ({ id: i, startYear: p.startYear, values: p[display], ruinAge: p.ruinAge })),
     money,
   };
@@ -43,8 +43,9 @@ export function tailLensVM(report, { display = 'real', money } = {}) {
   };
 }
 
-export function failureCurveVM(report, { target, checkAge, source, sentence }) {
+export function failureCurveVM(report, { target, checkAge, source, sentence, longevity = null }) {
   return {
+    longevity, // {curve:[{age, share, alive}], outliveShare, age5, sex} | null
     failures: report.failures.map((f) => ({ ...f, label: pathLabel(f.startYear, f.pathIndex) })),
     earliestRuinAge: report.earliestRuinAge,
     medianRuinAge: report.medianRuinAge,
@@ -104,4 +105,18 @@ export function sequenceRiskVM(report) {
       ruined: p.ruinAge !== null,
     })),
   };
+}
+
+const SOURCE_LABELS = { li: '勞保年金', np: '國保年金', lp: '勞退月退', other: '其他退休收入' };
+
+/**
+ * V7 cash flows by age: what the year needs (spending, uplift, premiums) and
+ * which income covers it; the rest is withdrawn from the portfolio.
+ */
+export function cashflowVM(table, { money, compact }) {
+  const sources = table.sources.map((id) => ({ id, label: SOURCE_LABELS[id] ?? id }));
+  const at = (age) => table.rows.find((r) => r.age === age);
+  const first = table.rows[0];
+  const peak = table.rows.reduce((a, b) => (b.withdrawal > a.withdrawal ? b : a), first);
+  return { rows: table.rows, sources, money, compact, first, peak, at };
 }

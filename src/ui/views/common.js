@@ -38,7 +38,7 @@ export function ageAxis(g, x, innerH) {
     .call((s) => s.append('text').attr('x', x.range()[1]).attr('y', 30).attr('fill', COLORS.quiet).attr('text-anchor', 'end').text('年齡'));
 }
 
-export function shadeSpans(g, x, innerH, { incomeAge, ltc, startAge }) {
+export function shadeSpans(g, x, innerH, { incomeAge, uplift, startAge }) {
   if (incomeAge !== null && incomeAge !== undefined && incomeAge > startAge) {
     g.append('rect').attr('x', x(startAge)).attr('width', Math.max(0, x(Math.min(incomeAge, x.domain()[1])) - x(startAge)))
       .attr('y', 0).attr('height', innerH).attr('fill', COLORS.shade);
@@ -49,13 +49,15 @@ export function shadeSpans(g, x, innerH, { incomeAge, ltc, startAge }) {
       g.append('text').attr('x', x(startAge) + 4).attr('y', 12).attr('font-size', 11).attr('fill', COLORS.quiet).text('過渡期');
     }
   }
-  if (ltc) {
-    const a = Math.max(ltc.startAge, x.domain()[0]);
-    const b = Math.min(ltc.endAge, x.domain()[1]);
-    if (b > a) {
+  if (uplift?.length) {
+    const [lo, hi] = x.domain();
+    uplift.forEach((t, i) => {
+      const a = Math.max(t.age, lo);
+      const b = Math.min(uplift[i + 1]?.age ?? hi, hi);
+      if (b <= a) return;
       g.append('rect').attr('x', x(a)).attr('width', x(b) - x(a)).attr('y', 0).attr('height', innerH)
-        .attr('fill', COLORS.ruin).attr('opacity', 0.06);
-      g.append('text').attr('x', x(a) + 4).attr('y', innerH - 6).attr('font-size', 11).attr('fill', COLORS.quiet).text('長照期');
-    }
+        .attr('fill', COLORS.ruin).attr('opacity', 0.04 * (i + 1));
+      g.append('text').attr('x', x(a) + 4).attr('y', innerH - 6).attr('font-size', 11).attr('fill', COLORS.quiet).text(`支出 +${t.pct}%`);
+    });
   }
 }

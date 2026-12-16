@@ -101,3 +101,44 @@ describe('Taiwan dataset', () => {
     expect(rows.find((r) => r.id === 'crash1990').successRate).toBeLessThanOrEqual(rows.find((r) => r.id === 'normal').successRate);
   });
 });
+
+describe('Taiwan persona (the site landing state)', async () => {
+  const { INITIAL_INPUTS, taiwanBenefits } = await import('../../src/application/inputs.js');
+  const { cashflowTable } = await import('../../src/application/cashflowTable.js');
+  const tw = JSON.parse(readFileSync(new URL('../../public/data/tw_annual.json', import.meta.url)));
+  const inp = { ...INITIAL_INPUTS, mcPaths: 400 };
+
+  it('derives 勞保、國保、勞退 from years and salary', () => {
+    const b = taiwanBenefits(inp);
+    expect(b.statutoryAge).toBe(65);
+    expect(b.liMonthly).toBeCloseTo(45_800 * 30 * 0.0155);
+    expect(b.npYears).toBe(10); // 55–64 in 國保
+    expect(b.lpMonthly).toBeGreaterThan(0);
+  });
+
+  it('simulates from retirement to the plan-end age', () => {
+    const r = runSimulation(tw, inp);
+    expect(r.plan.years).toBe(INITIAL_INPUTS.planEndAge - INITIAL_INPUTS.retireAge);
+    expect(r.longevity.outliveShare).toBeLessThanOrEqual(1 - r.successRate + 1e-12);
+  });
+
+  it('forward-looking returns lower the spending that meets the goal', () => {
+    const hist = findMaxWithdrawal(tw, inp, inp.target);
+    const fwd = findMaxWithdrawal(tw, { ...inp, returnMode: 'forward' }, inp.target);
+    expect(fwd.spending).toBeLessThan(hist.spending);
+  });
+
+  it('cash-flow table withdrawal = needs − income', () => {
+    const { rows } = cashflowTable(inp);
+    const r = rows.find((x) => x.age === 80);
+    expect(r.withdrawal).toBeCloseTo(Math.max(0, r.spending + r.uplift + r.costs - r.income));
+    expect(r.uplift).toBeCloseTo(inp.spending * 0.67);
+  });
+
+  it('adds the old-age spending scenarios to the stress test', () => {
+    const rows = compareScenarios(tw, inp, scenariosFor('tw', inp));
+    const normal = rows.find((x) => x.id === 'normal');
+    expect(rows.find((x) => x.id === 'upliftEarly').successRate).toBeLessThanOrEqual(normal.successRate);
+    expect(rows.find((x) => x.id === 'medInflation').successRate).toBeLessThanOrEqual(normal.successRate);
+  });
+});

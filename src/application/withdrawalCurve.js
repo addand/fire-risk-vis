@@ -1,5 +1,5 @@
-import { simulateAll } from '../domain/simulate.js';
-import { successRate, wilsonInterval } from '../domain/statistics.js';
+import { successRateOf } from '../domain/simulate.js';
+import { wilsonInterval } from '../domain/statistics.js';
 import { planFromInputs } from './inputs.js';
 import { buildSequences } from './buildSequences.js';
 
@@ -19,7 +19,7 @@ export function withdrawalCurve(
   for (let i = 0; i <= count; i++) {
     const rate = from + i * step;
     const spending = rate * base.savings;
-    const s = successRate(simulateAll({ ...base, spending }, sequences));
+    const s = successRateOf({ ...base, spending }, sequences);
     points.push({
       rate,
       spending,

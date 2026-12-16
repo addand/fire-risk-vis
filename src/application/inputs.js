@@ -1,16 +1,29 @@
 import { normalizeWeights } from '../domain/portfolio.js';
 import { laborInsuranceAnnual } from '../domain/cashflows.js';
+import {
+  laborInsuranceStatutoryAge,
+  laborInsuranceMonthly,
+  laborInsuranceLumpSum,
+  nationalPensionMonthly,
+  laborPensionMonthly,
+  NHI_CLASS6_MONTHLY,
+  NP_PREMIUM_MONTHLY,
+} from '../domain/taiwanBenefits.js';
+import { lifeExpectancy } from '../domain/lifeTable.js';
 
 /**
  * Inputs as the user sets them (percentages, monthly amounts). The use
  * cases translate them into a domain Plan.
+ *
+ * DEFAULT_INPUTS is the neutral base (US data, no Taiwan rules) that the
+ * acceptance tests pin. The site opens with INITIAL_INPUTS, the Taiwan persona.
  */
 export const DEFAULT_INPUTS = Object.freeze({
   datasetId: 'us',
   savings: 1_000_000,
   spending: 40_000,
   retireAge: 40,
-  years: 30,
+  planEndAge: 70, // 規劃到幾歲；退休年數 = planEndAge − retireAge
   stockPct: 80,
   bondPct: 20,
   cashPct: 0,
@@ -24,54 +37,120 @@ export const DEFAULT_INPUTS = Object.freeze({
   blockLength: 5,
   seed: 20261210,
   display: 'real', // 'real' | 'nominal'
-  // retirement income (勞保 / 勞退, or "other retirement income" in US mode)
+  // return assumption: history as it was, or history re-centred on forward-looking real returns
+  returnMode: 'historical', // 'historical' | 'forward'
+  fwdStockPct: 5,
+  fwdBondPct: 2,
+  fwdCashPct: 0,
+  // other retirement income (US: e.g. Social Security; TW: 軍公教退休金、私人年金)
   pensionMonthly: 0,
   pensionClaimAge: 65,
-  pensionStatutoryAge: 65,
-  laborPensionMonthly: 0,
+  // Taiwan rules (all off in the neutral base)
+  birthYear: 1985,
+  sex: 'female', // life table: 'female' | 'male'
+  liYears: 0, // 勞保年資
+  liSalary: 45_800, // 勞保平均月投保薪資（最高 60 個月平均）
+  liClaimAge: 65, // 勞保老年年金開始請領年齡
+  npEnabled: false, // 提早退休後加保國保
+  npPriorYears: 0, // 退休前已有的國保年資
+  lpBalance: 0, // 勞退個人專戶在請領時的預估餘額
   laborPensionAge: 60,
-  // long-term care shock (長照)
-  ltcEnabled: false,
-  ltcStartAge: 77,
-  ltcYears: 8,
-  ltcMonthly: 0, // Taiwan default comes from TAIWAN_OVERRIDES; US users enter their own
-  ltcSubsidyMonthly: 0,
+  nhiMonthly: 0, // 健保第六類保費（月）
+  upliftEnabled: false, // 老年支出加成（醫療＋長照）
+  uplift1Age: 65,
+  uplift1Pct: 25,
+  uplift2Age: 75,
+  uplift2Pct: 67,
+  upliftGrowthPct: 0, // 加成部分每年額外實質成長（醫療通膨情境）
 });
 
-/** Taiwan-mode overrides (NTD, keeps the 4% withdrawal rate). */
+/** Taiwan persona: NTD, 4% withdrawal rate, current 勞保／國保／勞退／健保 rules. */
 export const TAIWAN_OVERRIDES = Object.freeze({
   datasetId: 'tw',
   savings: 30_000_000,
   spending: 1_200_000,
+  retireAge: 55,
+  planEndAge: 95,
   source: 'mc',
-  ltcMonthly: 22_000, // 家總 2023 survey: average ~NT$21,923 per month
+  fwdStockPct: 5,
+  fwdBondPct: 0,
+  fwdCashPct: 0,
+  liYears: 30,
+  npEnabled: true,
+  lpBalance: 3_000_000,
+  nhiMonthly: NHI_CLASS6_MONTHLY,
+  upliftEnabled: true,
 });
+
+/** Switching back to US data restores the neutral base for every field Taiwan mode changes. */
+export const US_OVERRIDES = Object.freeze(
+  Object.fromEntries(Object.keys(TAIWAN_OVERRIDES).map((k) => [k, DEFAULT_INPUTS[k]])),
+);
+
+/** The site's landing state. */
+export const INITIAL_INPUTS = Object.freeze({ ...DEFAULT_INPUTS, ...TAIWAN_OVERRIDES });
+
+/** Retirement horizon in years (older links may still carry `years`). */
+export function horizonYears(inp) {
+  if (inp.planEndAge !== undefined && inp.planEndAge !== null) return Math.max(1, inp.planEndAge - inp.retireAge);
+  return inp.years;
+}
+
+/**
+ * Taiwan benefits derived from the inputs, for the plan and for display.
+ * Amounts are monthly NTD in today's money.
+ */
+export function taiwanBenefits(inp) {
+  const statutoryAge = laborInsuranceStatutoryAge(inp.birthYear);
+  const liClaimAge = Math.max(inp.liClaimAge, inp.retireAge);
+  const liAtStatutory = laborInsuranceMonthly({ salary: inp.liSalary, years: inp.liYears });
+  const liMonthly = liAtStatutory > 0 ? laborInsuranceAnnual(liAtStatutory, liClaimAge, statutoryAge) / 12 : 0;
+  const liLump = liAtStatutory === 0 && inp.liYears > 0 ? laborInsuranceLumpSum({ salary: inp.liSalary, years: inp.liYears }) : 0;
+  const liLumpAge = Math.max(statutoryAge, inp.retireAge);
+  const npPremiumFrom = Math.max(inp.retireAge, 25);
+  const npPremiumYears = inp.npEnabled ? Math.max(0, 65 - npPremiumFrom) : 0;
+  const npYears = npPremiumYears + (inp.npPriorYears ?? 0);
+  const npMonthly = nationalPensionMonthly({ years: npYears, hasOtherOldAgeBenefit: liAtStatutory > 0 || liLump > 0 });
+  const lpAge = Math.max(inp.laborPensionAge, inp.retireAge, 60);
+  const lpYears = Math.round(lifeExpectancy('all', lpAge));
+  const lpMonthly = laborPensionMonthly(inp.lpBalance, lpYears);
+  return {
+    statutoryAge, liClaimAge, liAtStatutory, liMonthly, liLump, liLumpAge,
+    npYears, npMonthly, npPremiumFrom, npPremiumYears,
+    lpAge, lpYears, lpMonthly,
+  };
+}
 
 /** @returns {import('../domain/simulate.js').Plan} */
 export function planFromInputs(inp) {
+  const years = horizonYears(inp);
   const incomes = [];
-  if (inp.pensionMonthly > 0) {
-    incomes.push({
-      startAge: inp.pensionClaimAge,
-      annual: laborInsuranceAnnual(inp.pensionMonthly, inp.pensionClaimAge, inp.pensionStatutoryAge),
-    });
-  }
-  if (inp.laborPensionMonthly > 0) {
-    incomes.push({ startAge: inp.laborPensionAge, annual: inp.laborPensionMonthly * 12 });
-  }
   const shocks = [];
-  if (inp.ltcEnabled) {
-    shocks.push({
-      startAge: inp.ltcStartAge,
-      years: inp.ltcYears,
-      annual: Math.max(0, inp.ltcMonthly - inp.ltcSubsidyMonthly) * 12,
-    });
+  const lumps = [];
+  if (inp.pensionMonthly > 0) {
+    incomes.push({ id: 'other', startAge: inp.pensionClaimAge, annual: inp.pensionMonthly * 12 });
   }
+  const tw = taiwanBenefits(inp);
+  if (tw.liMonthly > 0) incomes.push({ id: 'li', startAge: tw.liClaimAge, annual: tw.liMonthly * 12 });
+  if (tw.liLump > 0) lumps.push({ age: tw.liLumpAge, amount: tw.liLump });
+  if (tw.npMonthly > 0) incomes.push({ id: 'np', startAge: 65, annual: tw.npMonthly * 12 });
+  if (tw.lpMonthly > 0) incomes.push({ id: 'lp', startAge: tw.lpAge, endAge: tw.lpAge + tw.lpYears, annual: tw.lpMonthly * 12 });
+  if (inp.nhiMonthly > 0) shocks.push({ id: 'nhi', startAge: inp.retireAge, years: 200, annual: inp.nhiMonthly * 12 });
+  if (tw.npPremiumYears > 0) shocks.push({ id: 'npPremium', startAge: tw.npPremiumFrom, years: tw.npPremiumYears, annual: NP_PREMIUM_MONTHLY * 12 });
+  const uplift = inp.upliftEnabled
+    ? {
+        tiers: [
+          { age: inp.uplift1Age, pct: inp.uplift1Pct / 100 },
+          { age: inp.uplift2Age, pct: inp.uplift2Pct / 100 },
+        ].sort((a, b) => a.age - b.age),
+        growth: (inp.upliftGrowthPct ?? 0) / 100,
+      }
+    : null;
   return {
     savings: inp.savings,
     spending: inp.spending,
     retireAge: inp.retireAge,
-    years: inp.years,
+    years,
     weights: normalizeWeights({
       stock: inp.stockPct / 100,
       bond: inp.bondPct / 100,
@@ -81,6 +160,8 @@ export function planFromInputs(inp) {
     fee: inp.feePct / 100,
     incomes,
     shocks,
+    lumps,
+    uplift,
   };
 }
 

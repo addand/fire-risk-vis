@@ -1,5 +1,4 @@
-import { simulateAll } from '../domain/simulate.js';
-import { successRate } from '../domain/statistics.js';
+import { successRateOf } from '../domain/simulate.js';
 import { planFromInputs } from './inputs.js';
 import { buildSequences } from './buildSequences.js';
 
@@ -16,7 +15,7 @@ export function findMaxWithdrawal(
   { sequences = buildSequences(dataset, inputs), step = 100, iterations = 30 } = {},
 ) {
   const base = planFromInputs(inputs);
-  const rateAt = (spending) => successRate(simulateAll({ ...base, spending }, sequences));
+  const rateAt = (spending) => successRateOf({ ...base, spending }, sequences);
   let lo = 0;
   let hi = Math.max(base.savings * 0.2, base.spending * 2);
   if (rateAt(lo) < target) return { spending: 0, rate: 0, successRate: rateAt(0) };

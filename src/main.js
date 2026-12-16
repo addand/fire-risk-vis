@@ -6,7 +6,7 @@ import './ui/styles.css';
 import { createFetchMarketDataRepository } from './adapters/data/fetchMarketDataRepository.js';
 import { createController } from './adapters/controller.js';
 import { decodeHash, encodeHash } from './adapters/state/urlState.js';
-import { DEFAULT_INPUTS } from './application/inputs.js';
+import { INITIAL_INPUTS } from './application/inputs.js';
 import { renderPanel } from './ui/controls/panel.js';
 import { createHighlight } from './ui/highlight.js';
 import { renderSummary } from './ui/views/summaryView.js';
@@ -16,6 +16,7 @@ import { createFailureCurve } from './ui/views/failureCurve.js';
 import { createWithdrawalCurve } from './ui/views/withdrawalCurve.js';
 import { createScenarioChart } from './ui/views/scenarioChart.js';
 import { createSequenceRisk } from './ui/views/sequenceRisk.js';
+import { createCashflowChart } from './ui/views/cashflowChart.js';
 
 const repo = createFetchMarketDataRepository();
 const controller = createController(repo, decodeHash(location.hash));
@@ -29,6 +30,7 @@ const views = [
   createWithdrawalCurve(document.getElementById('v4')),
   createScenarioChart(document.getElementById('v5')),
   createSequenceRisk(document.getElementById('v6'), highlight),
+  createCashflowChart(document.getElementById('v7')),
 ];
 
 controller.subscribe((vm) => {
@@ -37,7 +39,7 @@ controller.subscribe((vm) => {
     console.error(vm.error);
     return;
   }
-  history.replaceState(null, '', encodeHash(vm.inputs, DEFAULT_INPUTS) || location.pathname + location.search);
+  history.replaceState(null, '', encodeHash(vm.inputs, INITIAL_INPUTS) || location.pathname + location.search);
   panel.sync(vm);
   renderSummary(document.getElementById('v0'), vm);
   views.forEach((v) => v.update(vm));

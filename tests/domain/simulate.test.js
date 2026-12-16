@@ -71,3 +71,25 @@ describe('simulatePath', () => {
     expect(p.earlyReturn).toBeCloseTo(0.05, 12);
   });
 });
+
+describe('one-off inflows', () => {
+  it('adds a lump sum to the balance at its age, before that year withdrawal', () => {
+    const plan = { ...basePlan, lumps: [{ age: 62, amount: 50 }] };
+    const seq = flat(0, 0, plan.years);
+    const with_ = simulatePath(plan, seq);
+    const without = simulatePath(basePlan, seq);
+    expect(with_.real.at(-1) - without.real.at(-1)).toBeCloseTo(50);
+  });
+});
+
+describe('successRateOf', async () => {
+  const { successRateOf, simulateAll } = await import('../../src/domain/simulate.js');
+  it('agrees with the full simulation', () => {
+    const seqs = [flat(0.05, 0.02, 5), flat(-0.3, 0.02, 5), flat(0, 0, 5)];
+    for (const spending of [5, 20, 25, 40]) {
+      const plan = { ...basePlan, spending, lumps: [{ age: 62, amount: 10 }] };
+      const full = simulateAll(plan, seqs).filter((p) => p.ruinAge === null).length / seqs.length;
+      expect(successRateOf(plan, seqs)).toBe(full);
+    }
+  });
+});

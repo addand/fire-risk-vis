@@ -3,16 +3,17 @@ import { card, COLORS, MARGIN, ageAxis, shadeSpans } from './common.js';
 import { showTooltip, hideTooltip } from '../tooltip.js';
 
 /**
- * TODO(Phase 2): overlay life-table survival probability (錢比人先走), meaningful for 50+ year horizons.
+ * V3: cumulative failure share by age, with goal threshold and draggable
+ * check-age cursor. In Taiwan mode a dashed line adds the life table: the
+ * share of paths whose money runs out while the retiree is still alive.
  */
-/** V3: cumulative failure share by age, with goal threshold and draggable check-age cursor. */
 export function createFailureCurve(root, controller, highlight) {
   return {
     update(vm) {
       const f = vm.failure;
       const { svg, width, height } = card(root, {
         title: 'V3　累積耗盡比例：到幾歲為止，有多少比例用完錢？',
-        hint: `${f.sentence}　虛線是可容許的上限（${Math.round(f.threshold * 100)}%）。拖動黑色游標查看任一年齡。`,
+        hint: `${f.sentence}　紫色虛線是可容許的上限（${Math.round(f.threshold * 100)}%）。${f.longevity ? '橘色虛線把壽命算進來：錢用完時人還在世，才算「錢比人先走」。' : ''}拖動黑色游標查看任一年齡。`,
           height: 260,
       });
       const W = width();
@@ -23,10 +24,22 @@ export function createFailureCurve(root, controller, highlight) {
       const x = d3.scaleLinear().domain([f.startAge, f.endAge]).range([0, iw]);
       const yTop = Math.max(f.threshold * 2, d3.max(f.points, (d) => d.share) * 1.15, 0.1);
       const y = d3.scaleLinear().domain([0, Math.min(1, yTop)]).nice().range([ih, 0]);
-      shadeSpans(g, x, ih, { incomeAge: f.incomeAge, ltc: vm.fan.ltc, startAge: f.startAge });
+      shadeSpans(g, x, ih, { incomeAge: f.incomeAge, uplift: vm.fan.uplift, startAge: f.startAge });
       g.append('g').attr('class', 'grid').call(d3.axisLeft(y).ticks(5).tickSize(-iw).tickFormat(''));
       g.append('path').datum(f.points).attr('fill', 'none').attr('stroke', COLORS.ruin).attr('stroke-width', 2)
         .attr('d', d3.line().curve(d3.curveStepAfter).x((d) => x(d.age)).y((d) => y(d.share)));
+      if (f.longevity) {
+        const L = f.longevity;
+        g.append('path').datum(L.curve).attr('fill', 'none').attr('stroke', COLORS.ruin).attr('stroke-width', 1.5).attr('stroke-dasharray', '5 3')
+          .attr('d', d3.line().curve(d3.curveStepAfter).x((d) => x(d.age)).y((d) => y(d.share)));
+        const last = L.curve.at(-1);
+        g.append('text').attr('x', iw - 2).attr('y', y(last.share) + 14).attr('text-anchor', 'end').attr('font-size', 11).attr('fill', COLORS.ruin)
+          .text(`錢比人先走 ${(L.outliveShare * 100).toFixed(1)}%`);
+        if (L.age5 <= f.endAge) {
+          g.append('line').attr('x1', x(L.age5)).attr('x2', x(L.age5)).attr('y1', 0).attr('y2', ih).attr('stroke', COLORS.quiet).attr('stroke-dasharray', '1 3');
+          g.append('text').attr('x', x(L.age5) - 4).attr('y', 26).attr('text-anchor', 'end').attr('font-size', 11).attr('fill', COLORS.quiet).text(`只剩 5% 在世：${L.age5} 歲`);
+        }
+      }
       g.append('line').attr('x1', 0).attr('x2', iw).attr('y1', y(f.threshold)).attr('y2', y(f.threshold))
         .attr('stroke', COLORS.goal).attr('stroke-dasharray', '6 4').attr('stroke-width', 1.5);
       g.append('text').attr('x', iw).attr('y', y(f.threshold) - 4).attr('text-anchor', 'end').attr('font-size', 11).attr('fill', COLORS.goal)
@@ -95,7 +108,9 @@ export function createFailureCurve(root, controller, highlight) {
       g.append('rect').attr('width', iw).attr('height', ih).attr('fill', 'transparent').lower()
         .on('mousemove', (e) => {
           const age = Math.round(x.invert(d3.pointer(e)[0]));
-          showTooltip(e, `到 ${age} 歲（含）已耗盡：${(shareAt(age) * 100).toFixed(1)}%`);
+          const alive = f.longevity?.curve.find((p) => p.age === age);
+          showTooltip(e, `到 ${age} 歲（含）已耗盡：${(shareAt(age) * 100).toFixed(1)}%` +
+            (alive ? `<br>錢用完時仍在世：${(alive.share * 100).toFixed(1)}%<br>活到 ${age} 歲的機率：${(alive.alive * 100).toFixed(0)}%` : ''));
         })
         .on('mouseleave', hideTooltip);
       ageAxis(g, x, ih);

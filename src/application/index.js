@@ -1,6 +1,7 @@
-export { DEFAULT_INPUTS, TAIWAN_OVERRIDES, planFromInputs } from './inputs.js';
-export { buildSequences } from './buildSequences.js';
+export { DEFAULT_INPUTS, TAIWAN_OVERRIDES, US_OVERRIDES, INITIAL_INPUTS, planFromInputs, taiwanBenefits, horizonYears } from './inputs.js';
+export { buildSequences, marketYearsFor } from './buildSequences.js';
 export { runSimulation } from './runSimulation.js';
 export { findMaxWithdrawal } from './findMaxWithdrawal.js';
 export { withdrawalCurve } from './withdrawalCurve.js';
-export { compareScenarios, US_SCENARIOS, TW_SCENARIOS, scenariosFor } from './compareScenarios.js';
+export { compareScenarios, US_SCENARIOS, TW_SCENARIOS, UPLIFT_SCENARIOS, scenariosFor } from './compareScenarios.js';
+export { cashflowTable } from './cashflowTable.js';

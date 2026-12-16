@@ -12,6 +12,7 @@ import {
   wilsonInterval,
 } from '../domain/statistics.js';
 import { planFromInputs, firstIncomeAge } from './inputs.js';
+import { survival, ageWhenSurvivalBelow } from '../domain/lifeTable.js';
 import { buildSequences } from './buildSequences.js';
 
 /**
@@ -48,9 +49,35 @@ export function runSimulation(dataset, inputs, sequences = buildSequences(datase
     earliestRuinAge: earliestRuinAge(paths),
     terminal: terminalSummary(paths, inputs.display ?? 'real'),
     incomeAge,
+    longevity: inputs.datasetId === 'tw' ? longevityStats(paths, plan, inputs.sex) : null,
     failedBeforeIncomeShare:
       incomeAge === null || failed.length === 0
         ? null
         : failed.filter((p) => p.ruinAge < incomeAge).length / failed.length,
+  };
+}
+
+/**
+ * Money-before-life risk with Taiwan's 114 life table: a path that runs out at
+ * age a only matters if the retiree is still alive at a, so each ruined path
+ * is weighted by P(alive at a | alive at retirement).
+ */
+export function longevityStats(paths, plan, sex) {
+  const from = plan.retireAge;
+  const n = paths.length;
+  const weightAt = (a) => survival(sex, from, a);
+  const curve = [];
+  for (let t = 0; t <= plan.years; t++) {
+    const age = from + t;
+    let w = 0;
+    for (const p of paths) if (p.ruinAge !== null && p.ruinAge <= age) w += weightAt(p.ruinAge);
+    curve.push({ age, share: w / n, alive: weightAt(age) });
+  }
+  return {
+    sex,
+    outliveShare: curve.at(-1).share,
+    curve,
+    age5: ageWhenSurvivalBelow(sex, from, 0.05),
+    aliveAtEnd: weightAt(from + plan.years),
   };
 }

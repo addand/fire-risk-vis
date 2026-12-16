@@ -48,3 +48,6 @@ body { margin: 0; }
 .foot { color: var(--quiet); font-size: 12px; padding: 4px 4px 24px; }
 .error { color: var(--ruin); }
 @media (max-width: 900px) { .app { grid-template-columns: 1fr; } .panel { position: static; max-height: none; } }
+.panel [hidden] { display: none !important; }
+.derived { color: var(--quiet); font-size: 12px; margin: 2px 0 10px; line-height: 1.45; }
+.derived:empty { display: none; }
