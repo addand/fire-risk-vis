@@ -116,7 +116,7 @@ export function renderPanel(root, controller) {
   addTo(twOnly, basics, numberField(controller, { key: 'birthYear', label: '出生年（西元）', step: 1, min: 1940, max: 2010, help: '決定勞保老年年金的法定請領年齡：1957 年（民國 46 年）以前出生 60 歲，之後每晚一年加 1 歲，1962 年（民國 51 年）以後出生 65 歲。' }));
   addTo(twOnly, basics, segmented(controller, { key: 'sex', label: '生命表', help: '用內政部 114 年簡易生命表估計活到各年齡的機率，算「錢比人先走」。女性平均餘命較長，比較保守。', options: [['female', '女性'], ['male', '男性']] }));
   const fields = [
-    { key: 'savings', label: '退休時資產', unit: '$', step: 100000, min: 0, help: '退休第一天的投資組合市值。勞退若一次領，請直接加在這裡，並把下方勞退餘額設 0。' },
+    { key: 'savings', label: '退休時資產', unit: '$', step: 100000, min: 0, help: '退休第一天就能動用的投資組合市值。勞退專戶要到 60 歲才能請領，請填在下方「勞退專戶」，不要加在這裡。' },
     { key: 'spending', label: '每年支出', unit: '$', step: 10000, min: 0, help: '第 1 年的提領額，之後每年依 CPI 調整，維持購買力（同 4% 法則）。不含下方的保費與老年加成。' },
     { key: 'retireAge', label: '退休年齡', step: 1, min: 20, max: 80, unit: '歲' },
     { key: 'planEndAge', label: '規劃到幾歲', step: 1, min: 50, max: 115, unit: '歲', help: '模擬到這個年齡為止。台灣模式下，頁首與 V3 會用生命表告訴你只剩 5% 的人活到幾歲，供你參考。' },
@@ -141,7 +141,8 @@ export function renderPanel(root, controller) {
   syncs.push((inp) => { npToggle.checked = inp.npEnabled; });
   addTo(twOnly, income, numberField(controller, { key: 'npPriorYears', label: '退休前已有的國保年資', step: 1, min: 0, max: 40, unit: '年' }));
   const npLine = derived(income, twOnly);
-  addTo(twOnly, income, numberField(controller, { key: 'lpBalance', label: '勞退專戶（請領時預估）', unit: '$', step: 100000, min: 0, help: '勞退新制個人專戶在開始請領時的預估餘額（可在勞保局 e 化服務查目前餘額）。月領金額 = 依平均餘命與利率（1.1473%）攤提，領完為止；一次領請設 0 並加到退休時資產。' }));
+  addTo(twOnly, income, numberField(controller, { key: 'lpBalance', label: '勞退專戶（請領時預估）', unit: '$', step: 100000, min: 0, help: '勞退新制個人專戶在開始請領時的預估餘額（可在勞保局 e 化服務查目前餘額）。月領金額 = 依平均餘命與利率（1.1473%）攤提，領完為止。選「一次領」時，整筆在開始請領的年齡（至少 60 歲）才加進資產；60 歲前退休的人要先靠自己的資產撐過這段。' }));
+  addTo(twOnly, income, segmented(controller, { key: 'lpMode', label: '勞退領法', help: '勞退新制原則上年滿 60 歲才能請領（月領或一次領）。一次領的金額在請領那一年加進資產，不是退休當天。', options: [['monthly', '月領'], ['lump', '一次領']] }));
   addTo(twOnly, income, numberField(controller, { key: 'laborPensionAge', label: '勞退開始年齡', step: 1, min: 60, max: 80, unit: '歲' }));
   const lpLine = derived(income, twOnly);
   add(income, numberField(controller, { key: 'pensionMonthly', label: '其他退休收入（月）', unit: '$', step: 1000, min: 0, help: '台灣：軍公教退休金、私人年金、房租等。美國：Social Security 等。從下方年齡開始，金額跟著物價調整。' }));
@@ -183,7 +184,9 @@ export function renderPanel(root, controller) {
         npLine.textContent = b.npMonthly > 0
           ? `國保年資 ${b.npYears} 年，65 歲起每月約 ${m(b.npMonthly)}${b.npPremiumYears > 0 ? `；${b.npPremiumFrom}–64 歲每月繳保費約 1,330 元` : ''}。`
           : '';
-        lpLine.textContent = b.lpMonthly > 0 ? `${b.lpAge} 歲起每月約 ${m(b.lpMonthly)}，約領 ${b.lpYears} 年（平均餘命）後領完。` : '';
+        lpLine.textContent = b.lpLump > 0
+          ? `${b.lpAge} 歲一次領 ${m(b.lpLump)}，那一年才加進資產。`
+          : b.lpMonthly > 0 ? `${b.lpAge} 歲起每月約 ${m(b.lpMonthly)}，約領 ${b.lpYears} 年（平均餘命）後領完。` : '';
       }
       upLine.textContent = inp.upliftEnabled
         ? `換算：醫療 ${inp.uplift1Age} 歲起每月多 ${m((inp.spending * inp.uplift1Pct) / 100 / 12)}，${inp.uplift2Age} 歲起每月多 ${m((inp.spending * inp.uplift2Pct) / 100 / 12)}${inp.ltcMonthly > 0 ? `；長照 ${inp.ltcAge} 歲起每月 ${m(inp.ltcMonthly)}` : ''}（今天的購買力）。`

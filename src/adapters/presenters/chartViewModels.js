@@ -96,14 +96,33 @@ export function scenarioConclusion(rows, fmt) {
 }
 
 export function sequenceRiskVM(report) {
+  const points = report.paths.map((p, i) => ({
+    id: i,
+    startYear: p.startYear,
+    earlyReturn: p.earlyReturn,
+    terminal: p.real[p.real.length - 1],
+    ruined: p.ruinAge !== null,
+  }));
+  return { points, stats: sequenceStats(points) };
+}
+
+/**
+ * Data behind V6's sentences, so no caption claims more than the data shows:
+ * share ruined in the worst and best quarter of first-decade returns, and how
+ * many of the ruined paths had a negative first decade.
+ */
+export function sequenceStats(points) {
+  if (!points.length) return { worstQuarterRuined: 0, bestQuarterRuined: 0, ruined: 0, ruinedWithNegativeStart: 0, quarter: 0 };
+  const sorted = [...points].sort((a, b) => a.earlyReturn - b.earlyReturn);
+  const q = Math.max(1, Math.floor(sorted.length / 4));
+  const share = (arr) => arr.filter((p) => p.ruined).length / arr.length;
+  const ruined = points.filter((p) => p.ruined);
   return {
-    points: report.paths.map((p, i) => ({
-      id: i,
-      startYear: p.startYear,
-      earlyReturn: p.earlyReturn,
-      terminal: p.real[p.real.length - 1],
-      ruined: p.ruinAge !== null,
-    })),
+    quarter: q,
+    worstQuarterRuined: share(sorted.slice(0, q)),
+    bestQuarterRuined: share(sorted.slice(-q)),
+    ruined: ruined.length,
+    ruinedWithNegativeStart: ruined.filter((p) => p.earlyReturn < 0).length,
   };
 }
 

@@ -42,9 +42,11 @@ describe('presentSummary order (deck v3: goal-first opening)', () => {
     const report = runSimulation(dataset, DEFAULT_INPUTS);
     const maxW = findMaxWithdrawal(dataset, DEFAULT_INPUTS, 0.95);
     const s = presentSummary({ report, maxWithdrawal: maxW, inputs: DEFAULT_INPUTS, dataset, money });
-    const [first, second] = s.lines.map((l) => l.map((x) => x.text).join(''));
-    expect(first).toBe(`要達到穩健（成功率 ≥ 95%），每年最多可花 ${money(maxW.spending)}（提領率 ${(maxW.rate * 100).toFixed(2)}%）。`);
-    expect(second).toBe(`以目前每年 ${money(40000)} 計算，126 個歷史循環中，4 個在退休期間耗盡（3.2%），最早 64 歲、中位 66 歲。`);
+    const [first, second, third] = s.lines.map((l) => l.map((x) => x.text).join(''));
+    expect(first).toBe(`要達到穩健（成功率 ≥ 95%），每年最多可花 ${money(maxW.spending)}（基本支出率 ${(maxW.rate * 100).toFixed(2)}%）。`);
+    // no premiums or income in the neutral base, so the first-year withdrawal equals base spending
+    expect(second).toBe('基本支出率 4.00%（每年基本支出 ÷ 退休時資產）。');
+    expect(third).toBe(`以目前每年 ${money(40000)} 計算，126 個歷史循環中，4 個在退休期間耗盡（3.2%），最早 64 歲、中位 66 歲。`);
   });
 });
 

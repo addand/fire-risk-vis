@@ -62,7 +62,7 @@ export function createCashflowChart(root) {
       const lumps = rows.filter((r) => r.lump > 0);
       lumps.forEach((r) => {
         g.append('text').attr('x', x(r.age) + bw).attr('y', 12).attr('text-anchor', 'middle').attr('font-size', 11).attr('fill', COLORS.quiet)
-          .text(`↓ 勞保一次金 ${c.compact(r.lump)}`);
+          .text(`↓ ${lumpName(r)} ${c.compact(r.lump)}`);
       });
 
       // legend
@@ -87,7 +87,7 @@ export function createCashflowChart(root) {
             (r.uplift > 0 ? `<br>醫療加成 ${c.money(r.uplift)}` : '') +
             (r.care > 0 ? `<br>長照 ${c.money(r.care)}` : '') +
             (inc.length ? `<br>${inc.join('<br>')}` : '<br>尚無年金') +
-            (r.lump > 0 ? `<br>勞保一次金 ${c.money(r.lump)}` : '') +
+            (r.lump > 0 ? `<br>${lumpName(r)} ${c.money(r.lump)}` : '') +
             `<br><strong>從資產提領 ${c.money(r.withdrawal)}</strong>`);
         })
         .on('mouseleave', hideTooltip);
@@ -95,4 +95,10 @@ export function createCashflowChart(root) {
       g.append('g').attr('class', 'axis').call(d3.axisLeft(y).ticks(5).tickFormat(c.compact));
     },
   };
+}
+
+const LUMP_NAMES = { li: '勞保一次金', lp: '勞退一次金' };
+function lumpName(r) {
+  const ids = r.lumpIds ?? ['li'];
+  return ids.map((id) => LUMP_NAMES[id] ?? '一次金').join('＋');
 }

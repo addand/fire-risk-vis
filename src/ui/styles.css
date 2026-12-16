@@ -60,3 +60,12 @@ body { margin: 0; }
 .panel [hidden] { display: none !important; }
 .derived { color: var(--quiet); font-size: 12px; margin: 2px 0 10px; line-height: 1.45; }
 .derived:empty { display: none; }
+.v0 .lead { font-weight: 600; margin-bottom: 8px; }
+.v0 table.compare { border-collapse: collapse; width: 100%; font-size: 14.5px; margin: 4px 0 10px; }
+.v0 table.compare th, .v0 table.compare td { border-bottom: 1px solid #e6e8eb; padding: 6px 8px; text-align: left; vertical-align: top; }
+.v0 table.compare thead th { font-size: 13px; color: var(--quiet); font-weight: 600; width: 30%; }
+.v0 table.compare thead th:first-child { width: auto; }
+.v0 table.compare tbody th { font-weight: 400; color: var(--quiet); font-size: 13.5px; }
+.v0 table.compare td small { display: block; color: var(--quiet); font-size: 12px; }
+.v0 table.compare .active-tag { display: inline-block; margin-left: 6px; font-size: 11px; color: #fff; background: var(--ink); border-radius: 4px; padding: 0 5px; font-weight: 400; }
+@media (max-width: 520px) { .v0 table.compare { font-size: 13px; } .v0 table.compare th, .v0 table.compare td { padding: 4px; } }

@@ -20,20 +20,100 @@ export function naturalFrequencySentence(report, inputs) {
   return `${n} 個${unit}中，${failed.toLocaleString('en-US')} 個在退休期間耗盡（${pct(failed / report.pathCount)}），最早 ${report.earliestRuinAge} 歲、中位 ${median} 歲。`;
 }
 
-export function presentSummary({ report, maxWithdrawal, inputs, dataset, money, otherMaxW, flexAlt = null }) {
+const MODE_LABEL = { historical: '歷史報酬', forward: '前瞻報酬' };
+
+/**
+ * Historical and forward-looking returns side by side (review: anchoring).
+ * The same plan under the two return assumptions can allow very different
+ * spending, so neither number is shown alone above the other.
+ * @param {{mode:string, maxW:object, report:object}} a  the assumption the charts use
+ * @param {{mode:string, maxW:object, report:object}} b  the other one
+ */
+export function presentComparison({ current, other, inputs, money, goalLabel }) {
+  const cols = [current, other].sort((x, y) => (x.mode === 'historical' ? -1 : 1) - (y.mode === 'historical' ? -1 : 1));
+  const endAge = inputs.planEndAge ?? inputs.retireAge + current.report.plan.years;
+  const monthlyNow = inputs.spending / 12;
+  const gap = (c) => {
+    const d = c.maxW.spending / 12 - monthlyNow;
+    if (Math.abs(d) < 1) return '剛好';
+    return d > 0 ? `可多花 ${money(d)}` : `少 ${money(-d)}`;
+  };
+  const median = (r) => (r.medianRuinAge === null || r.medianRuinAge === undefined || Number.isNaN(r.medianRuinAge)
+    ? '沒有耗盡'
+    : `${Number.isInteger(r.medianRuinAge) ? r.medianRuinAge : r.medianRuinAge.toFixed(1)} 歲`);
+  return {
+    headers: cols.map((c) => ({ label: MODE_LABEL[c.mode], active: c === current })),
+    rows: [
+      { label: `要達到${goalLabel}，每月最多可花`, cells: cols.map((c) => ({ text: money(c.maxW.spending / 12), sub: `每年 ${money(c.maxW.spending)}`, tone: 'goal', strong: true })) },
+      { label: `和目前每月 ${money(monthlyNow)} 相比`, cells: cols.map((c) => ({ text: gap(c), tone: c.maxW.spending >= inputs.spending ? null : 'ruin' })) },
+      { label: `照目前支出，錢撐到 ${endAge} 歲的比例`, cells: cols.map((c) => ({ text: pct(c.report.successRate), tone: c.report.successRate >= inputs.target ? null : 'ruin' })) },
+      { label: '用完錢的情況，耗盡年齡中位數', cells: cols.map((c) => ({ text: median(c.report) })) },
+    ],
+    conclusion: comparisonConclusion(cols, inputs, money),
+  };
+}
+
+function comparisonConclusion(cols, inputs, money) {
+  const goal = pct(inputs.target, 0);
+  const now = `目前每月支出 ${money(inputs.spending / 12)}`;
+  const ok = cols.map((c) => c.report.successRate >= inputs.target);
+  if (ok.every(Boolean)) return `${now}，在兩種報酬假設下都達到 ${goal} 的目標。`;
+  if (!ok.some(Boolean)) {
+    return `${now}，在兩種報酬假設下都沒有達到 ${goal} 的目標。結果對長期報酬很敏感，可以用下方的按鈕比較晚退休、少花一點或增加退休收入的效果。`;
+  }
+  const good = cols[ok.indexOf(true)];
+  const bad = cols[ok.indexOf(false)];
+  return `${now}，用${MODE_LABEL[good.mode]}達到 ${goal} 的目標，用${MODE_LABEL[bad.mode]}只有 ${pct(bad.report.successRate, 0)}。兩種假設差很多，別只看比較樂觀的那一個。`;
+}
+
+/** Model-uncertainty note: resampled paths are not independent histories. */
+function independentNote(dataset, years, n) {
+  const total = dataset.years.length;
+  const windows = Math.max(0, total - years + 1);
+  return ` 資料只有 ${total} 年，完整的 ${years} 年歷史區段只有 ${windows} 段且彼此高度重疊，所以 ${n.toLocaleString('en-US')} 條路徑不等於 ${n.toLocaleString('en-US')} 段獨立的歷史；成功率的誤差區間只反映抽樣誤差，不含報酬假設與抽樣方法的不確定。`;
+}
+
+export function presentSummary({ report, maxWithdrawal, inputs, dataset, money, otherMaxW = null, otherReport = null, flexAlt = null }) {
   const endAge = report.plan.retireAge + report.plan.years;
   const checkAge = inputs.checkAge ?? endAge;
   const failed = 1 - report.successRate;
   const profile = Object.values(RISK_PROFILES).find((p) => p.target === inputs.target);
   const goalLabel = profile ? `${profile.label}（成功率 ≥ ${pct(inputs.target, 0)}）` : `成功率 ≥ ${pct(inputs.target, 0)}`;
 
+  const compare = otherMaxW && otherReport
+    ? presentComparison({
+        current: { mode: inputs.returnMode === 'forward' ? 'forward' : 'historical', maxW: maxWithdrawal, report },
+        other: { mode: inputs.returnMode === 'forward' ? 'historical' : 'forward', maxW: otherMaxW, report: otherReport },
+        inputs,
+        money,
+        goalLabel,
+      })
+    : null;
+
   const lines = [];
-  // Goal first (deck v3, principle 1): answer "how much can I spend at my target success rate?"
-  lines.push([
-    { text: `要達到${goalLabel}，每年最多可花 ` },
-    { text: money(maxWithdrawal.spending), strong: true, tone: 'goal' },
-    { text: `（提領率 ${pct(maxWithdrawal.rate, 2)}）。` },
-  ]);
+  // Goal first (deck v3, principle 1). With the comparison table the goal answer is its first row.
+  if (!compare) {
+    lines.push([
+      { text: `要達到${goalLabel}，每年最多可花 ` },
+      { text: money(maxWithdrawal.spending), strong: true, tone: 'goal' },
+      { text: `（基本支出率 ${pct(maxWithdrawal.rate, 2)}）。` },
+    ]);
+  }
+  // base-spending rate vs what actually leaves the portfolio in year 1 (review: the two were mixed up)
+  if (report.firstWithdrawal !== undefined && inputs.savings > 0) {
+    const spendRate = inputs.spending / inputs.savings;
+    const diff = Math.abs(report.firstWithdrawal - inputs.spending) >= 1;
+    lines.push([
+      { text: `基本支出率 ${pct(spendRate, 2)}（每年基本支出 ÷ 退休時資產）。` },
+      ...(diff
+        ? [
+            { text: '第一年實際從資產提領 ' },
+            { text: `${money(report.firstWithdrawal)}（${pct(report.firstWithdrawalRate, 2)}）`, strong: true },
+            { text: report.firstWithdrawal > inputs.spending ? '，因為還要付保費、稅或老年加成，再扣掉當年的年金。' : '，因為年金已經付掉一部分。' },
+          ]
+        : []),
+    ]);
+  }
 
   // then the current setting, in natural-frequency wording (same as naturalFrequencySentence), with the key numbers emphasised
   const unit = inputs.source === 'mc' ? '模擬路徑' : '歷史循環';
@@ -93,27 +173,15 @@ export function presentSummary({ report, maxWithdrawal, inputs, dataset, money, 
       { text: `。${report.plan.retireAge} 歲的${who}約 5% 會活到 ${L.age5} 歲。` },
     ]);
   }
-  if (otherMaxW) {
-    const fwd = `前瞻報酬（股 ${inputs.fwdStockPct}%、債 ${inputs.fwdBondPct}%、現金 ${inputs.fwdCashPct}%，實質）`;
-    lines.push(
-      inputs.returnMode === 'forward'
-        ? [{ text: `目前用${fwd}。若照 ${dataset.firstYear}–${dataset.lastYear} 年的歷史報酬，最多可花 ` }, { text: money(otherMaxW.spending), strong: true }, { text: '。' }]
-        : [{ text: `以上照 ${dataset.firstYear}–${dataset.lastYear} 年的歷史報酬算；若改用${fwd}，最多可花 ` }, { text: money(otherMaxW.spending), strong: true }, { text: '。' }],
-    );
-  }
-
   const n = report.pathCount;
   const caveat =
     inputs.source === 'mc'
-      ? `Monte Carlo：從 ${dataset.firstYear}–${dataset.lastYear} 年資料以 ${inputs.blockLength} 年區塊重抽 ${n} 條路徑（固定亂數種子）。100 種情境中，${profile?.label ?? '目標'}最多容許 ${allowedFailuresPer100(inputs.target)} 種用完錢。`
+      ? `Monte Carlo：從 ${dataset.firstYear}–${dataset.lastYear} 年資料以 ${inputs.blockLength} 年區塊重抽 ${n} 條路徑（固定亂數種子）。100 種情境中，${profile?.label ?? '目標'}最多容許 ${allowedFailuresPer100(inputs.target)} 種用完錢。${independentNote(dataset, report.plan.years, n)}`
       : `歷史循環：${n} 個彼此高度重疊的 ${report.plan.years} 年區段（${dataset.firstYear}–${dataset.lastYear}），真正獨立的只有約 ${Math.max(1, Math.floor(dataset.years.length / report.plan.years))} 段，結果不是未來預測。`;
   const twNote =
     dataset.id === 'tw'
       ? ` 台灣資料：2003 年前沒有官方報酬指數，股利以 2003 年後平均（每年約 ${((dataset.assumedDividendYield ?? 0) * 100).toFixed(1)}%）補上；1995 年前債券以一年期存款利率代替。`
       : '';
-  const fwdNote =
-    inputs.returnMode === 'forward'
-      ? ` 前瞻報酬：保留每一年的漲跌形狀與股債相關性，只把各資產的長期平均實質報酬平移到你設定的數字。`
-      : '';
-  return { lines, caveat: caveat + twNote + fwdNote, frequency: naturalFrequencySentence(report, inputs) };
+  const fwdNote = ` 前瞻報酬（股 ${inputs.fwdStockPct}%、債 ${inputs.fwdBondPct}%、現金 ${inputs.fwdCashPct}%，實質）：保留每一年的漲跌形狀與股債相關性，只把各資產的長期平均實質報酬平移到這些數字。`;
+  return { lines, compare, caveat: caveat + twNote + fwdNote, frequency: naturalFrequencySentence(report, inputs) };
 }

@@ -1,4 +1,4 @@
-import { simulateAll, successRateOf } from '../domain/simulate.js';
+import { simulateAll, successRateOf, needsByYear } from '../domain/simulate.js';
 import {
   successRate,
   balanceBands,
@@ -28,9 +28,13 @@ export function runSimulation(dataset, inputs, sequences = buildSequences(datase
   const failed = paths.filter((p) => p.ruinAge !== null);
   const tail = tailPaths(paths, { field: inputs.display ?? 'real' });
   const worstPathIndex = tail[0]?.pathIndex ?? null;
+  const firstWithdrawal = needsByYear(plan)[0] ?? 0;
   return {
     plan,
     paths,
+    // what leaves the portfolio in year 1 (spending + premiums + uplift + tax − income), not the base spending
+    firstWithdrawal,
+    firstWithdrawalRate: plan.savings > 0 ? firstWithdrawal / plan.savings : 0,
     pathCount: paths.length,
     successRate: success,
     successInterval:

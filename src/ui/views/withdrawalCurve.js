@@ -17,7 +17,7 @@ export function createWithdrawalCurve(root) {
       const { svg, width, height } = card(root, {
         eyebrow: vm.titles?.v4.eyebrow ?? '',
         title: vm.titles?.v4.title ?? 'V4　提領率與成功率：每年最多能花多少？',
-        hint: `曲線跌破紫色目標線的位置，就是在你的風險偏好下最高可行的提領額。實心點是目前設定。${prev ? '灰色虛線 = 改設定之前的曲線。' : ''}`,
+        hint: `橫軸是基本支出率（每年基本支出 ÷ 退休時資產），不含保費與老年加成。曲線跌破紫色目標線的位置，就是在你的風險偏好下最高可行的基本支出。實心點是目前設定。橫軸範圍跟著答案調整。${prev ? '灰色虛線 = 改設定之前的曲線。' : ''}${c.maxSpending <= 0 ? '目前的設定下，就算完全不花也達不到目標。' : ''}`,
         height: 280,
       });
       const W = width();
@@ -71,16 +71,16 @@ export function createWithdrawalCurve(root) {
       }
       const savings = vm.inputs.savings;
       g.append('g').attr('class', 'axis').attr('transform', `translate(0,${ih})`)
-        .call(d3.axisBottom(x).ticks(6).tickFormat((r) => `${(r * 100).toFixed(1)}%\n`))
+        .call(d3.axisBottom(x).ticks(6).tickFormat((r) => `${(r * 100).toFixed(1)}%`))
         .call((s) => s.selectAll('.tick').append('text').attr('y', 28).attr('fill', COLORS.quiet).text((r) => vm.compact(r * savings)))
-        .call((s) => s.append('text').attr('x', iw).attr('y', 44).attr('fill', COLORS.quiet).attr('text-anchor', 'end').text('提領率／每年支出'));
+        .call((s) => s.append('text').attr('x', iw).attr('y', 44).attr('fill', COLORS.quiet).attr('text-anchor', 'end').text('基本支出率／每年基本支出'));
       g.append('g').attr('class', 'axis').call(d3.axisLeft(y).ticks(5).tickFormat(d3.format('.0%')));
       g.append('rect').attr('width', iw).attr('height', ih).attr('fill', 'transparent')
         .on('mousemove', (e) => {
           const r = x.invert(d3.pointer(e)[0]);
           const p = c.points.reduce((a, b) => (Math.abs(b.rate - r) < Math.abs(a.rate - r) ? b : a));
           const ci = p.interval ? `<br>90% 區間 ${(p.interval[0] * 100).toFixed(1)}–${(p.interval[1] * 100).toFixed(1)}%` : '';
-          showTooltip(e, `提領率 ${(p.rate * 100).toFixed(1)}%（每年 ${vm.money(p.spending)}）<br>成功率 <strong>${(p.successRate * 100).toFixed(1)}%</strong>${ci}`);
+          showTooltip(e, `基本支出率 ${(p.rate * 100).toFixed(2)}%（每年 ${vm.money(p.spending)}）<br>成功率 <strong>${(p.successRate * 100).toFixed(1)}%</strong>${ci}`);
         })
         .on('mouseleave', hideTooltip);
     },

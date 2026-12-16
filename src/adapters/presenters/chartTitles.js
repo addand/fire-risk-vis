@@ -50,13 +50,26 @@ function v5(vm) {
 }
 
 function v6(vm) {
-  const pts = [...vm.sequenceRisk.points].sort((a, b) => a.earlyReturn - b.earlyReturn);
+  const st = vm.sequenceRisk.stats ?? sequenceStatsFallback(vm.sequenceRisk.points);
+  const bestText = st.bestQuarterRuined === 0 ? '最好的四分之一沒有一條用完' : `最好的四分之一只有 ${pctText(st.bestQuarterRuined)}`;
+  return `退休頭 10 年報酬最差的四分之一，${pctText(st.worstQuarterRuined)} 用完錢；${bestText}`;
+}
+
+function sequenceStatsFallback(points) {
+  const pts = [...points].sort((a, b) => a.earlyReturn - b.earlyReturn);
   const q = Math.max(1, Math.floor(pts.length / 4));
   const fail = (arr) => arr.filter((p) => p.ruined).length / arr.length;
-  const worst = fail(pts.slice(0, q));
-  const best = fail(pts.slice(-q));
-  const bestText = best === 0 ? '最好的四分之一沒有一條用完' : `最好的四分之一只有 ${pctText(best)}`;
-  return `退休頭 10 年報酬最差的四分之一，${pctText(worst)} 用完錢；${bestText}`;
+  return { worstQuarterRuined: fail(pts.slice(0, q)), bestQuarterRuined: fail(pts.slice(-q)) };
+}
+
+/** V6 reading hint built from the data (no fixed claim such as "almost all fail"). */
+export function sequenceHint(stats, unit = '路徑') {
+  const parts = [`每個點是一條${unit}。橘點是耗盡的${unit}，畫在 0 以下的帶狀區；最高 2% 的期末資產貼在上緣。`];
+  if (stats.ruined > 0) {
+    parts.push(`耗盡的 ${stats.ruined.toLocaleString('en-US')} 條中，有 ${stats.ruinedWithNegativeStart.toLocaleString('en-US')} 條（${pctText(stats.ruinedWithNegativeStart / stats.ruined)}）頭 10 年是負報酬。`);
+  }
+  parts.push('這張圖只顯示「早期報酬」和「結局」的關聯，各條路徑的長期總報酬也不同；下方「同樣的報酬，不同的順序」把總報酬固定，單獨看順序的影響。');
+  return parts.join('');
 }
 
 function v7(vm, m) {

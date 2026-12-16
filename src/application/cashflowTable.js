@@ -15,8 +15,9 @@ export function cashflowTable(inputs) {
     for (const inc of plan.incomes) {
       bySource[inc.id] = age >= inc.startAge && (inc.endAge === undefined || age < inc.endAge) ? inc.annual : 0;
     }
-    const lump = (plan.lumps ?? []).filter((l) => l.age === age).reduce((s, l) => s + l.amount, 0);
-    rows.push({ age, ...b, bySource, lump });
+    const here = (plan.lumps ?? []).filter((l) => l.age === age);
+    const lump = here.reduce((s, l) => s + l.amount, 0);
+    rows.push({ age, ...b, bySource, lump, lumpIds: here.map((l) => l.id ?? 'other') });
   }
   return { rows, sources: plan.incomes.map((i) => i.id) };
 }

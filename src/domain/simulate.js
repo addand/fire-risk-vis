@@ -136,7 +136,8 @@ export function successRateOf(plan, sequences) {
   const needs = needsByYear(plan);
   const cutNeeds = plan.flex ? cutNeedsByYear(plan, needs) : null;
   const flexFloor = plan.flex ? plan.flex.trigger * plan.savings : -Infinity;
-  const lumpAt = new Map((plan.lumps ?? []).map((l) => [l.age - plan.retireAge, l.amount]));
+  const lumpAt = new Map();
+  for (const l of plan.lumps ?? []) lumpAt.set(l.age - plan.retireAge, (lumpAt.get(l.age - plan.retireAge) ?? 0) + l.amount);
   let ok = 0;
   for (const s of sequences) {
     const r = returnsFor(s, plan);

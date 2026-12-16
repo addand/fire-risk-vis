@@ -55,6 +55,7 @@ export const DEFAULT_INPUTS = Object.freeze({
   npPriorYears: 0, // 退休前已有的國保年資
   lpBalance: 0, // 勞退個人專戶在請領時的預估餘額
   laborPensionAge: 60,
+  lpMode: 'monthly', // 'monthly' 月領 | 'lump' 一次領（在請領年齡、至少 60 歲才入帳）
   nhiMonthly: 0, // 健保第六類保費（月）
   upliftEnabled: false, // 老年支出加成（醫療＋長照）
   uplift1Age: 65,
@@ -119,11 +120,12 @@ export function taiwanBenefits(inp) {
   const npMonthly = nationalPensionMonthly({ years: npYears, hasOtherOldAgeBenefit: liAtStatutory > 0 || liLump > 0 });
   const lpAge = Math.max(inp.laborPensionAge, inp.retireAge, 60);
   const lpYears = Math.round(lifeExpectancy('all', lpAge));
-  const lpMonthly = laborPensionMonthly(inp.lpBalance, lpYears);
+  const lpLump = inp.lpMode === 'lump' ? Math.max(0, inp.lpBalance) : 0;
+  const lpMonthly = lpLump > 0 ? 0 : laborPensionMonthly(inp.lpBalance, lpYears);
   return {
     statutoryAge, liClaimAge, liAtStatutory, liMonthly, liLump, liLumpAge,
     npYears, npMonthly, npPremiumFrom, npPremiumYears,
-    lpAge, lpYears, lpMonthly,
+    lpAge, lpYears, lpMonthly, lpLump,
   };
 }
 
@@ -138,8 +140,10 @@ export function planFromInputs(inp) {
   }
   const tw = taiwanBenefits(inp);
   if (tw.liMonthly > 0) incomes.push({ id: 'li', startAge: tw.liClaimAge, annual: tw.liMonthly * 12 });
-  if (tw.liLump > 0) lumps.push({ age: tw.liLumpAge, amount: tw.liLump });
+  if (tw.liLump > 0) lumps.push({ id: 'li', age: tw.liLumpAge, amount: tw.liLump });
   if (tw.npMonthly > 0) incomes.push({ id: 'np', startAge: 65, annual: tw.npMonthly * 12 });
+  // 勞退一次金 is only paid from age 60 (or the chosen later age), not on the retirement day
+  if (tw.lpLump > 0) lumps.push({ id: 'lp', age: tw.lpAge, amount: tw.lpLump });
   if (tw.lpMonthly > 0) incomes.push({ id: 'lp', startAge: tw.lpAge, endAge: tw.lpAge + tw.lpYears, annual: tw.lpMonthly * 12 });
   if (inp.nhiMonthly > 0) shocks.push({ id: 'nhi', startAge: inp.retireAge, years: 200, annual: inp.nhiMonthly * 12 });
   if (tw.npPremiumYears > 0) shocks.push({ id: 'npPremium', startAge: tw.npPremiumFrom, years: tw.npPremiumYears, annual: NP_PREMIUM_MONTHLY * 12 });

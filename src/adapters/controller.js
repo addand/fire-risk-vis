@@ -9,13 +9,14 @@ import {
   flexComparison,
   findMaxWithdrawal,
   withdrawalCurve,
+  curveRange,
   compareScenarios,
   scenariosFor,
 } from '../application/index.js';
 import { RISK_PROFILES } from '../domain/riskProfiles.js';
 import { presentSummary, naturalFrequencySentence } from './presenters/summaryPresenter.js';
 import { currencyFormatter, compactMoney } from './presenters/format.js';
-import { chartTitles } from './presenters/chartTitles.js';
+import { chartTitles, sequenceHint } from './presenters/chartTitles.js';
 import {
   fanChartVM,
   tailLensVM,
@@ -41,13 +42,16 @@ export function createController(repository, initial = {}) {
     const sequences = buildSequences(dataset, inputs);
     const report = runSimulation(dataset, inputs, sequences);
     const maxW = findMaxWithdrawal(dataset, inputs, inputs.target, { sequences });
-    const curve = withdrawalCurve(dataset, inputs, { sequences });
+    const range = curveRange([inputs.spending / inputs.savings, maxW.rate]);
+    const curve = withdrawalCurve(dataset, inputs, { sequences, ...range });
     const hasIncome = report.incomeAge !== null;
-    const noIncomeCurve = hasIncome ? withdrawalCurve(dataset, inputs, { sequences, withoutIncome: true }) : null;
+    const noIncomeCurve = hasIncome ? withdrawalCurve(dataset, inputs, { sequences, withoutIncome: true, ...range }) : null;
     // the same question under the other return assumption (history as is vs forward-looking)
     const otherMode = inputs.returnMode === 'forward' ? 'historical' : 'forward';
     const otherInputs = { ...inputs, returnMode: otherMode };
-    const otherMaxW = findMaxWithdrawal(dataset, otherInputs, inputs.target, { sequences: buildSequences(dataset, otherInputs) });
+    const otherSequences = buildSequences(dataset, otherInputs);
+    const otherMaxW = findMaxWithdrawal(dataset, otherInputs, inputs.target, { sequences: otherSequences });
+    const otherReport = runSimulation(dataset, otherInputs, otherSequences);
     const uplift = inputs.upliftEnabled
       ? [
           { age: inputs.uplift1Age, pct: inputs.uplift1Pct },
@@ -63,7 +67,7 @@ export function createController(repository, initial = {}) {
       money,
       compact: compactMoney(dataset.currency),
       benefits,
-      summary: presentSummary({ report, maxWithdrawal: maxW, inputs, dataset, money, otherMaxW, flexAlt }),
+      summary: presentSummary({ report, maxWithdrawal: maxW, inputs, dataset, money, otherMaxW, otherReport, flexAlt }),
       fan: fanChartVM(report, { checkAge: inputs.checkAge, uplift, money, display: inputs.display }),
       tail: tailLensVM(report, { display: inputs.display, money }),
       failure: failureCurveVM(report, {
@@ -86,6 +90,7 @@ export function createController(repository, initial = {}) {
       sequenceRisk: sequenceRiskVM(report),
       successRate: report.successRate,
     };
+    vm.sequenceRisk.hint = sequenceHint(vm.sequenceRisk.stats, inputs.source === 'mc' ? '模擬路徑' : '歷史循環');
     vm.titles = chartTitles(vm);
     return vm;
   }
