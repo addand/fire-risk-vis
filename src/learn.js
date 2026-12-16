@@ -1,13 +1,14 @@
 /**
  * Entry point for learn.html (方法與資料). Static content lives in the HTML;
  * this module only styles the page and drives the "same success rate, three
- * encodings" demo. It does not run any simulation.
+ * encodings" demo, plus the Taiwan open-data charts. It does not run any simulation.
  */
 import * as d3 from 'd3';
 import './ui/styles.css';
 import './ui/learn.css';
 import { COLORS } from './ui/views/common.js';
 import { iconLayout } from './ui/learnDemo.js';
+import { drawSurvival, drawDependency, drawClaimAges, drawReturnHeatmap } from './ui/learnCharts.js';
 
 const N = 100;
 const COLS = 10;
@@ -59,3 +60,29 @@ layoutBtns.forEach((b) => b.addEventListener('click', () => {
 }));
 
 render();
+
+// Section 四: Taiwan open-data charts.
+const BASE = import.meta.env?.BASE_URL ?? '/';
+const loadJson = (name) => fetch(`${BASE}data/${name}`).then((r) => {
+  if (!r.ok) throw new Error(`無法載入資料 ${name}（${r.status}）`);
+  return r.json();
+});
+
+Promise.all([loadJson('tw_learn.json'), loadJson('tw_annual.json')])
+  .then(([learn, annual]) => {
+    const drawAll = () => {
+      drawSurvival(document.getElementById('chart-survival'), learn.survival);
+      drawDependency(document.getElementById('chart-dependency'), learn.dependency);
+      drawClaimAges(document.getElementById('chart-claims'), learn.bliAnnuity);
+      drawReturnHeatmap(document.getElementById('chart-heatmap'), annual.years);
+    };
+    drawAll();
+    let timer;
+    window.addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(drawAll, 150); });
+  })
+  .catch((err) => {
+    for (const id of ['chart-survival', 'chart-dependency', 'chart-claims', 'chart-heatmap']) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = err.message;
+    }
+  });

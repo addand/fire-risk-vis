@@ -27,6 +27,7 @@
           <li><a href="#steps">退休規劃的六個步驟，以及背後的研究</a></li>
           <li><a href="#demo">小實驗：同一個成功率，三種看法</a></li>
           <li><a href="#taiwan">台灣退休理財的公開資料</a></li>
+          <li><a href="#tw-charts">把台灣資料畫成圖</a></li>
           <li><a href="#refs">參考文獻</a></li>
         </ol>
       </header>
@@ -140,7 +141,7 @@
               <tr>
                 <td><a href="https://www.moi.gov.tw/cl.aspx?n=2952" target="_blank" rel="noopener">簡易生命表</a></td>
                 <td>內政部</td>
-                <td>全國及各縣市、分性別的死亡機率與平均餘命；目前最新為 113 年版</td>
+                <td>全國及各縣市、分性別的死亡機率與平均餘命；目前最新為 114 年版（2026 年 8 月公布）</td>
                 <td>PDF、ODS、XLSX／每年</td>
                 <td>算出「活到某個年齡的機率」，用來設定規劃年齡，並計算錢比人先走的機率</td>
               </tr>
@@ -247,6 +248,38 @@
         </aside>
       </section>
 
+      <section class="card" id="tw-charts">
+        <h2>四、把台灣資料畫成圖</h2>
+        <p class="hint">以下四張圖直接用上面列出的政府資料畫成。滑過圖上的點、長條或格子可以看到數字。</p>
+        <div class="chart-grid">
+          <figure class="chart">
+            <h3>65 歲的人，有多少能活到各個年齡？</h3>
+            <p class="hint">曲線圖。男性約一半活到 85 歲，女性約三分之二活到 85 歲，所以規劃年齡設到 90 歲以上並不保守。</p>
+            <div class="chart-body" id="chart-survival"></div>
+            <figcaption>資料：內政部 114 年全國簡易生命表（活到 x 歲的人數 ÷ 活到 65 歲的人數）。65 歲平均餘命：男 18.77 年、女 22.90 年。</figcaption>
+          </figure>
+          <figure class="chart">
+            <h3>工作年齡人口要扶養的老人越來越多</h3>
+            <p class="hint">曲線圖。老年人口扶養比 = 65 歲以上人口 ÷ 15–64 歲人口 × 100。虛線和灰底是推估值。</p>
+            <div class="chart-body" id="chart-dependency"></div>
+            <figcaption>資料：國家發展委員會人口推估（中推估），1970–2075 年，2026 年起為推估。</figcaption>
+          </figure>
+          <figure class="chart">
+            <h3>多數人在幾歲開始領勞保老年年金？</h3>
+            <p class="hint">長條圖。男女都有一半以上的核付件數落在 60–64 歲，約兩成在 55–59 歲（提前請領會減額）。</p>
+            <div class="chart-body" id="chart-claims"></div>
+            <figcaption>資料：勞動部「勞保老年給付趨勢分析統計表」（政府資料開放平臺 13325，2026 年 11 月更新），各職業類別加總。原始檔沒有標示統計期間。</figcaption>
+          </figure>
+          <figure class="chart wide">
+            <h3>台灣每年的實質報酬：報酬順序風險就在這裡</h3>
+            <p class="hint">熱度圖（溫度圖）。每一格是一年，藍色是扣掉通膨後賺錢，紅色是虧錢。1975–2025 年間股票有 16 年實質虧損，最差是 1990 年（−53%）、2008 年（−44%）、2000 年（−43%）。定存有 15 年跑輸通膨，多在近 20 年。</p>
+            <div class="chart-body scroll" id="chart-heatmap"></div>
+            <figcaption>資料：試算工具使用的台灣資料（證交所加權指數與報酬指數、央行利率、主計總處 CPI），實質報酬 = (1 + 名目報酬) ÷ (1 + 通膨) − 1。</figcaption>
+          </figure>
+        </div>
+        <p class="note">這四張圖對應試算工具的設定：存活曲線用來決定「規劃到幾歲」，勞保請領年齡用來設定「幾歲起領年金」，熱度圖說明為什麼退休頭幾年遇到紅色的年份最危險（V6）。扶養比只是說明人口結構的變化，試算工具仍按現行規定計算勞保給付，沒有模擬制度改變。</p>
+      </section>
+
       <section class="card" id="refs">
         <h2>參考文獻</h2>
         <ol class="refs">
@@ -270,6 +303,7 @@
 
       <footer class="foot">本網站為課程研究原型，不構成投資建議。社會保險金額請以勞保局、健保署的正式試算為準。</footer>
     </main>
+    <div class="tooltip" id="tooltip" role="tooltip" hidden></div>
     <script type="module" src="/src/learn.js"></script>
   </body>
 </html>
