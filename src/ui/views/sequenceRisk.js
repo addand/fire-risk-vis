@@ -14,7 +14,8 @@ export function createSequenceRisk(root, highlight) {
     update(vm) {
       const pts = vm.sequenceRisk.points;
       const { svg, width, height } = card(root, {
-        title: 'V6　報酬順序風險：退休頭 10 年的報酬決定結局',
+        eyebrow: vm.titles?.v6.eyebrow ?? '',
+        title: vm.titles?.v6.title ?? 'V6　報酬順序風險：退休頭 10 年的報酬決定結局',
         hint: '每個點是一條模擬路徑。橘點是耗盡的路徑，畫在 0 以下的帶狀區。頭 10 年報酬差的路徑幾乎都失敗。最高 2% 的期末資產貼在上緣。',
         height: 300,
       });

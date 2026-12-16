@@ -14,6 +14,7 @@ import {
 import { RISK_PROFILES } from '../domain/riskProfiles.js';
 import { presentSummary, naturalFrequencySentence } from './presenters/summaryPresenter.js';
 import { currencyFormatter, compactMoney } from './presenters/format.js';
+import { chartTitles } from './presenters/chartTitles.js';
 import {
   fanChartVM,
   tailLensVM,
@@ -54,7 +55,7 @@ export function createController(repository, initial = {}) {
       : null;
     const benefits = dataset.id === 'tw' ? taiwanBenefits(inputs) : null;
 
-    return {
+    const vm = {
       inputs,
       dataset: { id: dataset.id, name: dataset.name, currency: dataset.currency, firstYear: dataset.firstYear, lastYear: dataset.lastYear, source: dataset.source },
       money,
@@ -83,6 +84,8 @@ export function createController(repository, initial = {}) {
       sequenceRisk: sequenceRiskVM(report),
       successRate: report.successRate,
     };
+    vm.titles = chartTitles(vm);
+    return vm;
   }
 
   let pending = Promise.resolve();

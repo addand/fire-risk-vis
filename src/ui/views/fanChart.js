@@ -17,7 +17,8 @@ export function createFanChart(root, highlight) {
     if (!vm) return;
     const f = vm.fan;
     const { svg, width, height, hintEl } = card(root, {
-      title: 'V1　資產區間帶：各年齡的資產分布',
+      eyebrow: vm.titles?.v1.eyebrow ?? '',
+        title: vm.titles?.v1.title ?? 'V1　資產區間帶：各年齡的資產分布',
       hint: showAll
         ? `深色帶 = 中間 50% 的路徑，淺色帶 = 中間 90%，粗線 = 中位數；細線 = 全部 ${f.paths.length.toLocaleString('en-US')} 條路徑，橘色 = 耗盡。`
         : '深色帶 = 中間 50% 的路徑，淺色帶 = 中間 90%，粗線 = 中位數。碰到 0 就是資金耗盡。',

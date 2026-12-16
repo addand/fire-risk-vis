@@ -8,7 +8,8 @@ export function createWithdrawalCurve(root) {
     update(vm) {
       const c = vm.curve;
       const { svg, width, height } = card(root, {
-        title: 'V4　提領率與成功率：每年最多能花多少？',
+        eyebrow: vm.titles?.v4.eyebrow ?? '',
+        title: vm.titles?.v4.title ?? 'V4　提領率與成功率：每年最多能花多少？',
         hint: '曲線跌破紫色目標線的位置，就是在你的風險偏好下最高可行的提領額。實心點是目前設定。',
         height: 280,
       });

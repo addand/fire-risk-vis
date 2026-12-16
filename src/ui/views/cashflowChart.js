@@ -21,7 +21,8 @@ export function createCashflowChart(root) {
       const c = vm.cashflow;
       const rows = c.rows;
       const { svg, width, height } = card(root, {
-        title: 'V7　每年的錢從哪裡來：支出、年金與從資產提領',
+        eyebrow: vm.titles?.v7.eyebrow ?? '',
+        title: vm.titles?.v7.title ?? 'V7　每年的錢從哪裡來：支出、年金與從資產提領',
         hint: '今天的購買力。每個年齡兩根柱：左邊是當年需要的錢（基本支出、保費、醫療加成、長照），右邊綠色是年金收入；黑線 = 需要從投資組合提領的金額（需要 − 年金，不低於 0）。',
         height: 280,
       });

@@ -17,8 +17,14 @@ export const COLORS = {
 export const MARGIN = { top: 16, right: 24, bottom: 36, left: 64 };
 
 /** Card scaffolding: title, one-line reading hint, svg. */
-export function card(root, { title, hint, height = 260 }) {
+export function card(root, { title, hint, height = 260, eyebrow = '' }) {
   root.innerHTML = '';
+  if (eyebrow) {
+    const e = document.createElement('div');
+    e.className = 'eyebrow';
+    e.textContent = eyebrow;
+    root.append(e);
+  }
   const h = document.createElement('h3');
   h.textContent = title;
   const p = document.createElement('p');

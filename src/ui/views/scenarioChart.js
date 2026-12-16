@@ -10,7 +10,8 @@ export function createScenarioChart(root) {
       const rowH = 34;
       const margin = { top: 10, right: 90, bottom: 34, left: 230 };
       const { svg, width, hintEl } = card(root, {
-        title: 'V5　壓力測試：不同市場情境下的期末資產',
+        eyebrow: vm.titles?.v5.eyebrow ?? '',
+        title: vm.titles?.v5.title ?? 'V5　壓力測試：不同市場情境下的期末資產',
         hint: '條件式結果：假設退休頭幾年真的遇到這段歷史，不是發生機率，也不算進頁首的成功率。點 = 中位數，粗段 = 中間 50%，細段 = 中間 90%，列尾是成功率；0 左側的橘色短條長度 = 耗盡比例。',
         height: margin.top + margin.bottom + rows.length * rowH,
       });

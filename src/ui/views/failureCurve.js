@@ -12,7 +12,8 @@ export function createFailureCurve(root, controller, highlight) {
     update(vm) {
       const f = vm.failure;
       const { svg, width, height } = card(root, {
-        title: 'V3　累積耗盡比例：到幾歲為止，有多少比例用完錢？',
+        eyebrow: vm.titles?.v3.eyebrow ?? '',
+        title: vm.titles?.v3.title ?? 'V3　累積耗盡比例：到幾歲為止，有多少比例用完錢？',
         hint: `${f.sentence}　紫色虛線是可容許的上限（${Math.round(f.threshold * 100)}%）。${f.longevity ? '橘色虛線把壽命算進來：錢用完時人還在世，才算「錢比人先走」。' : ''}拖動黑色游標查看任一年齡。`,
           height: 260,
       });

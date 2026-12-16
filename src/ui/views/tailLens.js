@@ -36,7 +36,8 @@ export function createTailLens(root, highlight) {
   function draw() {
     const t = vm.tail;
     const { svg, width, height } = card(root, {
-      title: 'V2　尾端放大鏡：最壞的情況長什麼樣子？',
+      eyebrow: vm.titles?.v2.eyebrow ?? '',
+        title: vm.titles?.v2.title ?? 'V2　尾端放大鏡：最壞的情況長什麼樣子？',
       hint: '淡色帶是 90%/50% 區間、粗線是中位數；區間外逐條畫出最差的路徑，橘色 ✕ 代表在那個年齡耗盡。',
       height: 280,
     });
