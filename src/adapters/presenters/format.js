@@ -18,4 +18,16 @@ export function compactMoney(currency) {
   return (v) => (Math.abs(v) >= 1e6 ? `$${(v / 1e6).toFixed(1)}M` : `$${Math.round(v / 1e3)}k`);
 }
 
+/**
+ * Compact money for axis ticks that are `step` apart: enough decimals that
+ * neighbouring ticks never print the same label (7.5萬 next to 8萬, not 8萬 twice).
+ */
+export function compactMoneyForStep(currency, step) {
+  const unit = currency === 'TWD' ? 1e4 : 1e3;
+  const ratio = step / unit;
+  const digits = ratio >= 1 && Number.isInteger(ratio) ? 0 : ratio >= 0.1 ? 1 : 2;
+  if (currency === 'TWD') return (v) => `${(v / unit).toLocaleString('zh-TW', { minimumFractionDigits: digits, maximumFractionDigits: digits })}萬`;
+  return (v) => `$${(v / unit).toFixed(digits)}k`;
+}
+
 export const pct = (v, digits = 1) => `${(v * 100).toFixed(digits)}%`;

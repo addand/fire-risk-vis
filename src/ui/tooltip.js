@@ -4,14 +4,24 @@ export function showTooltip(event, html) {
   const t = el();
   t.innerHTML = html;
   t.hidden = false;
+  t.style.left = '0px';
+  t.style.top = '0px';
   const pad = 14;
-  const { innerWidth: w } = window;
+  const edge = 8;
+  const { innerWidth: w, innerHeight: h } = window;
   const rect = t.getBoundingClientRect();
   let x = event.clientX + pad;
-  if (x + rect.width > w - 8) x = event.clientX - rect.width - pad;
+  if (x + rect.width > w - edge) x = event.clientX - rect.width - pad;
+  // on a phone neither side may fit: keep the whole box on screen
+  x = Math.max(edge, Math.min(x, w - rect.width - edge));
+  let y = event.clientY + pad;
+  if (y + rect.height > h - edge) y = Math.max(edge, (event.anchorTop ?? event.clientY) - rect.height - pad);
   t.style.left = `${x}px`;
-  t.style.top = `${event.clientY + pad}px`;
+  t.style.top = `${y}px`;
 }
+
+// the box is fixed to the screen, so a scroll would leave it over unrelated content
+if (typeof window !== 'undefined') window.addEventListener('scroll', () => hideTooltip(), { passive: true, capture: true });
 
 export function hideTooltip() {
   el().hidden = true;
@@ -27,7 +37,7 @@ export function helpBadge(text) {
   b.addEventListener('mouseenter', (e) => showTooltip(e, text));
   b.addEventListener('focus', (e) => {
     const r = b.getBoundingClientRect();
-    showTooltip({ clientX: r.right, clientY: r.bottom }, text);
+    showTooltip({ clientX: r.left, clientY: r.bottom, anchorTop: r.top }, text);
   });
   b.addEventListener('mouseleave', hideTooltip);
   b.addEventListener('blur', hideTooltip);

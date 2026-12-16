@@ -13,7 +13,9 @@ export function createTornado(root) {
       const t = vm.explore?.tornado;
       markStale(root, !t);
       if (!t) return;
-      const rowH = 30;
+      const narrow = root.clientWidth < 480;
+      // on a phone the factor name goes on its own line above the bar, so the bars get the full width
+      const rowH = narrow ? 46 : 30;
       const { svg, width } = card(root, {
         eyebrow: 'V9　敏感度：哪個假設最影響結果',
         title: t.conclusion,
@@ -22,29 +24,37 @@ export function createTornado(root) {
       });
       const W = width();
       svg.attr('width', W);
-      const labelW = Math.min(170, W * 0.34);
+      const labelW = narrow ? 56 : Math.min(170, W * 0.34);
       const iw = W - labelW - MARGIN.right - 8;
       const g = svg.append('g').attr('transform', `translate(${labelW},${MARGIN.top})`);
       const lo = d3.min(t.factors, (f) => Math.min(f.low.rate, f.high.rate, t.base));
       const hi = d3.max(t.factors, (f) => Math.max(f.low.rate, f.high.rate, t.base));
       const x = d3.scaleLinear().domain([Math.max(0, lo - 0.03), Math.min(1, hi + 0.03)]).nice().range([0, iw]);
-      const y = d3.scaleBand().domain(t.factors.map((f) => f.id)).range([0, t.factors.length * rowH]).padding(0.3);
+      const y = d3.scaleBand().domain(t.factors.map((f) => f.id)).range([0, t.factors.length * rowH]).paddingInner(narrow ? 0.05 : 0.3).paddingOuter(narrow ? 0 : 0.3);
+      const barY = narrow ? 18 : 0;
+      const barH = narrow ? 16 : y.bandwidth();
       g.append('g').attr('class', 'grid').attr('transform', `translate(0,${t.factors.length * rowH})`)
         .call(d3.axisBottom(x).ticks(5).tickSize(-t.factors.length * rowH).tickFormat(''));
-      const rows = g.selectAll('g.row').data(t.factors).join('g').attr('class', 'row').attr('transform', (f) => `translate(0,${y(f.id)})`)
+      const rows = g.selectAll('g.row').data(t.factors).join('g').attr('class', 'row').attr('transform', (f) => `translate(0,${y(f.id) + barY})`)
         .on('mouseenter', (e, f) => showTooltip(e, `${f.label}<br>${f.lowText}<br>${f.highText}`))
         .on('mouseleave', hideTooltip);
       // unfavourable side (orange) and favourable side (blue) of the base line
       rows.append('rect').attr('x', (f) => x(Math.min(f.low.rate, t.base))).attr('width', (f) => Math.abs(x(t.base) - x(f.low.rate)))
-        .attr('height', y.bandwidth()).attr('fill', COLORS.ruin).attr('opacity', 0.75);
+        .attr('height', barH).attr('fill', COLORS.ruin).attr('opacity', 0.75);
       rows.append('rect').attr('x', (f) => x(Math.min(f.high.rate, t.base))).attr('width', (f) => Math.abs(x(f.high.rate) - x(t.base)))
-        .attr('height', y.bandwidth()).attr('fill', COLORS.blue).attr('opacity', 0.75);
-      rows.append('text').attr('x', (f) => x(Math.min(f.low.rate, f.high.rate)) - 4).attr('y', y.bandwidth() / 2 + 4).attr('text-anchor', 'end').attr('font-size', 11).attr('fill', COLORS.quiet)
+        .attr('height', barH).attr('fill', COLORS.blue).attr('opacity', 0.75);
+      rows.append('text').attr('x', (f) => x(Math.min(f.low.rate, f.high.rate)) - 4).attr('y', barH / 2 + 4).attr('text-anchor', 'end').attr('font-size', 11).attr('fill', COLORS.quiet)
         .text((f) => (f.low.rate <= f.high.rate ? f.low.label : f.high.label));
-      rows.append('text').attr('x', (f) => x(Math.max(f.low.rate, f.high.rate)) + 4).attr('y', y.bandwidth() / 2 + 4).attr('font-size', 11).attr('fill', COLORS.quiet)
+      rows.append('text').attr('x', (f) => x(Math.max(f.low.rate, f.high.rate)) + 4).attr('y', barH / 2 + 4).attr('font-size', 11).attr('fill', COLORS.quiet)
         .text((f) => (f.low.rate <= f.high.rate ? f.high.label : f.low.label));
       const labels = svg.append('g').attr('transform', `translate(0,${MARGIN.top})`);
       t.factors.forEach((f) => {
+        if (narrow) {
+          const ty = y(f.id) + 12;
+          const name = labels.append('text').attr('x', 4).attr('y', ty).attr('font-size', 12.5).attr('fill', COLORS.ink).text(f.label);
+          if (f.controllable) name.append('tspan').attr('fill', COLORS.blue).attr('font-size', 10.5).text('　你能決定');
+          return;
+        }
         const ty = y(f.id) + y.bandwidth() / 2 + 4;
         labels.append('text').attr('x', 4).attr('y', ty).attr('font-size', 12.5).attr('fill', COLORS.ink).text(f.label);
         if (f.controllable) labels.append('text').attr('x', 4).attr('y', ty + 13).attr('font-size', 10.5).attr('fill', COLORS.blue).text('你能決定');

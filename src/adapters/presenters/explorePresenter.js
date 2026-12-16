@@ -1,4 +1,4 @@
-import { pct } from './format.js';
+import { pct, compactMoneyForStep } from './format.js';
 
 /**
  * Presenters for the review's P1 "what if" features: one-click variants and
@@ -69,7 +69,7 @@ export function presentPins(pins, current, money) {
 }
 
 /** V8: retirement age × monthly spending → success rate. */
-export function feasibilityVM(grid, { target, money }) {
+export function feasibilityVM(grid, { target, money, currency = 'TWD' }) {
   const { ages, spendings, cells, current } = grid;
   const at = (a, s) => cells.find((c) => c.retireAge === a && c.spending === s)?.successRate;
   // for each age, the highest spending on the grid that still meets the target
@@ -88,9 +88,12 @@ export function feasibilityVM(grid, { target, money }) {
   } else {
     conclusion = `${current.retireAge} 歲退休時，每月 ${money(here.spending / 12)} 以內的格子都達到 ${goal}%（格子間距約 ${money((spendings[1] - spendings[0]) / 12)}）。`;
   }
+  const monthlyStep = spendings.length > 1 ? (spendings[1] - spendings[0]) / 12 : spendings[0] / 12;
+  const tick = compactMoneyForStep(currency, monthlyStep);
   return {
     ages,
     spendings,
+    spendLabels: spendings.map((s) => tick(s / 12)),
     cells,
     current,
     target,

@@ -16,13 +16,15 @@ body { margin: 0; }
 .panel .sub { color: var(--quiet); margin: 4px 0 12px; font-size: 13px; }
 .panel-section { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
 .panel-section h2 { font-size: 14px; margin: 0 0 8px; display: flex; align-items: center; gap: 6px; }
-.field { display: grid; grid-template-columns: 1fr 130px; align-items: center; gap: 8px; margin: 6px 0; font-size: 13px; }
-.field label, .field .label { display: flex; align-items: center; gap: 6px; }
+.field { display: grid; grid-template-columns: minmax(0, 1fr) 130px; align-items: center; gap: 8px; margin: 6px 0; font-size: 13px; }
+.field label, .field .label { display: flex; align-items: center; gap: 6px; min-width: 0; line-height: 1.35; }
+.field label .help, .field .label .help, .panel-section h2 .help { flex: none; }
 .field.check { grid-template-columns: auto 1fr; }
+.field.seg-field { grid-template-columns: minmax(0, 1fr) minmax(130px, max-content); }
 .input-wrap { display: flex; align-items: center; gap: 4px; }
 .input-wrap input { width: 100%; padding: 4px 6px; border: 1px solid #c3c8ce; border-radius: 6px; font: inherit; }
 .unit { color: var(--quiet); font-size: 12px; white-space: nowrap; }
-.segs { display: flex; } .seg { flex: 1; border: 1px solid #c3c8ce; background: #fff; padding: 4px 6px; font: inherit; cursor: pointer; }
+.segs { display: flex; } .seg { flex: 1; border: 1px solid #c3c8ce; background: #fff; padding: 4px 6px; font: inherit; cursor: pointer; white-space: nowrap; }
 .seg:first-child { border-radius: 6px 0 0 6px; } .seg:last-child { border-radius: 0 6px 6px 0; border-left: 0; }
 .seg[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
 .seg:disabled { opacity: .45; cursor: not-allowed; }
@@ -56,6 +58,14 @@ body { margin: 0; }
   .topnav { flex-wrap: wrap; gap: 10px; padding: 10px 10px 0; }
   .card { padding-left: 12px; padding-right: 12px; }
   .tooltip { max-width: calc(100vw - 24px); }
+  .panel { padding: 12px 12px; }
+  .field { grid-template-columns: minmax(0, 1fr) 118px; gap: 10px; margin: 8px 0; }
+  .field.seg-field { grid-template-columns: minmax(0, 1fr) minmax(118px, max-content); }
+  .help { width: 22px; height: 22px; font-size: 12px; } /* easier to tap */
+  .v0 { font-size: 15.5px; }
+  .v0 table.compare { font-size: 13.5px; }
+  .v0 table.compare th, .v0 table.compare td { padding: 5px 4px; }
+  .card .view-option { flex-wrap: wrap; }
 }
 .panel [hidden] { display: none !important; }
 .derived { color: var(--quiet); font-size: 12px; margin: 2px 0 10px; line-height: 1.45; }
@@ -84,3 +94,5 @@ body { margin: 0; }
 .v0 .pin-row .pin { border-radius: 6px; border-left: 1px solid #c3c8ce; font-size: 12.5px; }
 .v0 table.pins .unpin { margin-left: 6px; border: 0; background: none; color: var(--quiet); cursor: pointer; font-size: 14px; }
 .card select { font: inherit; font-size: 12.5px; }
+.v0 .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.v0 table.pins td, .v0 table.pins th { white-space: nowrap; }

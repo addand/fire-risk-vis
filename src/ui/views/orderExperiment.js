@@ -68,15 +68,21 @@ export function createOrderExperiment(root) {
     }
     ageAxis(g, x, ih);
     g.append('g').attr('class', 'axis').call(d3.axisLeft(y).ticks(5).tickFormat(vm.compact));
+    // legend wraps onto more lines on a narrow screen
     const legend = svg.append('g').attr('transform', `translate(${MARGIN.left},${280 - 18})`).attr('font-size', 11);
     let lx = 0;
+    let ly = 0;
     for (const o of e.orders) {
       const st = STYLE[o.id];
-      const item = legend.append('g').attr('transform', `translate(${lx},0)`);
+      const item = legend.append('g');
       item.append('line').attr('x1', 0).attr('x2', 16).attr('y1', -4).attr('y2', -4).attr('stroke', st.color).attr('stroke-width', st.width).attr('stroke-dasharray', st.dash ?? null);
       const t = item.append('text').attr('x', 20).attr('y', 0).attr('fill', COLORS.ink).text(o.label.replace(/（.*）/, ''));
-      lx += 20 + (t.node().getComputedTextLength?.() ?? 80) + 14;
+      const w = 20 + (t.node().getComputedTextLength?.() ?? 80);
+      if (lx > 0 && lx + w > W - MARGIN.left - 8) { lx = 0; ly += 16; }
+      item.attr('transform', `translate(${lx},${ly})`);
+      lx += w + 14;
     }
+    if (ly > 0) svg.attr('height', 280 + ly);
   }
   return {
     update(vm) {

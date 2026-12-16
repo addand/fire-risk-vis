@@ -42,7 +42,7 @@ function segmented(controller, { key, label, help, options }) {
   const btns = options.map(([value, text]) =>
     h('button', { type: 'button', class: 'seg', onclick: () => controller.update({ [key]: value }) }, text),
   );
-  const row = h('div', { class: 'field' }, h('span', { class: 'label' }, label, help ? helpBadge(help) : null), h('div', { class: 'segs' }, ...btns));
+  const row = h('div', { class: 'field seg-field' }, h('span', { class: 'label' }, label, help ? helpBadge(help) : null), h('div', { class: 'segs' }, ...btns));
   return {
     row,
     sync: (inputs) => btns.forEach((b, i) => b.setAttribute('aria-pressed', String(inputs[key] === options[i][0]))),

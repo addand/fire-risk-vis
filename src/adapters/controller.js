@@ -114,7 +114,7 @@ export function createController(repository, initial = {}) {
     const money = vm.money;
     return {
       whatIfs: presentWhatIfs(whatIfs(dataset, inp), { base: { successRate: vm.snapshot.successRate, extraSavePerYear: inp.extraSavePerYear }, money, target: inp.target }),
-      feasibility: feasibilityVM(feasibilityGrid(dataset, inp, { include: [vm.snapshot.maxSpending] }), { target: inp.target, money }),
+      feasibility: feasibilityVM(feasibilityGrid(dataset, inp, { include: [vm.snapshot.maxSpending] }), { target: inp.target, money, currency: vm.dataset.currency }),
       tornado: tornadoVM(sensitivity(dataset, inp)),
       experiment: experimentVM(sequenceExperiments(dataset, inp), { money, compact: vm.compact }),
     };

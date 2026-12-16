@@ -74,7 +74,12 @@ function explorePart(vm, actions) {
   pin.addEventListener('click', actions.pin);
   pinRow.append(pin, actions.canPin ? ' 先釘選，再調整左側設定，就能並排比較（最多 3 個）。' : ' 已釘選 3 個方案。');
   box.append(pinRow);
-  if (actions.pins) box.append(pinsTable(actions.pins, actions.unpin));
+  if (actions.pins) {
+    const wrap = document.createElement('div');
+    wrap.className = 'table-scroll';
+    wrap.append(pinsTable(actions.pins, actions.unpin));
+    box.append(wrap);
+  }
   return box;
 }
 

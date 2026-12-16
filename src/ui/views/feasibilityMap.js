@@ -91,7 +91,7 @@ export function createFeasibilityMap(root, controller) {
       g.append('g').attr('class', 'axis').call(d3.axisLeft(y).tickSize(0).tickPadding(6).tickFormat((a) => `${a} 歲`));
       const every = Math.ceil(60 / step);
       g.append('g').attr('class', 'axis').attr('transform', `translate(0,${ih})`)
-        .call(d3.axisBottom(x).tickSize(0).tickPadding(6).tickValues(f.spendings.filter((_, i) => i % every === 0)).tickFormat((s) => vm.compact(s / 12)))
+        .call(d3.axisBottom(x).tickSize(0).tickPadding(6).tickValues(f.spendings.filter((_, i) => i % every === 0)).tickFormat((s) => f.spendLabels[f.spendings.indexOf(s)]))
         .call((s) => s.append('text').attr('x', iw).attr('y', 30).attr('fill', COLORS.quiet).attr('text-anchor', 'end').text('每月基本支出'));
       g.append('text').attr('x', -left + 4).attr('y', -6).attr('font-size', 11).attr('fill', COLORS.quiet).text('退休年齡');
     },
