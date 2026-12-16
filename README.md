@@ -42,7 +42,8 @@ src/
     buildSequences.js  建立報酬序列（同一組序列供多個 use case 共用）
     runSimulation.js   主要模擬報告（V0–V3、V6）
     findMaxWithdrawal.js  二分搜尋：達到目標成功率的最高支出（T4）
-    withdrawalCurve.js    提領率 2%–7% 的成功率曲線（V4）
+    withdrawalCurve.js    基本支出率的成功率曲線（V4，橫軸範圍跟著答案調整）
+    explore.js            換個做法（晚 5 年退休／每月少花 1 萬／每月多 3 萬收入）、可行性地圖（V8）、敏感度（V9）、報酬順序實驗（V10）
     compareScenarios.js   壓力測試（V5）：市場情境＋老年支出情境
     cashflowTable.js      每年需要的錢、年金與提領（V7）
     ports.js           MarketDataRepository 介面
@@ -52,7 +53,7 @@ src/
     state/urlState.js  設定 ↔ 網址 hash（#spend=40000&stock=80&goal=95）
     controller.js      持有目前輸入、呼叫 use cases、發布 view model
   ui/              D3 視圖與設定面板（只吃 view model）
-    views/             V1 區間帶、V2 尾端放大鏡、V3 累積耗盡（rug＋自然頻率句＋錢比人先走）、V4 提領率曲線、V5 情境、V6 順序風險、V7 現金流
+    views/             V1 區間帶、V2 尾端放大鏡、V3 累積耗盡（rug＋自然頻率句＋錢比人先走）、V4 提領率曲線、V5 情境、V6 順序風險、V7 現金流、V8 可行性地圖、V9 敏感度、V10 報酬順序實驗
     controls/panel.js  左側設定面板與 ? 說明
   main.js          Composition root：唯一知道所有層的地方
 tests/             對應各層的單元測試（含以真實 Shiller 資料驗證）
@@ -67,7 +68,11 @@ V1 → V2 → V6 對應 overview → zoom → details：V1 看全貌，V2 看尾
 
 V3 的橘色虛線把生命表算進來：每條耗盡的路徑乘上「耗盡那年仍在世」的機率，得到「錢比人先走」的機率。V7 把每年需要的錢（基本支出、保費、老年加成）和年金收入並排，黑線是要從投資組合提領的金額。
 
-Phase 2（TODO）：V2 情境 small multiples（一般／股災重演／波動 ×1.5，共用 y 軸，資料用 compareScenarios）。
+V0 下方可以「釘選目前方案」（最多 3 個，只存在這個分頁，不放進網址），改設定後並排比較；三個「換個做法」按鈕按一下就套用。V6 在空白處左右拖曳可以選一群路徑，V1 會畫出這群路徑、V3 加上這群的累積耗盡曲線。
+
+V8–V10 在主圖畫完之後才計算（約多 0.3–0.5 秒），計算時卡片會變淡。V8／V9 的退休年齡沒有模擬存錢期：退休時資產維持輸入值，除非設定「每多工作一年多存」（不計報酬）。V10 取頭 10 年最差的那段歷史報酬，只改變順序；不提領時四種順序終點相同（有測試）。
+
+之後可以做（審查建議 P2／P3，這次沒做）：兩人家戶模型、存錢期（accumulation）、成功率與期末資產的 Pareto 前緣、隨機的長照需求。
 
 ## 資料與假設
 
