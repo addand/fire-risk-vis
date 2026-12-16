@@ -44,6 +44,9 @@ const KEYS = {
   upg: ['upliftGrowthPct', Number],
   care: ['ltcMonthly', Number],
   careAge: ['ltcAge', Number],
+  flex: ['flexEnabled', (v) => v === '1'],
+  flexT: ['flexTriggerPct', Number],
+  flexC: ['flexCutPct', Number],
 };
 
 export function decodeHash(hash) {

@@ -104,6 +104,14 @@ export function renderPanel(root, controller) {
   add(goal, numberField(controller, { key: 'target', label: '自訂成功率', min: 50, max: 100, step: 1, scale: 0.01, unit: '%' }));
   add(goal, numberField(controller, { key: 'checkAge', label: '檢查年齡', help: '看「到幾歲（含）為止有多少比例耗盡」。留空 = 規劃終點。', min: 30, max: 120, step: 1, unit: '歲' }));
 
+  const flex = section('彈性支出', '真實的人不會一路花到錢用完：市場不好時會少花一點。開啟後，只要某一年開始時資產低於門檻，那一年的基本支出就打折（保費、醫療與長照不打折），資產回到門檻以上就恢復。');
+  const flexToggle = h('input', { type: 'checkbox', id: 'f-flex', onchange: (e) => controller.update({ flexEnabled: e.target.checked }) });
+  flex.append(h('div', { class: 'field check' }, flexToggle, h('label', { for: 'f-flex' }, '市場差時少花',
+    helpBadge('簡化的護欄法（guardrails，Guyton & Klinger 2006）：用「資產低於起始資產的某個比例」當訊號，少花一部分。頁首會改成告訴你：100 個你之中有幾個需要少花、通常從幾歲開始。'))));
+  syncs.push((inp) => { flexToggle.checked = inp.flexEnabled; });
+  add(flex, numberField(controller, { key: 'flexTriggerPct', label: '門檻：資產低於起始的', step: 5, min: 10, max: 100, unit: '%' }));
+  add(flex, numberField(controller, { key: 'flexCutPct', label: '那一年少花基本支出', step: 1, min: 1, max: 50, unit: '%' }));
+
   const basics = section('現況');
   addTo(twOnly, basics, numberField(controller, { key: 'birthYear', label: '出生年（西元）', step: 1, min: 1940, max: 2010, help: '決定勞保老年年金的法定請領年齡：1957 年（民國 46 年）以前出生 60 歲，之後每晚一年加 1 歲，1962 年（民國 51 年）以後出生 65 歲。' }));
   addTo(twOnly, basics, segmented(controller, { key: 'sex', label: '生命表', help: '用內政部 114 年簡易生命表估計活到各年齡的機率，算「錢比人先走」。女性平均餘命較長，比較保守。', options: [['female', '女性'], ['male', '男性']] }));

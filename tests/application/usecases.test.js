@@ -143,3 +143,26 @@ describe('Taiwan persona (the site landing state)', async () => {
     expect(rows.find((x) => x.id === 'medInflation').successRate).toBeLessThanOrEqual(normal.successRate);
   });
 });
+
+describe('flexible spending and the late-crash scenarios', async () => {
+  const { flexComparison } = await import('../../src/application/runSimulation.js');
+  it('flex never lowers the success rate and reports how often it bites', () => {
+    const on = { ...DEFAULT_INPUTS, flexEnabled: true };
+    const r = runSimulation(dataset, on);
+    expect(r.flex.cutShare).toBeGreaterThan(0);
+    expect(r.flex.cutShare).toBeLessThanOrEqual(1);
+    expect(r.successRate).toBeGreaterThanOrEqual(runSimulation(dataset, DEFAULT_INPUTS).successRate);
+    expect(runSimulation(dataset, DEFAULT_INPUTS).flex).toBeNull();
+  });
+  it('flexComparison matches running with flex on', () => {
+    const seqs = buildSequences(dataset, DEFAULT_INPUTS);
+    const r = runSimulation(dataset, { ...DEFAULT_INPUTS, flexEnabled: true });
+    expect(flexComparison(DEFAULT_INPUTS, seqs).successRate).toBeCloseTo(r.successRate, 12);
+  });
+  it('adds the 2022 and age-75 rows, and drops age 75 when it is past the horizon', () => {
+    const ids = compareScenarios(dataset, DEFAULT_INPUTS).map((r) => r.id);
+    expect(ids).toContain('both2022');
+    const short = compareScenarios(dataset, { ...DEFAULT_INPUTS, retireAge: 60, years: 10 }).map((r) => r.id);
+    expect(short).not.toContain('late2008');
+  });
+});

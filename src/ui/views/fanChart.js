@@ -1,5 +1,5 @@
 import * as d3 from 'd3';
-import { card, COLORS, MARGIN, ageAxis, shadeSpans } from './common.js';
+import { card, COLORS, MARGIN, ageAxis, shadeSpans, previousOf, GHOST } from './common.js';
 import { showTooltip, hideTooltip } from '../tooltip.js';
 
 /**
@@ -9,6 +9,7 @@ import { showTooltip, hideTooltip } from '../tooltip.js';
  */
 export function createFanChart(root, highlight) {
   let vm = null;
+  let prev = null; // previous setting's median, for the grey comparison line
   let highlighted = null;
   let showAll = false;
   highlight.on((id) => { highlighted = id; draw(); });
@@ -21,7 +22,7 @@ export function createFanChart(root, highlight) {
         title: vm.titles?.v1.title ?? 'V1　資產區間帶：各年齡的資產分布',
       hint: showAll
         ? `深色帶 = 中間 50% 的路徑，淺色帶 = 中間 90%，粗線 = 中位數；細線 = 全部 ${f.paths.length.toLocaleString('en-US')} 條路徑，橘色 = 耗盡。`
-        : '深色帶 = 中間 50% 的路徑，淺色帶 = 中間 90%，粗線 = 中位數。碰到 0 就是資金耗盡。',
+        : `深色帶 = 中間 50% 的路徑，淺色帶 = 中間 90%，粗線 = 中位數。碰到 0 就是資金耗盡。${prev ? '灰色虛線 = 改設定之前的中位數。' : ''}`,
       height: 300,
     });
     const toggle = document.createElement('label');
@@ -61,6 +62,18 @@ export function createFanChart(root, highlight) {
           .attr('stroke-opacity', p.ruinAge ? 0.8 : opacity);
       }
     }
+    if (prev) {
+      const [lo, hi] = x.domain();
+      const pts = prev.filter((d) => d.age >= lo && d.age <= hi);
+      if (pts.length > 1) {
+        const top = y.domain()[1];
+        g.append('path').datum(pts).attr('fill', 'none').attr('stroke', GHOST).attr('stroke-width', 2).attr('stroke-dasharray', '5 4')
+          .attr('d', d3.line().x((d) => x(d.age)).y((d) => y(Math.min(d.p50, top))));
+        const last = pts.at(-1);
+        g.append('text').attr('x', x(last.age) - 4).attr('y', y(Math.min(last.p50, top)) - 6).attr('text-anchor', 'end')
+          .attr('font-size', 11).attr('fill', GHOST).text('改之前');
+      }
+    }
     g.append('path').datum(f.bands).attr('fill', 'none').attr('stroke', COLORS.blue).attr('stroke-width', 2.5)
       .attr('d', d3.line().x((d) => x(d.age)).y((d) => y(d.p50)));
     g.append('line').attr('x1', 0).attr('x2', iw).attr('y1', y(0)).attr('y2', y(0)).attr('stroke', COLORS.ruin).attr('stroke-width', 1.5);
@@ -93,5 +106,14 @@ export function createFanChart(root, highlight) {
       .on('mouseleave', () => { cross.attr('visibility', 'hidden'); hideTooltip(); });
   }
 
-  return { update(next) { vm = next; draw(); } };
+  const sameMedian = (a, b) => a.length === b.length && a.every((d, i) => d.age === b[i].age && d.p50 === b[i].p50);
+  return {
+    update(next) {
+      const before = previousOf(vm, next, (v) => v.fan.bands);
+      if (before && !sameMedian(before, next.fan.bands)) prev = before;
+      else if (!before && vm !== next) prev = null;
+      vm = next;
+      draw();
+    },
+  };
 }

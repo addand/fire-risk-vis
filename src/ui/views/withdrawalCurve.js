@@ -1,16 +1,23 @@
 import * as d3 from 'd3';
-import { card, COLORS, MARGIN } from './common.js';
+import { card, COLORS, MARGIN, previousOf, GHOST } from './common.js';
 import { showTooltip, hideTooltip } from '../tooltip.js';
 
 /** V4: success rate vs withdrawal rate, with goal line and the max feasible spending. */
 export function createWithdrawalCurve(root) {
+  let last = null;
+  let prev = null; // previous setting's curve, for the grey comparison line
+  const same = (a, b) => a.length === b.length && a.every((p, i) => p.spending === b[i].spending && p.successRate === b[i].successRate);
   return {
     update(vm) {
+      const before = previousOf(last, vm, (v) => v.curve.points);
+      if (before && !same(before, vm.curve.points)) prev = before;
+      else if (!before && last !== vm) prev = null;
+      last = vm;
       const c = vm.curve;
       const { svg, width, height } = card(root, {
         eyebrow: vm.titles?.v4.eyebrow ?? '',
         title: vm.titles?.v4.title ?? 'V4　提領率與成功率：每年最多能花多少？',
-        hint: '曲線跌破紫色目標線的位置，就是在你的風險偏好下最高可行的提領額。實心點是目前設定。',
+        hint: `曲線跌破紫色目標線的位置，就是在你的風險偏好下最高可行的提領額。實心點是目前設定。${prev ? '灰色虛線 = 改設定之前的曲線。' : ''}`,
         height: 280,
       });
       const W = width();
@@ -32,6 +39,19 @@ export function createWithdrawalCurve(root) {
           .attr('d', d3.line().x((p) => x(p.rate)).y((p) => y(p.successRate)));
         const last = c.noIncomePoints.at(-1);
         g.append('text').attr('x', x(last.rate)).attr('y', y(last.successRate) + 14).attr('text-anchor', 'end').attr('font-size', 11).attr('fill', COLORS.quiet).text('沒有年金');
+      }
+      if (prev) {
+        // the x axis is the withdrawal rate of today's savings; place the old curve by its spending
+        const savings = vm.inputs.savings;
+        const [lo, hi] = x.domain();
+        const [yLo] = y.domain();
+        const pts = prev.map((p) => ({ rate: p.spending / savings, s: Math.max(yLo, p.successRate) })).filter((p) => p.rate >= lo && p.rate <= hi);
+        if (pts.length > 1) {
+          g.append('path').datum(pts).attr('fill', 'none').attr('stroke', GHOST).attr('stroke-width', 2).attr('stroke-dasharray', '5 4')
+            .attr('d', d3.line().x((p) => x(p.rate)).y((p) => y(p.s)));
+          const mid = pts[Math.floor(pts.length / 3)];
+          g.append('text').attr('x', x(mid.rate) + 4).attr('y', y(mid.s) - 6).attr('font-size', 11).attr('fill', GHOST).text('改之前');
+        }
       }
       g.append('path').datum(c.points).attr('fill', 'none').attr('stroke', COLORS.blue).attr('stroke-width', 2)
         .attr('d', d3.line().x((p) => x(p.rate)).y((p) => y(p.successRate)));

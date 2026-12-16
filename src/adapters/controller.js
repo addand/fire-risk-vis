@@ -6,6 +6,7 @@ import {
   cashflowTable,
   buildSequences,
   runSimulation,
+  flexComparison,
   findMaxWithdrawal,
   withdrawalCurve,
   compareScenarios,
@@ -54,6 +55,7 @@ export function createController(repository, initial = {}) {
         ].sort((a, b) => a.age - b.age)
       : null;
     const benefits = dataset.id === 'tw' ? taiwanBenefits(inputs) : null;
+    const flexAlt = inputs.flexEnabled ? null : flexComparison(inputs, sequences);
 
     const vm = {
       inputs,
@@ -61,7 +63,7 @@ export function createController(repository, initial = {}) {
       money,
       compact: compactMoney(dataset.currency),
       benefits,
-      summary: presentSummary({ report, maxWithdrawal: maxW, inputs, dataset, money, otherMaxW }),
+      summary: presentSummary({ report, maxWithdrawal: maxW, inputs, dataset, money, otherMaxW, flexAlt }),
       fan: fanChartVM(report, { checkAge: inputs.checkAge, uplift, money, display: inputs.display }),
       tail: tailLensVM(report, { display: inputs.display, money }),
       failure: failureCurveVM(report, {

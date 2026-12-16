@@ -20,7 +20,7 @@ export function naturalFrequencySentence(report, inputs) {
   return `${n} 個${unit}中，${failed.toLocaleString('en-US')} 個在退休期間耗盡（${pct(failed / report.pathCount)}），最早 ${report.earliestRuinAge} 歲、中位 ${median} 歲。`;
 }
 
-export function presentSummary({ report, maxWithdrawal, inputs, dataset, money, otherMaxW }) {
+export function presentSummary({ report, maxWithdrawal, inputs, dataset, money, otherMaxW, flexAlt = null }) {
   const endAge = report.plan.retireAge + report.plan.years;
   const checkAge = inputs.checkAge ?? endAge;
   const failed = 1 - report.successRate;
@@ -55,6 +55,28 @@ export function presentSummary({ report, maxWithdrawal, inputs, dataset, money, 
   first.push({ text: '。' });
   lines.push(first);
 
+  if (report.flex) {
+    const F = report.flex;
+    const rule = `資產跌破起始的 ${Math.round(F.trigger * 100)}% 時，那一年少花 ${Math.round(F.cut * 100)}%`;
+    const per100 = Math.round(F.cutShare * 100);
+    lines.push(
+      per100 === 0
+        ? [{ text: `彈性支出（${rule}）：100 個你之中，沒有人需要少花。` }]
+        : [
+            { text: `彈性支出（${rule}）：100 個你之中，` },
+            { text: `${per100} 個`, strong: true },
+            { text: '在某些年份需要少花，通常從 ' },
+            { text: `${F.medianFirstCutAge} 歲`, strong: true },
+            { text: `開始，一共縮約 ${F.medianCutYears} 年。` },
+          ],
+    );
+  } else if (flexAlt) {
+    lines.push([
+      { text: `如果資產跌破起始的 ${inputs.flexTriggerPct}% 時那一年少花 ${inputs.flexCutPct}%，成功率會從 ${pct(report.successRate, 0)} 變成 ` },
+      { text: pct(flexAlt.successRate, 0), strong: true },
+      { text: '（可在左側「彈性支出」開啟）。' },
+    ]);
+  }
   if (report.failedBeforeIncomeShare) {
     lines.push([
       { text: '耗盡的模擬中，' },

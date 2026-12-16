@@ -10,6 +10,8 @@ export const US_SCENARIOS = Object.freeze([
   { id: 'stag1973', label: '停滯性通膨：1973–74 重演', scenario: { kind: 'replay', fromYear: 1973, length: 2 } },
   { id: 'crash2000', label: '網路泡沫：2000–02 重演', scenario: { kind: 'replay', fromYear: 2000, length: 3 } },
   { id: 'crash2008', label: '金融海嘯：2008 重演', scenario: { kind: 'replay', fromYear: 2008, length: 1 } },
+  { id: 'both2022', label: '股債雙殺：2022 重演', scenario: { kind: 'replay', fromYear: 2022, length: 1 } },
+  { id: 'late2008', label: '75 歲遇到 2008 金融海嘯', scenario: { kind: 'replay', fromYear: 2008, length: 1, atAge: 75 } },
   { id: 'boom', label: '暴漲：歷史最佳 3 年', scenario: { kind: 'best', length: 3 } },
   { id: 'highvol', label: '高波動：股票波動 ×1.5', scenario: { kind: 'volatility', factor: 1.5 } },
 ]);
@@ -20,6 +22,8 @@ export const TW_SCENARIOS = Object.freeze([
   { id: 'crash1990', label: '股市泡沫破裂：1990 重演', scenario: { kind: 'replay', fromYear: 1990, length: 1 } },
   { id: 'crash2000', label: '網路泡沫：2000 重演', scenario: { kind: 'replay', fromYear: 2000, length: 1 } },
   { id: 'crash2008', label: '金融海嘯：2008 重演', scenario: { kind: 'replay', fromYear: 2008, length: 1 } },
+  { id: 'both2022', label: '股債雙殺：2022 重演', scenario: { kind: 'replay', fromYear: 2022, length: 1 } },
+  { id: 'late2008', label: '75 歲遇到 2008 金融海嘯', scenario: { kind: 'replay', fromYear: 2008, length: 1, atAge: 75 } },
   { id: 'boom', label: '暴漲：歷史最佳 3 年', scenario: { kind: 'best', length: 3 } },
   { id: 'highvol', label: '高波動：股票波動 ×1.5', scenario: { kind: 'volatility', factor: 1.5 } },
 ]);
@@ -51,7 +55,17 @@ export function scenariosFor(datasetId, inputs = {}) {
 /** Use case: terminal balance point + interval and success rate per scenario. */
 export function compareScenarios(dataset, inputs, scenarios = US_SCENARIOS) {
   const normal = buildSequences(dataset, inputs);
-  return scenarios.map(({ id, label, scenario, patch }) => {
+  const horizon = planFromInputs(inputs).years;
+  const placed = scenarios
+    .map((s) => {
+      if (s.scenario.atAge === undefined) return s;
+      const offset = s.scenario.atAge - inputs.retireAge;
+      // a crash "at 75" only makes sense if 75 falls inside the plan
+      if (offset < 0 || offset >= horizon) return null;
+      return { ...s, scenario: { ...s.scenario, offset } };
+    })
+    .filter(Boolean);
+  return placed.map(({ id, label, scenario, patch }) => {
     const plan = planFromInputs(patch ? { ...inputs, ...patch(inputs) } : inputs);
     const sequences = scenario.kind === 'normal' ? normal : buildSequences(dataset, inputs, scenario);
     const paths = simulateAll(plan, sequences);

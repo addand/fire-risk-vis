@@ -46,9 +46,17 @@ body { margin: 0; }
 .axis text { fill: var(--quiet); font-size: 11px; } .axis path, .axis line { stroke: #8a929c; }
 .grid line { stroke: #e6e8eb; } .grid path { stroke: none; }
 .tooltip { position: fixed; pointer-events: none; background: #1f2328; color: #fff; padding: 8px 10px; border-radius: 6px; font-size: 12.5px; line-height: 1.5; max-width: 300px; z-index: 10; }
-.foot { color: var(--quiet); font-size: 12px; padding: 4px 4px 24px; }
+.foot { color: var(--quiet); font-size: 12px; padding: 4px 4px 24px; line-height: 1.6; }
+.foot p { margin: 0 0 6px; }
+.foot .disclaimer { color: var(--ink, #222); font-size: 13px; border-left: 3px solid #c9a227; padding-left: 8px; }
 .error { color: var(--ruin); }
 @media (max-width: 900px) { .app { grid-template-columns: 1fr; } .panel { position: static; max-height: none; } }
+@media (max-width: 520px) {
+  .app { padding: 10px; gap: 12px; }
+  .topnav { flex-wrap: wrap; gap: 10px; padding: 10px 10px 0; }
+  .card { padding-left: 12px; padding-right: 12px; }
+  .tooltip { max-width: calc(100vw - 24px); }
+}
 .panel [hidden] { display: none !important; }
 .derived { color: var(--quiet); font-size: 12px; margin: 2px 0 10px; line-height: 1.45; }
 .derived:empty { display: none; }

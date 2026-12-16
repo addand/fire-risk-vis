@@ -64,6 +64,9 @@ export const DEFAULT_INPUTS = Object.freeze({
   ltcMonthly: 0, // 長照：每月固定金額（今天的購買力），不隨基本支出縮放
   ltcAge: 75,
   upliftGrowthPct: 0, // 加成部分每年額外實質成長（醫療通膨情境）
+  flexEnabled: false, // 彈性支出：資產跌破門檻的那一年少花
+  flexTriggerPct: 80, // 門檻：起始資產的百分比（實質）
+  flexCutPct: 10, // 少花基本支出的百分比
 });
 
 /** Taiwan persona: NTD, 4% withdrawal rate, current 勞保／國保／勞退／健保 rules. */
@@ -166,6 +169,7 @@ export function planFromInputs(inp) {
     shocks,
     lumps,
     uplift,
+    flex: inp.flexEnabled ? { trigger: inp.flexTriggerPct / 100, cut: inp.flexCutPct / 100 } : null,
   };
 }
 

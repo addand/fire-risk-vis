@@ -14,6 +14,8 @@ import { withdrawalAt } from './cashflows.js';
  * @property {Array<{startAge:number, years:number, annual:number}>} [shocks]  fixed extra costs, e.g. premiums
  * @property {{tiers:Array<{age:number,pct:number}>, care?:{age:number,annual:number}|null, growth?:number}} [uplift]  old-age spending uplift (醫療 %) and long-term care (長照, fixed amount)
  * @property {Array<{age:number, amount:number}>} [lumps]  one-off inflows, e.g. 勞保老年一次金
+ * @property {{trigger:number, cut:number}|null} [flex]  flexible spending: in a year that starts with the
+ *   portfolio below `trigger` × savings (real), base spending is cut by `cut` (guardrail rule)
  */
 
 /**
@@ -23,6 +25,8 @@ import { withdrawalAt } from './cashflows.js';
  * @property {Float64Array} nominal   same in nominal money
  * @property {number|null} ruinAge    age at which the portfolio could not fund the year
  * @property {number} earlyReturn     annualized real portfolio return of the first 10 years
+ * @property {number} cutYears        years spent on reduced spending (flexible spending only)
+ * @property {number|null} firstCutAge  first age with reduced spending
  */
 
 /**
@@ -32,7 +36,7 @@ import { withdrawalAt } from './cashflows.js';
  * @param {{startYear:number|null, years:Array<object>}} sequence market years, length >= plan.years
  * @returns {PathResult}
  */
-export function simulatePath(plan, sequence, needs = null, returns = null) {
+export function simulatePath(plan, sequence, needs = null, returns = null, cutNeeds = null) {
   const n = plan.years;
   const real = new Float64Array(n + 1);
   const nominal = new Float64Array(n + 1);
@@ -40,6 +44,10 @@ export function simulatePath(plan, sequence, needs = null, returns = null) {
   let b = plan.savings;
   let cpi = 1;
   let ruinAge = null;
+  let cutYears = 0;
+  let firstCutAge = null;
+  const flexFloor = plan.flex ? plan.flex.trigger * plan.savings : -Infinity;
+  if (plan.flex && !cutNeeds) cutNeeds = cutNeedsByYear(plan, needs ?? needsByYear(plan));
   const realReturns = [];
   real[0] = b;
   nominal[0] = b;
@@ -51,7 +59,12 @@ export function simulatePath(plan, sequence, needs = null, returns = null) {
       for (const l of plan.lumps) if (l.age === plan.retireAge + t) b += l.amount;
     }
     if (ruinAge === null) {
-      const need = needs ? needs[t] : withdrawalAt(plan, plan.retireAge + t);
+      let need = needs ? needs[t] : withdrawalAt(plan, plan.retireAge + t);
+      if (b < flexFloor) {
+        need = cutNeeds[t];
+        cutYears++;
+        if (firstCutAge === null) firstCutAge = plan.retireAge + t;
+      }
       if (need > b) {
         ruinAge = plan.retireAge + t;
         b = 0;
@@ -69,7 +82,21 @@ export function simulatePath(plan, sequence, needs = null, returns = null) {
     nominal,
     ruinAge,
     earlyReturn: annualized(realReturns),
+    cutYears,
+    firstCutAge,
   };
+}
+
+/**
+ * Withdrawal in a year on reduced spending: base spending is cut by
+ * plan.flex.cut; premiums, the old-age uplift and care are not.
+ */
+export function cutNeedsByYear(plan, needs = needsByYear(plan)) {
+  const out = new Float64Array(plan.years);
+  if (!plan.flex) return out.fill(NaN);
+  const cut = (plan.spending * plan.flex.cut) / (1 - (plan.taxRate ?? 0));
+  for (let t = 0; t < plan.years; t++) out[t] = Math.max(0, needs[t] - cut);
+  return out;
 }
 
 /** Withdrawal needed in each year of the plan (same for every path). */
@@ -97,7 +124,8 @@ function returnsFor(sequence, plan) {
 /** Simulate every sequence with the same plan. */
 export function simulateAll(plan, sequences) {
   const needs = needsByYear(plan);
-  return sequences.map((s) => simulatePath(plan, s, needs, returnsFor(s, plan)));
+  const cutNeeds = plan.flex ? cutNeedsByYear(plan, needs) : null;
+  return sequences.map((s) => simulatePath(plan, s, needs, returnsFor(s, plan), cutNeeds));
 }
 
 /**
@@ -106,6 +134,8 @@ export function simulateAll(plan, sequences) {
  */
 export function successRateOf(plan, sequences) {
   const needs = needsByYear(plan);
+  const cutNeeds = plan.flex ? cutNeedsByYear(plan, needs) : null;
+  const flexFloor = plan.flex ? plan.flex.trigger * plan.savings : -Infinity;
   const lumpAt = new Map((plan.lumps ?? []).map((l) => [l.age - plan.retireAge, l.amount]));
   let ok = 0;
   for (const s of sequences) {
@@ -114,8 +144,9 @@ export function successRateOf(plan, sequences) {
     let ruined = false;
     for (let t = 0; t < plan.years; t++) {
       if (lumpAt.size) b += lumpAt.get(t) ?? 0;
-      if (needs[t] > b) { ruined = true; break; }
-      b = (b - needs[t]) * (1 + r[t]);
+      const need = b < flexFloor ? cutNeeds[t] : needs[t];
+      if (need > b) { ruined = true; break; }
+      b = (b - need) * (1 + r[t]);
     }
     if (!ruined) ok++;
   }

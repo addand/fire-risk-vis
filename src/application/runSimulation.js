@@ -1,4 +1,4 @@
-import { simulateAll } from '../domain/simulate.js';
+import { simulateAll, successRateOf } from '../domain/simulate.js';
 import {
   successRate,
   balanceBands,
@@ -50,6 +50,7 @@ export function runSimulation(dataset, inputs, sequences = buildSequences(datase
     terminal: terminalSummary(paths, inputs.display ?? 'real'),
     incomeAge,
     longevity: inputs.datasetId === 'tw' ? longevityStats(paths, plan, inputs.sex) : null,
+    flex: plan.flex ? flexStats(paths, plan) : null,
     failedBeforeIncomeShare:
       incomeAge === null || failed.length === 0
         ? null
@@ -80,4 +81,27 @@ export function longevityStats(paths, plan, sex) {
     age5: ageWhenSurvivalBelow(sex, from, 0.05),
     aliveAtEnd: weightAt(from + plan.years),
   };
+}
+
+/**
+ * Flexible spending: how many paths ever had to cut, from what age, and for
+ * how many years. Answers "will I have to tighten, by how much and when?".
+ */
+export function flexStats(paths, plan) {
+  const cut = paths.filter((p) => p.cutYears > 0);
+  const ages = cut.map((p) => p.firstCutAge).sort((a, b) => a - b);
+  const years = cut.map((p) => p.cutYears).sort((a, b) => a - b);
+  const mid = (arr) => (arr.length ? arr[Math.floor((arr.length - 1) / 2)] : null);
+  return {
+    trigger: plan.flex.trigger,
+    cut: plan.flex.cut,
+    cutShare: cut.length / paths.length,
+    medianFirstCutAge: mid(ages),
+    medianCutYears: mid(years),
+  };
+}
+
+/** Success rate of the same plan with flexible spending switched on (for the headline's what-if line). */
+export function flexComparison(inputs, sequences) {
+  return { successRate: successRateOf(planFromInputs({ ...inputs, flexEnabled: true }), sequences) };
 }

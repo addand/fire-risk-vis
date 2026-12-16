@@ -47,3 +47,20 @@ describe('presentSummary order (deck v3: goal-first opening)', () => {
     expect(second).toBe(`以目前每年 ${money(40000)} 計算，126 個歷史循環中，4 個在退休期間耗盡（3.2%），最早 64 歲、中位 66 歲。`);
   });
 });
+
+describe('presentSummary flexible spending lines', () => {
+  const textOf = (s) => s.lines.map((l) => l.map((x) => x.text).join('')).join('\n');
+  it('offers the what-if when flex is off', () => {
+    const report = runSimulation(dataset, DEFAULT_INPUTS);
+    const maxW = findMaxWithdrawal(dataset, DEFAULT_INPUTS, 0.95);
+    const s = presentSummary({ report, maxWithdrawal: maxW, inputs: DEFAULT_INPUTS, dataset, money, flexAlt: { successRate: 0.99 } });
+    expect(textOf(s)).toContain('可在左側「彈性支出」開啟');
+  });
+  it('says how many need to cut when flex is on', () => {
+    const inputs = { ...DEFAULT_INPUTS, flexEnabled: true };
+    const report = runSimulation(dataset, inputs);
+    const maxW = findMaxWithdrawal(dataset, inputs, 0.95);
+    const s = presentSummary({ report, maxWithdrawal: maxW, inputs, dataset, money });
+    expect(textOf(s)).toContain('需要少花');
+  });
+});

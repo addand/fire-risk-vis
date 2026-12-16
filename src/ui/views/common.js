@@ -31,7 +31,7 @@ export function card(root, { title, hint, height = 260, eyebrow = '' }) {
   p.className = 'hint';
   p.textContent = hint;
   root.append(h, p);
-  const width = () => Math.max(320, root.clientWidth - 32);
+  const width = () => Math.max(280, root.clientWidth - 32);
   const svg = d3.select(root).append('svg').attr('height', height).attr('role', 'img').attr('aria-label', title);
   return { svg, width, height, hintEl: p };
 }
@@ -67,3 +67,16 @@ export function shadeSpans(g, x, innerH, { incomeAge, uplift, startAge }) {
     });
   }
 }
+
+/**
+ * "Before" comparison for V1/V4: keep the previous result only when the new
+ * one is drawn on the same footing (same data set and money display), so a
+ * grey line shows what the last change did.
+ */
+export function previousOf(prevVm, nextVm, pick) {
+  if (!prevVm || prevVm === nextVm) return null;
+  if (prevVm.dataset?.id !== nextVm.dataset?.id || prevVm.inputs?.display !== nextVm.inputs?.display) return null;
+  return pick(prevVm);
+}
+
+export const GHOST = '#9aa1ab';
