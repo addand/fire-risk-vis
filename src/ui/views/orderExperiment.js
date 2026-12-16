@@ -1,0 +1,88 @@
+import * as d3 from 'd3';
+import { card, COLORS, MARGIN, ageAxis, segmented, markStale } from './common.js';
+import { showTooltip, hideTooltip } from '../tooltip.js';
+
+const STYLE = {
+  original: { color: COLORS.ink, width: 2 },
+  reversed: { color: COLORS.axis, width: 1.75, dash: '5 3' },
+  worstFirst: { color: COLORS.ruin, width: 2 },
+  worstLast: { color: COLORS.blue, width: 2 },
+};
+
+/**
+ * V10: same returns, different order. One historical window replayed in four
+ * orders; with withdrawals the order changes the ending, without
+ * withdrawals it can't (multiplication commutes).
+ */
+export function createOrderExperiment(root) {
+  let withdraw = true;
+  let start = null;
+  let last = null;
+  function draw() {
+    const vm = last;
+    const ex = vm.explore?.experiment;
+    if (!ex) {
+      card(root, { eyebrow: 'V10　同樣的報酬，不同的順序', title: '目前的規劃年數比資料還長，沒有完整的歷史區間可以做這個實驗', hint: '' });
+      return;
+    }
+    if (start === null || !ex.byStart.has(start)) start = ex.defaultStart;
+    const e = ex.byStart.get(start);
+    const { svg, width, hintEl } = card(root, {
+      eyebrow: 'V10　同樣的報酬，不同的順序',
+      title: e.text,
+      hint: `取一段真實的 ${e.years} 年歷史報酬（預設是頭 10 年最差的那段），只改變年份的順序，總報酬完全一樣。切到「不提領」可以看到四條線終點相同：順序只在每年有提領時才有影響。`,
+      height: 280,
+    });
+    const ctl = document.createElement('div');
+    ctl.className = 'view-option';
+    ctl.append(segmented([[true, '每年提領'], [false, '不提領']], withdraw, (v) => { withdraw = v; draw(); }, '是否提領'));
+    const sel = document.createElement('select');
+    sel.setAttribute('aria-label', '歷史區間起點');
+    for (const y of ex.startYears) {
+      const o = document.createElement('option');
+      o.value = y;
+      o.textContent = `${y} 年起`;
+      o.selected = y === start;
+      sel.append(o);
+    }
+    sel.addEventListener('change', () => { start = Number(sel.value); draw(); });
+    ctl.append(' 歷史區間：', sel);
+    hintEl.after(ctl);
+
+    const W = width();
+    svg.attr('width', W);
+    const iw = W - MARGIN.left - MARGIN.right;
+    const ih = 280 - MARGIN.top - MARGIN.bottom - 30;
+    const g = svg.append('g').attr('transform', `translate(${MARGIN.left},${MARGIN.top})`);
+    const key = withdraw ? 'withWithdrawals' : 'noWithdrawals';
+    const x = d3.scaleLinear().domain([e.retireAge, e.retireAge + e.years]).range([0, iw]);
+    const y = d3.scaleLinear().domain([0, d3.max(e.orders, (o) => d3.max(o[key].balances))]).nice().range([ih, 0]);
+    g.append('g').attr('class', 'grid').call(d3.axisLeft(y).ticks(5).tickSize(-iw).tickFormat(''));
+    const line = d3.line().x((_, i) => x(e.retireAge + i)).y((v) => y(v));
+    for (const o of e.orders) {
+      const st = STYLE[o.id];
+      g.append('path').datum(o[key].balances).attr('fill', 'none').attr('stroke', st.color).attr('stroke-width', st.width)
+        .attr('stroke-dasharray', st.dash ?? null)
+        .on('mouseenter', (ev) => showTooltip(ev, `${o.label}<br>頭 10 年年化 ${(o.early * 100).toFixed(1)}%<br>${o[key].ruinAge !== null ? `${o[key].ruinAge} 歲用完` : `最後剩 ${vm.money(o[key].end)}`}`))
+        .on('mouseleave', hideTooltip);
+    }
+    ageAxis(g, x, ih);
+    g.append('g').attr('class', 'axis').call(d3.axisLeft(y).ticks(5).tickFormat(vm.compact));
+    const legend = svg.append('g').attr('transform', `translate(${MARGIN.left},${280 - 18})`).attr('font-size', 11);
+    let lx = 0;
+    for (const o of e.orders) {
+      const st = STYLE[o.id];
+      const item = legend.append('g').attr('transform', `translate(${lx},0)`);
+      item.append('line').attr('x1', 0).attr('x2', 16).attr('y1', -4).attr('y2', -4).attr('stroke', st.color).attr('stroke-width', st.width).attr('stroke-dasharray', st.dash ?? null);
+      const t = item.append('text').attr('x', 20).attr('y', 0).attr('fill', COLORS.ink).text(o.label.replace(/（.*）/, ''));
+      lx += 20 + (t.node().getComputedTextLength?.() ?? 80) + 14;
+    }
+  }
+  return {
+    update(vm) {
+      last = vm;
+      markStale(root, !vm.explore);
+      if (vm.explore) draw();
+    },
+  };
+}

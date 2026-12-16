@@ -36,6 +36,7 @@ const KEYS = {
   lp: ['lpBalance', Number],
   lpAge: ['laborPensionAge', Number],
   lpM: ['lpMode', String],
+  xs: ['extraSavePerYear', Number],
   nhi: ['nhiMonthly', Number],
   up: ['upliftEnabled', (v) => v === '1'],
   up1: ['uplift1Age', Number],

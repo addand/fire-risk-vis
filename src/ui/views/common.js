@@ -99,3 +99,26 @@ export function pathNearQuantile(fan, age, key) {
   }
   return best;
 }
+
+/** Small segmented control for a card: [[value, label], …]. */
+export function segmented(options, current, onPick, label = '') {
+  const wrap = document.createElement('span');
+  wrap.className = 'view-modes';
+  if (label) wrap.setAttribute('aria-label', label);
+  for (const [value, text] of options) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'seg';
+    b.textContent = text;
+    b.setAttribute('aria-pressed', String(current === value));
+    b.addEventListener('click', () => onPick(value));
+    wrap.append(b);
+  }
+  return wrap;
+}
+
+/** Placeholder while the second computation step runs (keeps the old drawing, dimmed). */
+export function markStale(root, stale) {
+  root.classList.toggle('stale', stale);
+  if (stale && !root.hasChildNodes()) root.innerHTML = '<p class="hint">計算中…</p>';
+}

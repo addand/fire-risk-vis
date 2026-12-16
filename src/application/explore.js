@@ -1,0 +1,205 @@
+import { successRateOf, simulatePath, needsByYear } from '../domain/simulate.js';
+import { realPortfolioReturn, annualized } from '../domain/portfolio.js';
+import { historicalSequences } from '../domain/sequences.js';
+import { realReturn } from '../domain/returnAssumptions.js';
+import { planFromInputs, horizonYears } from './inputs.js';
+import { buildSequences, marketYearsFor } from './buildSequences.js';
+import { findMaxWithdrawal } from './findMaxWithdrawal.js';
+
+/**
+ * "What if" use cases for the review's P1 items: one-click variants, a
+ * feasibility grid, a sensitivity ranking and the return-order experiment.
+ *
+ * None of these models the accumulation phase: savings at retirement stays
+ * as entered, so retiring later only shortens the plan and changes benefits.
+ * The presenters state this assumption next to every result that uses it.
+ */
+
+const MIN_YEARS = 5;
+
+/**
+ * Inputs for retiring at `age` instead. Savings at retirement move by
+ * `extraSavePerYear` for each year worked longer (or retired earlier), with
+ * no growth on top: a plain, stated assumption, since the site does not
+ * model the saving years. With 0, only the plan length and benefits change.
+ */
+export function atRetireAge(inputs, age) {
+  const extra = inputs.extraSavePerYear ?? 0;
+  return { ...inputs, retireAge: age, savings: Math.max(0, inputs.savings + extra * (age - inputs.retireAge)) };
+}
+
+/** The three one-click variants (each is an input patch, so it can be applied as is). */
+export function whatIfPatches(inputs) {
+  const out = [];
+  if (inputs.planEndAge - (inputs.retireAge + 5) >= MIN_YEARS) {
+    const later = atRetireAge(inputs, inputs.retireAge + 5);
+    out.push({ id: 'later', label: '晚 5 年退休', patch: { retireAge: later.retireAge, savings: later.savings } });
+  }
+  if (inputs.spending > 120_000) {
+    out.push({ id: 'spendLess', label: '每月少花 1 萬', patch: { spending: inputs.spending - 120_000 } });
+  }
+  const hasOther = inputs.pensionMonthly > 0;
+  out.push({
+    id: 'income',
+    label: hasOther ? '其他退休收入每月多 3 萬' : `退休後每月多 3 萬收入（${inputs.retireAge} 歲起）`,
+    patch: {
+      pensionMonthly: (inputs.pensionMonthly || 0) + 30_000,
+      pensionClaimAge: hasOther ? inputs.pensionClaimAge : inputs.retireAge,
+    },
+  });
+  return out;
+}
+
+/** Success rate at current spending and the highest spending that meets the target, per variant. */
+export function whatIfs(dataset, inputs, { baseSequences = null } = {}) {
+  return whatIfPatches(inputs).map(({ id, label, patch }) => {
+    const next = { ...inputs, ...patch };
+    const sequences = patch.retireAge !== undefined || !baseSequences ? buildSequences(dataset, next) : baseSequences;
+    const max = findMaxWithdrawal(dataset, next, inputs.target, { sequences });
+    return { id, label, patch, successRate: successRateOf(planFromInputs(next), sequences), maxSpending: max.spending };
+  });
+}
+
+/**
+ * Success rate over retirement age × monthly base spending (V8).
+ * Ages run ±5 around the current one where the plan still has MIN_YEARS;
+ * monthly spending runs over round numbers around the current amount.
+ */
+export function feasibilityGrid(dataset, inputs, { ageSpan = 5, columns = 11, include = [] } = {}) {
+  const ages = [];
+  for (let a = inputs.retireAge - ageSpan; a <= inputs.retireAge + ageSpan; a++) {
+    if (a >= 30 && inputs.planEndAge - a >= MIN_YEARS) ages.push(a);
+  }
+  // monthly levels on round numbers that cover the current amount and any amount in `include`
+  // (e.g. the highest spending that meets the goal), with some room on both sides
+  const marks = [inputs.spending, ...include.filter((v) => v > 0)].map((v) => v / 12);
+  const low = Math.min(...marks) * 0.75;
+  const high = Math.max(...marks) * 1.25;
+  const step = niceStep((high - low) / (columns - 1));
+  const spendings = [];
+  for (let m = Math.max(step, Math.floor(low / step) * step); spendings.length < columns; m += step) spendings.push(m * 12);
+  const cells = [];
+  for (const retireAge of ages) {
+    const at = atRetireAge(inputs, retireAge);
+    const sequences = buildSequences(dataset, at);
+    const plan = planFromInputs(at);
+    for (const spending of spendings) {
+      cells.push({ retireAge, spending, savings: at.savings, successRate: successRateOf({ ...plan, spending }, sequences) });
+    }
+  }
+  return { ages, spendings, cells, current: { retireAge: inputs.retireAge, spending: inputs.spending }, extraSavePerYear: inputs.extraSavePerYear ?? 0 };
+}
+
+/** A round step near `x`: 1, 2, 2.5 or 5 times a power of ten. */
+export function niceStep(x) {
+  if (!(x > 0)) return 1;
+  const p = 10 ** Math.floor(Math.log10(x));
+  return [1, 2, 2.5, 5, 10].map((m) => m * p).reduce((a, b) => (Math.abs(b - x) < Math.abs(a - x) ? b : a));
+}
+
+/** Market years with every stock year's real return moved by `dp` (e.g. 0.02). */
+export function shiftStockReturns(marketYears, dp) {
+  return marketYears.map((m) => ({ ...m, stock: (1 + realReturn(m, 'stock') + dp) * (1 + m.inflation) - 1 }));
+}
+
+/**
+ * Sensitivity of the success rate at current spending (V9, tornado).
+ * Each factor has a low and a high setting; `controllable` marks what the
+ * person can choose (spending, retirement age, fees) versus what they can't.
+ */
+export function sensitivity(dataset, inputs) {
+  const baseSeq = buildSequences(dataset, inputs);
+  const rate = (inp, seq = null) => successRateOf(planFromInputs(inp), seq ?? buildSequences(dataset, inp));
+  const sameSeq = (patch) => rate({ ...inputs, ...patch }, baseSeq);
+  const stockShift = (dp) => {
+    const shifted = { ...dataset, years: shiftStockReturns(marketYearsFor(dataset, inputs), dp) };
+    return successRateOf(planFromInputs(inputs), buildSequences(shifted, { ...inputs, returnMode: 'historical' }));
+  };
+  const factors = [
+    { id: 'stock', label: '股票每年實質報酬', controllable: false, low: { label: '−2 個百分點', rate: stockShift(-0.02) }, high: { label: '+2 個百分點', rate: stockShift(0.02) } },
+    { id: 'spending', label: '每月基本支出', controllable: true, low: { label: '+20%', rate: sameSeq({ spending: inputs.spending * 1.2 }) }, high: { label: '−20%', rate: sameSeq({ spending: inputs.spending * 0.8 }) } },
+    { id: 'savings', label: '退休時資產', controllable: true, low: { label: '−20%', rate: sameSeq({ savings: inputs.savings * 0.8 }) }, high: { label: '+20%', rate: sameSeq({ savings: inputs.savings * 1.2 }) } },
+    { id: 'fee', label: '每年管理費', controllable: true, low: { label: '1%', rate: sameSeq({ feePct: 1 }) }, high: { label: '0%', rate: sameSeq({ feePct: 0 }) } },
+  ];
+  const ageLow = inputs.retireAge - 5;
+  const ageHigh = inputs.retireAge + 5;
+  if (ageLow >= 30 && inputs.planEndAge - ageHigh >= MIN_YEARS) {
+    factors.push({ id: 'retireAge', label: '退休年齡', controllable: true, low: { label: `${ageLow} 歲`, rate: rate(atRetireAge(inputs, ageLow)) }, high: { label: `${ageHigh} 歲`, rate: rate(atRetireAge(inputs, ageHigh)) } });
+  }
+  if (inputs.planEndAge - 5 - inputs.retireAge >= MIN_YEARS) {
+    factors.push({ id: 'planEnd', label: '要撐到幾歲', controllable: false, low: { label: `${inputs.planEndAge + 10} 歲`, rate: rate({ ...inputs, planEndAge: inputs.planEndAge + 10 }) }, high: { label: `${inputs.planEndAge - 5} 歲`, rate: rate({ ...inputs, planEndAge: inputs.planEndAge - 5 }) } });
+  }
+  if (inputs.upliftEnabled) {
+    factors.push({ id: 'uplift', label: '老年醫療加成', controllable: false, low: { label: '提早 5 年', rate: sameSeq({ uplift1Age: inputs.uplift1Age - 5, uplift2Age: inputs.uplift2Age - 5 }) }, high: { label: '不加成', rate: sameSeq({ uplift1Pct: 0, uplift2Pct: 0 }) } });
+    if (inputs.ltcMonthly > 0) {
+      factors.push({ id: 'ltc', label: '長照每月費用', controllable: false, low: { label: '加倍', rate: sameSeq({ ltcMonthly: inputs.ltcMonthly * 2 }) }, high: { label: '不需要', rate: sameSeq({ ltcMonthly: 0 }) } });
+    }
+  }
+  const base = successRateOf(planFromInputs(inputs), baseSeq);
+  for (const f of factors) f.span = Math.abs(f.high.rate - f.low.rate);
+  factors.sort((a, b) => b.span - a.span);
+  return { base, factors };
+}
+
+/**
+ * Same returns, different order (V10). Takes one historical window and
+ * replays it in four orders, with and without withdrawals. Without
+ * withdrawals the order cannot change where the portfolio ends, because
+ * multiplication commutes; with withdrawals it does.
+ * The window is the historical one with the weakest first 10 years, so the
+ * effect is visible; `startYear` picks another.
+ */
+export function sequenceExperiment(dataset, inputs, { startYear = null } = {}) {
+  const years = horizonYears(inputs);
+  const windows = historicalSequences(marketYearsFor(dataset, inputs), years);
+  if (!windows.length) return null;
+  const plan = planFromInputs(inputs);
+  const returnsOf = (w) => w.years.map((m) => realPortfolioReturn(m, plan.weights, plan.fee ?? 0));
+  const early = (r) => annualized(r.slice(0, Math.min(10, r.length)));
+  let window = startYear !== null ? windows.find((w) => w.startYear === startYear) : null;
+  if (!window) window = windows.reduce((a, b) => (early(returnsOf(b)) < early(returnsOf(a)) ? b : a));
+  const r = returnsOf(window);
+  const worst = r.indexOf(Math.min(...r));
+  const moved = (to) => {
+    const rest = r.filter((_, i) => i !== worst);
+    rest.splice(to, 0, r[worst]);
+    return rest;
+  };
+  const orders = [
+    { id: 'original', label: `原本順序（${window.startYear}–${window.startYear + years - 1}）`, returns: r },
+    { id: 'reversed', label: '整段反過來', returns: [...r].reverse() },
+    { id: 'worstFirst', label: `最差一年（${window.years[worst].year}）放第 1 年`, returns: moved(0) },
+    { id: 'worstLast', label: '最差一年放最後一年', returns: moved(r.length - 1) },
+  ];
+  const needs = needsByYear(plan);
+  const zero = new Float64Array(years);
+  const noLumps = { ...plan, lumps: [], flex: null };
+  const run = (p, n, rets) => {
+    const path = simulatePath(p, { startYear: window.startYear, years: window.years }, n, Float64Array.from(rets));
+    return { balances: Array.from(path.real), ruinAge: path.ruinAge, end: path.real[years] };
+  };
+  return {
+    startYear: window.startYear,
+    years,
+    retireAge: plan.retireAge,
+    savings: plan.savings,
+    startYears: windows.map((w) => w.startYear),
+    annualized: annualized(r),
+    orders: orders.map((o) => ({
+      id: o.id,
+      label: o.label,
+      early: early(o.returns),
+      withWithdrawals: run(plan, needs, o.returns),
+      noWithdrawals: run(noLumps, zero, o.returns),
+    })),
+  };
+}
+
+/** The experiment for every historical window, keyed by start year (each run is tiny). */
+export function sequenceExperiments(dataset, inputs) {
+  const first = sequenceExperiment(dataset, inputs);
+  if (!first) return null;
+  const byStart = new Map();
+  for (const y of first.startYears) byStart.set(y, y === first.startYear ? first : sequenceExperiment(dataset, inputs, { startYear: y }));
+  return { defaultStart: first.startYear, startYears: first.startYears, byStart };
+}

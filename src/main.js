@@ -17,6 +17,10 @@ import { createWithdrawalCurve } from './ui/views/withdrawalCurve.js';
 import { createScenarioChart } from './ui/views/scenarioChart.js';
 import { createSequenceRisk } from './ui/views/sequenceRisk.js';
 import { createCashflowChart } from './ui/views/cashflowChart.js';
+import { createFeasibilityMap } from './ui/views/feasibilityMap.js';
+import { createTornado } from './ui/views/tornado.js';
+import { createOrderExperiment } from './ui/views/orderExperiment.js';
+import { planSnapshot, presentPins } from './adapters/presenters/explorePresenter.js';
 
 const repo = createFetchMarketDataRepository();
 const controller = createController(repo, decodeHash(location.hash));
@@ -32,6 +36,27 @@ const views = [
   createSequenceRisk(document.getElementById('v6'), highlight),
   createCashflowChart(document.getElementById('v7')),
 ];
+const exploreViews = [
+  createFeasibilityMap(document.getElementById('v8'), controller),
+  createTornado(document.getElementById('v9')),
+  createOrderExperiment(document.getElementById('v10')),
+];
+
+// pinned plans (A/B/C) live only in this page, not in the link
+const pins = [];
+const MAX_PINS = 3;
+function summaryActions(vm) {
+  return {
+    apply: (patch) => controller.update(patch),
+    pin: () => { if (pins.length < MAX_PINS) { pins.push(planSnapshot(vm)); renderV0(vm); } },
+    unpin: (i) => { pins.splice(i, 1); renderV0(vm); },
+    canPin: pins.length < MAX_PINS,
+    pins: pins.length ? presentPins(pins, planSnapshot(vm), vm.money) : null,
+  };
+}
+function renderV0(vm) {
+  renderSummary(document.getElementById('v0'), vm, summaryActions(vm));
+}
 
 let lastVm = null;
 controller.subscribe((vm) => {
@@ -43,8 +68,10 @@ controller.subscribe((vm) => {
   }
   history.replaceState(null, '', encodeHash(vm.inputs, INITIAL_INPUTS) || location.pathname + location.search);
   panel.sync(vm);
-  renderSummary(document.getElementById('v0'), vm);
+  renderV0(vm);
+  highlight.setGroup(null, { silent: true }); // a new run has new paths, so an old V6 selection no longer applies
   views.forEach((v) => v.update(vm));
+  exploreViews.forEach((v) => v.update(vm));
   renderFooter(document.getElementById('foot'), vm);
 });
 
@@ -72,7 +99,13 @@ window.addEventListener('resize', () => {
   if (window.innerWidth === lastWidth) return; // mobile browsers fire resize when the address bar hides
   lastWidth = window.innerWidth;
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => { if (lastVm && !lastVm.error) views.forEach((v) => v.update(lastVm)); }, 150);
+  resizeTimer = setTimeout(() => { if (lastVm && !lastVm.error) { views.forEach((v) => v.update(lastVm)); exploreViews.forEach((v) => v.update(lastVm)); } }, 150);
+});
+
+controller.subscribeExplore((vm) => {
+  if (vm !== lastVm) return;
+  renderV0(vm);
+  exploreViews.forEach((v) => v.update(vm));
 });
 
 window.addEventListener('hashchange', () => controller.update(decodeHash(location.hash)));

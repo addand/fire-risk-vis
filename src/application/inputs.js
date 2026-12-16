@@ -68,6 +68,8 @@ export const DEFAULT_INPUTS = Object.freeze({
   flexEnabled: false, // 彈性支出：資產跌破門檻的那一年少花
   flexTriggerPct: 80, // 門檻：起始資產的百分比（實質）
   flexCutPct: 10, // 少花基本支出的百分比
+  // 熱圖與「晚 5 年退休」用：每多工作一年，退休時資產多存多少（不計報酬）；本網站不模擬存錢期
+  extraSavePerYear: 0,
 });
 
 /** Taiwan persona: NTD, 4% withdrawal rate, current 勞保／國保／勞退／健保 rules. */

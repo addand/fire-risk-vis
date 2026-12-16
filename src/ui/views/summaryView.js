@@ -1,5 +1,9 @@
-/** V0: conclusion, historical-vs-forward table, then the headline sentences. */
-export function renderSummary(root, vm) {
+/**
+ * V0: conclusion, historical-vs-forward table, the headline sentences, then
+ * the one-click variants and pinned plans (A/B/C) when they are ready.
+ * `actions` = { apply(patch), pin(), unpin(i), pins: pinned-plans table | null, canPin }
+ */
+export function renderSummary(root, vm, actions = null) {
   root.innerHTML = '';
   const cmp = vm.summary.compare;
   if (cmp) {
@@ -23,6 +27,92 @@ export function renderSummary(root, vm) {
   c.className = 'caveat';
   c.textContent = vm.summary.caveat;
   root.append(c);
+  if (actions) root.append(explorePart(vm, actions));
+}
+
+function explorePart(vm, actions) {
+  const box = document.createElement('div');
+  box.className = 'explore';
+  const w = vm.explore?.whatIfs;
+  const h = document.createElement('p');
+  h.className = 'explore-head';
+  h.textContent = w ? w.heading : '換個做法會怎樣：計算中…';
+  box.append(h);
+  if (w) {
+    const list = document.createElement('div');
+    list.className = 'whatifs';
+    for (const it of w.items) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'whatif';
+      const t = document.createElement('strong');
+      t.textContent = it.label;
+      const r = document.createElement('span');
+      r.textContent = it.rate;
+      if (it.tone) r.className = `tone-${it.tone}`;
+      const m = document.createElement('small');
+      m.textContent = it.max;
+      b.append(t, r, m);
+      b.addEventListener('click', () => actions.apply(it.patch));
+      list.append(b);
+    }
+    box.append(list);
+    if (w.note) {
+      const n = document.createElement('p');
+      n.className = 'caveat';
+      n.textContent = w.note;
+      box.append(n);
+    }
+  }
+  const pinRow = document.createElement('p');
+  pinRow.className = 'pin-row';
+  const pin = document.createElement('button');
+  pin.type = 'button';
+  pin.className = 'seg pin';
+  pin.textContent = '釘選目前方案';
+  pin.disabled = !actions.canPin;
+  pin.addEventListener('click', actions.pin);
+  pinRow.append(pin, actions.canPin ? ' 先釘選，再調整左側設定，就能並排比較（最多 3 個）。' : ' 已釘選 3 個方案。');
+  box.append(pinRow);
+  if (actions.pins) box.append(pinsTable(actions.pins, actions.unpin));
+  return box;
+}
+
+function pinsTable(p, unpin) {
+  const t = document.createElement('table');
+  t.className = 'compare pins';
+  const head = t.createTHead().insertRow();
+  head.append(document.createElement('th'));
+  p.headers.forEach((h, i) => {
+    const th = document.createElement('th');
+    th.scope = 'col';
+    th.textContent = h;
+    if (i < p.headers.length - 1) {
+      const x = document.createElement('button');
+      x.type = 'button';
+      x.className = 'unpin';
+      x.textContent = '×';
+      x.setAttribute('aria-label', `移除${h}`);
+      x.addEventListener('click', () => unpin(i));
+      th.append(x);
+    }
+    head.append(th);
+  });
+  const body = t.createTBody();
+  for (const r of p.rows) {
+    const tr = body.insertRow();
+    const th = document.createElement('th');
+    th.scope = 'row';
+    th.textContent = r.label;
+    tr.append(th);
+    for (const c of r.cells) {
+      const td = tr.insertCell();
+      const v = document.createElement(r.strong ? 'strong' : 'span');
+      v.textContent = c;
+      td.append(v);
+    }
+  }
+  return t;
 }
 
 function compareTable(cmp) {

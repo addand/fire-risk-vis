@@ -71,3 +71,16 @@ body { margin: 0; }
 @media (max-width: 520px) { .v0 table.compare { font-size: 13px; } .v0 table.compare th, .v0 table.compare td { padding: 4px; } }
 .card .view-modes { display: inline-flex; margin: 0 12px 6px 0; vertical-align: middle; }
 .card .view-modes .seg { font-size: 12px; padding: 3px 8px; }
+
+/* review P1: one-click variants, pinned plans, cards that fill in a second step */
+.card.stale { opacity: .55; transition: opacity .2s; }
+.v0 .explore { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 8px; }
+.v0 .explore-head { margin: 0 0 6px; font-weight: 600; font-size: 13.5px; }
+.v0 .whatifs { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
+.v0 .whatif { display: flex; flex-direction: column; gap: 2px; text-align: left; border: 1px solid #c3c8ce; border-radius: 8px; background: #fff; padding: 8px 10px; font: inherit; font-size: 12.5px; cursor: pointer; }
+.v0 .whatif:hover, .v0 .whatif:focus-visible { border-color: var(--ink); }
+.v0 .whatif small { color: var(--quiet); }
+.v0 .pin-row { font-size: 12.5px; color: var(--quiet); margin: 10px 0 6px; }
+.v0 .pin-row .pin { border-radius: 6px; border-left: 1px solid #c3c8ce; font-size: 12.5px; }
+.v0 table.pins .unpin { margin-left: 6px; border: 0; background: none; color: var(--quiet); cursor: pointer; font-size: 14px; }
+.card select { font: inherit; font-size: 12.5px; }

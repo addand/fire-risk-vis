@@ -8,8 +8,16 @@ import { showTooltip, hideTooltip } from '../tooltip.js';
  * share of paths whose money runs out while the retiree is still alive.
  */
 export function createFailureCurve(root, controller, highlight) {
+  let last = null;
+  highlight.onGroup(() => { if (last) draw(last); });
   return {
     update(vm) {
+      last = vm;
+      draw(vm);
+    },
+  };
+  function draw(vm) {
+    {
       const f = vm.failure;
       const { svg, width, height } = card(root, {
         eyebrow: vm.titles?.v3.eyebrow ?? '',
@@ -23,12 +31,24 @@ export function createFailureCurve(root, controller, highlight) {
       const ih = height - MARGIN.top - MARGIN.bottom;
       const g = svg.append('g').attr('transform', `translate(${MARGIN.left},${MARGIN.top})`);
       const x = d3.scaleLinear().domain([f.startAge, f.endAge]).range([0, iw]);
-      const yTop = Math.max(f.threshold * 2, d3.max(f.points, (d) => d.share) * 1.15, 0.1);
+      const group = highlight.group;
+      let gp = null;
+      if (group) {
+        const groupRuin = f.failures.filter((r) => group.ids.has(r.pathIndex)).map((r) => r.ruinAge);
+        gp = f.points.map((p) => ({ age: p.age, share: groupRuin.filter((a) => a <= p.age).length / group.ids.size }));
+      }
+      const yTop = Math.max(f.threshold * 2, d3.max(f.points, (d) => d.share) * 1.15, gp ? d3.max(gp, (d) => d.share) * 1.1 : 0, 0.1);
       const y = d3.scaleLinear().domain([0, Math.min(1, yTop)]).nice().range([ih, 0]);
       shadeSpans(g, x, ih, { incomeAge: f.incomeAge, uplift: vm.fan.uplift, startAge: f.startAge });
       g.append('g').attr('class', 'grid').call(d3.axisLeft(y).ticks(5).tickSize(-iw).tickFormat(''));
       g.append('path').datum(f.points).attr('fill', 'none').attr('stroke', COLORS.ruin).attr('stroke-width', 2)
         .attr('d', d3.line().curve(d3.curveStepAfter).x((d) => x(d.age)).y((d) => y(d.share)));
+      if (gp) {
+        // failure curve of the paths brushed in V6
+        g.append('path').datum(gp).attr('fill', 'none').attr('stroke', COLORS.goal).attr('stroke-width', 2).attr('stroke-dasharray', '4 2')
+          .attr('d', d3.line().curve(d3.curveStepAfter).x((d) => x(d.age)).y((d) => y(d.share)));
+        g.append('text').attr('x', 4).attr('y', 12).attr('font-size', 11).attr('fill', COLORS.goal).text(`紫色虛線：V6 選取的 ${group.ids.size.toLocaleString('en-US')} 條`);
+      }
       if (f.longevity) {
         const L = f.longevity;
         g.append('path').datum(L.curve).attr('fill', 'none').attr('stroke', COLORS.ruin).attr('stroke-width', 1.5).attr('stroke-dasharray', '5 3')
@@ -116,6 +136,6 @@ export function createFailureCurve(root, controller, highlight) {
         .on('mouseleave', hideTooltip);
       ageAxis(g, x, ih);
       g.append('g').attr('class', 'axis').call(d3.axisLeft(y).ticks(5).tickFormat(d3.format('.0%')));
-    },
-  };
+    }
+  }
 }

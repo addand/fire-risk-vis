@@ -15,6 +15,7 @@ export function createFanChart(root, highlight) {
   let mode = 'focus'; // 'focus' = downside view (axis capped near the starting balance) | 'full'
   let picked = null; // {id, key, age} when the user clicked a quantile
   highlight.on((id) => { highlighted = id; if (!picked || picked.id !== id) picked = null; draw(); });
+  highlight.onGroup(() => draw());
 
   function draw() {
     if (!vm) return;
@@ -113,6 +114,20 @@ export function createFanChart(root, highlight) {
     g.append('line').attr('x1', 0).attr('x2', iw).attr('y1', y(0)).attr('y2', y(0)).attr('stroke', COLORS.ruin).attr('stroke-width', 1.5);
     g.append('text').attr('x', iw).attr('y', y(0) - 4).attr('text-anchor', 'end').attr('font-size', 11).attr('fill', COLORS.ruin).text('資金耗盡');
 
+    const group = highlight.group;
+    if (group) {
+      // the paths brushed in V6 (at most 150 drawn, evenly spaced, so the chart stays readable)
+      const members = f.paths.filter((p) => group.ids.has(p.id));
+      const every = Math.max(1, Math.ceil(members.length / 150));
+      const gg = g.append('g').attr('pointer-events', 'none');
+      members.filter((_, i) => i % every === 0).forEach((p) => {
+        const pts = Array.from(p.values, (v, t) => [x(f.startAge + t), y(Math.min(v, y.domain()[1]))]);
+        gg.append('path').attr('d', d3.line()(pts)).attr('fill', 'none')
+          .attr('stroke', p.ruinAge ? COLORS.ruin : COLORS.goal).attr('stroke-opacity', 0.35).attr('stroke-width', 1);
+      });
+      g.append('text').attr('x', 6).attr('y', 44).attr('font-size', 11.5).attr('fill', COLORS.goal)
+        .text(`${group.label}${every > 1 ? `（畫出其中 ${Math.ceil(members.length / every)} 條）` : ''}`);
+    }
     if (highlighted !== null && f.paths[highlighted]) {
       const p = f.paths[highlighted];
       const pts = Array.from(p.values, (v, t) => [x(f.startAge + t), y(Math.min(v, y.domain()[1]))]);

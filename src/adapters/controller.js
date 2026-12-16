@@ -12,6 +12,10 @@ import {
   curveRange,
   compareScenarios,
   scenariosFor,
+  whatIfs,
+  feasibilityGrid,
+  sensitivity,
+  sequenceExperiments,
 } from '../application/index.js';
 import { RISK_PROFILES } from '../domain/riskProfiles.js';
 import { presentSummary, naturalFrequencySentence } from './presenters/summaryPresenter.js';
@@ -26,6 +30,7 @@ import {
   sequenceRiskVM,
   cashflowVM,
 } from './presenters/chartViewModels.js';
+import { presentWhatIfs, feasibilityVM, tornadoVM, experimentVM } from './presenters/explorePresenter.js';
 
 /**
  * Controller: owns the current inputs, calls the use cases and publishes
@@ -89,17 +94,54 @@ export function createController(repository, initial = {}) {
       }),
       sequenceRisk: sequenceRiskVM(report),
       successRate: report.successRate,
+      snapshot: { successRate: report.successRate, maxSpending: maxW.spending, medianRuinAge: report.medianRuinAge },
+      explore: null, // filled in a second step so the main charts show first
     };
     vm.sequenceRisk.hint = sequenceHint(vm.sequenceRisk.stats, inputs.source === 'mc' ? '模擬路徑' : '歷史循環');
     vm.titles = chartTitles(vm);
     return vm;
   }
 
+  /**
+   * Second step: the one-click variants, the heatmap, the tornado and the
+   * order experiment. They take a few hundred milliseconds more, so the main
+   * charts are published first and these follow. A newer input change
+   * supersedes an older one (`version`).
+   */
+  async function computeExplore(vm) {
+    const dataset = await repository.load(vm.inputs.datasetId);
+    const inp = vm.inputs;
+    const money = vm.money;
+    return {
+      whatIfs: presentWhatIfs(whatIfs(dataset, inp), { base: { successRate: vm.snapshot.successRate, extraSavePerYear: inp.extraSavePerYear }, money, target: inp.target }),
+      feasibility: feasibilityVM(feasibilityGrid(dataset, inp, { include: [vm.snapshot.maxSpending] }), { target: inp.target, money }),
+      tornado: tornadoVM(sensitivity(dataset, inp)),
+      experiment: experimentVM(sequenceExperiments(dataset, inp), { money, compact: vm.compact }),
+    };
+  }
+
   let pending = Promise.resolve();
+  let version = 0;
+  const exploreListeners = new Set();
   function publish() {
+    const v = ++version;
     pending = pending
-      .then(compute)
-      .then((vm) => listeners.forEach((fn) => fn(vm)))
+      .then(() => (v === version ? compute() : null))
+      .then((vm) => {
+        if (!vm) return;
+        listeners.forEach((fn) => fn(vm));
+        // let the browser paint the main charts before the extra work
+        setTimeout(() => {
+          if (v !== version) return;
+          computeExplore(vm)
+            .then((ex) => {
+              if (v !== version) return;
+              vm.explore = ex;
+              exploreListeners.forEach((fn) => fn(vm));
+            })
+            .catch((err) => console.error(err));
+        }, 0);
+      })
       .catch((err) => listeners.forEach((fn) => fn({ error: err })));
     return pending;
   }
@@ -111,6 +153,11 @@ export function createController(repository, initial = {}) {
     subscribe(fn) {
       listeners.add(fn);
       return () => listeners.delete(fn);
+    },
+    /** Called again with the same vm once vm.explore is filled. */
+    subscribeExplore(fn) {
+      exploreListeners.add(fn);
+      return () => exploreListeners.delete(fn);
     },
     update(patch) {
       const next = { ...inputs, ...patch };
