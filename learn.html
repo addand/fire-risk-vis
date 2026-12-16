@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%232563a8%22/%3E%3C/svg%3E" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>方法與資料：用資訊視覺化規劃退休</title>
+  </head>
+  <body>
+    <nav class="topnav" aria-label="網站導覽">
+      <span class="brand">退休資金風險</span>
+      <a href="./">試算工具</a>
+      <a href="./learn.html" aria-current="page">方法與資料</a>
+    </nav>
+
+    <main class="learn">
+      <header class="card learn-hero">
+        <h1>退休規劃是一個「看不到結果」的決定</h1>
+        <p>
+          退休規劃要回答的，是「這筆錢能不能撐到我需要的年紀」。困難在於答案取決於還沒發生的事：未來幾十年的報酬、通膨、活多久、老了花多少。
+          同一個計畫，在某些未來綽綽有餘，在另一些未來會提早用完。所以規劃的重點不是算出一個數字，而是<strong>看清楚各種可能的結果，再決定自己能接受多少風險</strong>。
+        </p>
+        <p>
+          這正是資訊視覺化能幫忙的地方。這一頁整理本網站參考的研究，說明每個圖為什麼這樣畫，並介紹台灣可以拿來做退休規劃的政府公開資料。
+        </p>
+        <ol class="toc">
+          <li><a href="#steps">退休規劃的六個步驟，以及背後的研究</a></li>
+          <li><a href="#demo">小實驗：同一個成功率，三種看法</a></li>
+          <li><a href="#taiwan">台灣退休理財的公開資料</a></li>
+          <li><a href="#refs">參考文獻</a></li>
+        </ol>
+      </header>
+
+      <section class="card" id="steps">
+        <h2>一、退休規劃的六個步驟，以及背後的研究</h2>
+        <p class="hint">每一步都對應試算工具裡的一張圖（V0–V6），並列出支持這個設計的研究。</p>
+
+        <article class="step">
+          <h3><span class="num">1</span>先定目標，再選做法</h3>
+          <p>
+            傳統做法是先挑商品（股債比例、提領率），再看結果。Goldstein、Johnson 與 Sharpe 反過來設計：讓人直接挑「退休後財富的分布長什麼樣」，系統再告訴你要怎麼配置才做得到，結果比較可靠，也更能預測受試者真正的偏好<a class="cite" href="#ref-3">〔3〕</a>。
+            Bengen 用美國歷史資料提出的「第一年提領 4%，之後隨通膨調整」<a class="cite" href="#ref-1">〔1〕</a>，是很好的起點，但它回答的是「歷史上大多撐得過去」，不是「我要求的把握有多高」。
+          </p>
+          <p class="apply"><b>網站怎麼做：</b>先選風險偏好（保守 99%／穩健 95%／積極 85%），V0 直接回答「在這個成功率下，每年最多能花多少」，V4 再畫出提領率和成功率的關係。</p>
+        </article>
+
+        <article class="step">
+          <h3><span class="num">2</span>把未來看成一整片可能，不是一條線</h3>
+          <p>
+            Spiegelhalter 等人整理了天氣、經濟、醫療等領域的不確定性圖表，指出英國央行的扇形圖（fan chart）用深淺不同的區間表示機率，而且刻意不先公布單一中心預測，避免讀者只盯著「最可能的那個數字」<a class="cite" href="#ref-4">〔4〕</a>。
+            Correll 與 Gleicher 的實驗則發現，常見的長條圖加誤差線會讓人以為長條「裡面」的值比較可能，並把區間看成非黑即白；改用漸層或小提琴圖這種連續、對稱的畫法，判斷會更接近統計上的答案<a class="cite" href="#ref-5">〔5〕</a>。
+          </p>
+          <p class="apply"><b>網站怎麼做：</b>V1 用 50%／90% 的區間帶畫出資產隨年齡的變化，而不是只畫一條平均線。</p>
+        </article>
+
+        <article class="step">
+          <h3><span class="num">3</span>用「次數」講機率</h3>
+          <p>
+            Gigerenzer 與 Hoffrage 發現，把資訊寫成自然頻率（例如「1,000 人中有 10 人」）而不是百分比，沒受過統計訓練的人推論正確的比例明顯提高<a class="cite" href="#ref-6">〔6〕</a>。
+            Kay 等人把這個想法做成量化點圖（quantile dotplot），用 20 或 50 個點代表 20 或 50 種可能，讓手機上的公車到站預測更好讀<a class="cite" href="#ref-7">〔7〕</a>；後續實驗顯示，看量化點圖或累積分布圖的人，決定什麼時候出門比只看單一預測的人更好，也更一致<a class="cite" href="#ref-8">〔8〕</a>。
+            Garcia-Retamero 與 Cokely 回顧醫療風險溝通的研究，也發現設計良好的圖像（如 100 人的圖示陣列）能幫助不同能力、年齡與文化背景的人做出更好的決定<a class="cite" href="#ref-9">〔9〕</a>。
+          </p>
+          <p class="apply"><b>網站怎麼做：</b>V3 除了累積耗盡曲線，還用一句話說「100 種可能裡有幾種在幾歲前用完錢」，並用 rug 標出每一條失敗路徑。下方的<a href="#demo">小實驗</a>可以自己比較。</p>
+        </article>
+
+        <article class="step">
+          <h3><span class="num">4</span>具體看見「壞的那幾種未來」</h3>
+          <p>
+            Hullman、Resnick 與 Adar 提出假想結果圖（Hypothetical Outcome Plots, HOPs）：一次只播放一種可能的結果，讓人用「看過幾次」來感受機率。在比較兩、三個數值的題目上，看 HOPs 的人判斷準確很多<a class="cite" href="#ref-10">〔10〕</a>；Kale 等人也發現，HOPs 讓沒受過訓練的人在證據較少時就能看出正確的趨勢<a class="cite" href="#ref-11">〔11〕</a>。
+            但 Wesslen 等人在退休投資的實驗裡提醒：HOPs 與點圖會讓人更注意波動，配置到股票的比例反而較低；作者建議在這類圖上疊加平均數或中位數<a class="cite" href="#ref-12">〔12〕</a>。
+          </p>
+          <p class="apply"><b>網站怎麼做：</b>V2 尾端放大鏡逐條畫出區間外最差的幾條路徑，但保留 V1 的中位數與區間當背景，讓人看到「壞的情況」同時不忘記整體。V6 再用頭 10 年報酬解釋這些路徑為什麼失敗（報酬順序風險）。</p>
+        </article>
+
+        <article class="step">
+          <h3><span class="num">5</span>從全貌到細節，一層一層看</h3>
+          <p>
+            Shneiderman 的「先看全貌，再縮放與篩選，需要時才看細節」<a class="cite" href="#ref-13">〔13〕</a>是資訊視覺化最常被引用的設計原則。
+            Padilla 等人的認知架構則說明，看圖做決定時，快速、直覺的判斷很容易被圖的視覺特徵帶著走，要修正這些偏誤需要花工作記憶去想<a class="cite" href="#ref-14">〔14〕</a>。所以一次塞太多資訊，反而容易讓人憑第一眼做決定。
+          </p>
+          <p class="apply"><b>網站怎麼做：</b>V0 一句結論 → V1 全貌 → V2 放大尾端 → V6 看原因；每個設定旁都有 ? 說明，需要時才看；V1、V2、V3、V6 共用同一個標示，滑過某一條路徑，其他圖會一起標出它。</p>
+        </article>
+
+        <article class="step">
+          <h3><span class="num">6</span>把「老了的自己」放進畫面</h3>
+          <p>
+            Hershfield 等人讓受試者看到經過老化處理的自己的照片或虛擬化身，結果他們願意把更多錢留給退休；作者也說明效果不大、屬於初步結果<a class="cite" href="#ref-15">〔15〕</a>。這提醒我們：退休規劃的圖應該讓人意識到那是「自己」的未來，而不是抽象的數字。
+          </p>
+          <p class="apply"><b>網站怎麼做：</b>資產與耗盡的圖都用「年齡」而不是「第幾年」當橫軸，並標出起領年金的年齡。台灣在地化版本會再加上生命表，回答「錢比人先走」的機率。</p>
+        </article>
+
+        <aside class="note">
+          <b>這些圖有沒有用，要怎麼評估？</b>
+          Hullman 等人回顧了 86 篇不確定性視覺化的使用者研究，發現多數只量「答對率」和「滿意度」，很少量決定的品質<a class="cite" href="#ref-2">〔2〕</a>。因此本專題的試用任務（T1–T4）問的是「你會怎麼決定」，而不只是「圖上的數字是多少」。
+        </aside>
+      </section>
+
+      <section class="card" id="demo">
+        <h2>二、小實驗：同一個成功率，三種看法</h2>
+        <p class="hint">拖動滑桿改變成功率。三種畫法表達的是同一個數字，你覺得哪一種最能讓你感受到風險？</p>
+        <div class="demo-controls">
+          <label for="demo-rate">成功率</label>
+          <input id="demo-rate" type="range" min="80" max="99" step="1" value="95" />
+          <output id="demo-rate-out" for="demo-rate">95%</output>
+          <span class="segs demo-layout" role="group" aria-label="圖示排列方式">
+            <button type="button" class="seg" data-layout="sorted" aria-pressed="true">排整齊</button>
+            <button type="button" class="seg" data-layout="scattered" aria-pressed="false">打散</button>
+          </span>
+        </div>
+        <div class="demo-grid">
+          <figure>
+            <figcaption>A．百分比</figcaption>
+            <div class="demo-big" id="demo-pct"></div>
+          </figure>
+          <figure>
+            <figcaption>B．自然頻率</figcaption>
+            <p class="demo-sentence" id="demo-sentence"></p>
+          </figure>
+          <figure>
+            <figcaption>C．100 種未來的圖示陣列</figcaption>
+            <div id="demo-icons"></div>
+          </figure>
+        </div>
+        <p class="hint">
+          「排整齊」容易數出有幾個；「打散」比較能表達「不知道會落在哪一個」，但比較難比大小。Spiegelhalter 等人也提到這個取捨<a class="cite" href="#ref-4">〔4〕</a>。
+          這裡的數字是示意，實際的成功率請到<a href="./">試算工具</a>用自己的條件計算。
+        </p>
+      </section>
+
+      <section class="card" id="taiwan">
+        <h2>三、台灣退休理財的公開資料</h2>
+        <p class="hint">以下都是政府機關公開的資料，連結於 2026 年 12 月確認可開啟。標示「網站已用」的已經在試算工具裡，其他是台灣在地化版本的資料來源。</p>
+
+        <h3 class="group">壽命：要準備到幾歲</h3>
+        <div class="table-wrap">
+          <table class="data">
+            <thead><tr><th>資料</th><th>提供機關</th><th>內容</th><th>格式／更新</th><th>在退休規劃的用途</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><a href="https://www.moi.gov.tw/cl.aspx?n=2952" target="_blank" rel="noopener">簡易生命表</a></td>
+                <td>內政部</td>
+                <td>全國及各縣市、分性別的死亡機率與平均餘命；目前最新為 113 年版</td>
+                <td>PDF、ODS、XLSX／每年</td>
+                <td>算出「活到某個年齡的機率」，用來設定規劃年齡，並計算錢比人先走的機率</td>
+              </tr>
+              <tr>
+                <td><a href="https://data.gov.tw/dataset/14249" target="_blank" rel="noopener">臺閩地區平均餘命（按性別、單一年齡）</a></td>
+                <td>內政部統計處</td>
+                <td>1992 年起每一歲的平均餘命</td>
+                <td>CSV／不定期</td>
+                <td>查「我現在幾歲，平均還有多少年」，並看歷年延長的趨勢</td>
+              </tr>
+              <tr>
+                <td><a href="https://data.gov.tw/dataset/6101" target="_blank" rel="noopener">人口推估</a>（<a href="https://pop-proj.ndc.gov.tw/main_en/" target="_blank" rel="noopener">查詢系統</a>）</td>
+                <td>國家發展委員會</td>
+                <td>未來各年分性別、單一年齡的人口，有高、中、低三種推估</td>
+                <td>CSV、JSON／每 2 年</td>
+                <td>了解高齡化速度與扶養比，作為社會保險長期壓力的背景</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="group">收入：退休後有哪些固定收入</h3>
+        <div class="table-wrap">
+          <table class="data">
+            <thead><tr><th>資料</th><th>提供機關</th><th>內容</th><th>格式／更新</th><th>在退休規劃的用途</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><a href="https://data.gov.tw/dataset/13325" target="_blank" rel="noopener">勞保老年給付趨勢分析統計表</a></td>
+                <td>勞動部勞工保險局</td>
+                <td>勞保老年給付的核付件數與金額</td>
+                <td>CSV、JSON、API／每月</td>
+                <td>對照一般人實際領到的勞保年金，檢查自己的試算是否合理</td>
+              </tr>
+              <tr>
+                <td><a href="https://data.gov.tw/dataset/34057" target="_blank" rel="noopener">勞工退休金提繳概況</a></td>
+                <td>勞動部勞工保險局</td>
+                <td>勞退新制的提繳單位、人數、平均提繳工資與金額（2005 年起）</td>
+                <td>CSV、JSON、API／每年</td>
+                <td>估計勞退個人專戶可能累積多少，作為退休後收入的一塊</td>
+              </tr>
+              <tr>
+                <td><a href="https://www.mol.gov.tw/1607/1632/1633/87928/" target="_blank" rel="noopener">勞動基金年度收益</a></td>
+                <td>勞動部勞動基金運用局</td>
+                <td>新聞稿：新制勞退基金 2025 年收益率 15.60%</td>
+                <td>網頁／每年公布</td>
+                <td>勞退專戶的收益會隨基金表現變動；單一年的高收益不代表長期報酬</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="group">支出：退休後要花多少</h3>
+        <div class="table-wrap">
+          <table class="data">
+            <thead><tr><th>資料</th><th>提供機關</th><th>內容</th><th>格式／更新</th><th>在退休規劃的用途</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><a href="https://www.stat.gov.tw/News.aspx?n=3908" target="_blank" rel="noopener">家庭收支調查報告</a>（<a href="https://data.gov.tw/dataset/6565" target="_blank" rel="noopener">開放資料</a>）</td>
+                <td>行政院主計總處</td>
+                <td>每戶所得、消費支出與儲蓄，可依戶長年齡、所得五等分位分組；消費支出分到醫療保健等細項</td>
+                <td>報告與統計表、CSV／每年</td>
+                <td>看高齡家庭實際花多少、花在哪裡，當作「每年支出」的參考錨點</td>
+              </tr>
+              <tr>
+                <td><a href="https://data.gov.tw/dataset/6019" target="_blank" rel="noopener">消費者物價基本分類指數</a> <span class="badge">網站已用</span></td>
+                <td>行政院主計總處</td>
+                <td>CPI 總指數與食衣住行、醫療保健等分類指數</td>
+                <td>XML／每月</td>
+                <td>把名目金額換成實質金額；醫療保健分類可用來設定醫療通膨情境</td>
+              </tr>
+              <tr>
+                <td><a href="https://mohw.gov.tw/dl-87307-f5227573-4ceb-42b3-9325-f5a57b4981f6.html" target="_blank" rel="noopener">111 年老人狀況調查報告</a></td>
+                <td>衛生福利部</td>
+                <td>55 歲以上國人的經濟來源、生活費、健康與照顧需求；65 歲以上平均每月可使用生活費 16,793 元</td>
+                <td>PDF／至少每 5 年一次</td>
+                <td>了解長輩實際的生活費與經濟來源，檢查支出假設是否合理</td>
+              </tr>
+              <tr>
+                <td><a href="https://www.nhi.gov.tw/ch/cp-19028-8bef0-4080-1.html" target="_blank" rel="noopener">113 年全民健康保險統計</a></td>
+                <td>衛生福利部中央健康保險署</td>
+                <td>健保的保險對象、保費與醫療費用統計</td>
+                <td>PDF／每年</td>
+                <td>比較不同年齡層的醫療使用，作為「老年支出加成」的依據之一</td>
+              </tr>
+              <tr>
+                <td><a href="https://1966.gov.tw/LTC/lp-3948-201.html" target="_blank" rel="noopener">長照統計（資訊公開）</a></td>
+                <td>衛生福利部長照專區</td>
+                <td>長照十年計畫 2.0、3.0 相關統計表與服務滿意度調查</td>
+                <td>統計表／不定期</td>
+                <td>了解長照服務的使用情形，評估老年後期可能增加的照顧支出</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="group">投資：錢放著會怎麼變</h3>
+        <p>
+          試算工具的台灣模式已使用證交所的加權指數與報酬指數、中央銀行的存款與公債利率，以及主計總處的 CPI，整理成 1975–2025 年的年度報酬 <span class="badge">網站已用</span>。資料處理方式見<a href="./">試算工具</a>頁尾與專案 README。
+        </p>
+
+        <aside class="note">
+          <b>使用這些資料時要注意：</b>
+          生命表反映的是「現在」各年齡的死亡率，實際上未來的壽命可能更長，所以規劃年齡不要直接用平均壽命。家庭收支與老人狀況調查是平均值，每個人的支出差異很大。社會保險給付依現行制度計算，本網站不模擬未來修法或基金財務。
+        </aside>
+      </section>
+
+      <section class="card" id="refs">
+        <h2>參考文獻</h2>
+        <ol class="refs">
+          <li id="ref-1">Bengen, W. P. (1994). Determining withdrawal rates using historical data. <i>Journal of Financial Planning</i>, October 1994.</li>
+          <li id="ref-2">Hullman, J., Qiao, X., Correll, M., Kale, A., &amp; Kay, M. (2019). In pursuit of error: A survey of uncertainty visualization evaluation. <i>IEEE Transactions on Visualization and Computer Graphics</i> (Proc. InfoVis). <a href="https://doi.org/10.1109/TVCG.2018.2864889" target="_blank" rel="noopener">doi:10.1109/TVCG.2018.2864889</a></li>
+          <li id="ref-3">Goldstein, D. G., Johnson, E. J., &amp; Sharpe, W. F. (2008). Choosing outcomes versus choosing products: Consumer-focused retirement investment advice. <i>Journal of Consumer Research</i>, 35(3), 440–456. <a href="https://doi.org/10.1086/589562" target="_blank" rel="noopener">doi:10.1086/589562</a></li>
+          <li id="ref-4">Spiegelhalter, D., Pearson, M., &amp; Short, I. (2011). Visualizing uncertainty about the future. <i>Science</i>, 333(6048), 1393–1400. <a href="https://doi.org/10.1126/science.1191181" target="_blank" rel="noopener">doi:10.1126/science.1191181</a></li>
+          <li id="ref-5">Correll, M., &amp; Gleicher, M. (2014). Error bars considered harmful: Exploring alternate encodings for mean and error. <i>IEEE Transactions on Visualization and Computer Graphics</i>, 20(12), 2142–2151. <a href="https://doi.org/10.1109/TVCG.2014.2346298" target="_blank" rel="noopener">doi:10.1109/TVCG.2014.2346298</a></li>
+          <li id="ref-6">Gigerenzer, G., &amp; Hoffrage, U. (1995). How to improve Bayesian reasoning without instruction: Frequency formats. <i>Psychological Review</i>, 102(4), 684–704.</li>
+          <li id="ref-7">Kay, M., Kola, T., Hullman, J., &amp; Munson, S. (2016). When (ish) is my bus? User-centered visualizations of uncertainty in everyday, mobile predictive systems. <i>Proc. ACM CHI 2016</i>. <a href="https://doi.org/10.1145/2858036.2858558" target="_blank" rel="noopener">doi:10.1145/2858036.2858558</a></li>
+          <li id="ref-8">Fernandes, M., Walls, L., Munson, S., Hullman, J., &amp; Kay, M. (2018). Uncertainty displays using quantile dotplots or CDFs improve transit decision-making. <i>Proc. ACM CHI 2018</i>. <a href="https://doi.org/10.1145/3173574.3173718" target="_blank" rel="noopener">doi:10.1145/3173574.3173718</a></li>
+          <li id="ref-9">Garcia-Retamero, R., &amp; Cokely, E. T. (2013). Communicating health risks with visual aids. <i>Current Directions in Psychological Science</i>, 22(5). <a href="https://doi.org/10.1177/0963721413491570" target="_blank" rel="noopener">doi:10.1177/0963721413491570</a></li>
+          <li id="ref-10">Hullman, J., Resnick, P., &amp; Adar, E. (2015). Hypothetical outcome plots outperform error bars and violin plots for inferences about reliability of variable ordering. <i>PLOS ONE</i>, 10(11), e0142444. <a href="https://doi.org/10.1371/journal.pone.0142444" target="_blank" rel="noopener">doi:10.1371/journal.pone.0142444</a></li>
+          <li id="ref-11">Kale, A., Nguyen, F., Kay, M., &amp; Hullman, J. (2019). Hypothetical outcome plots help untrained observers judge trends in ambiguous data. <i>IEEE Transactions on Visualization and Computer Graphics</i> (Proc. InfoVis). <a href="https://doi.org/10.1109/TVCG.2018.2864909" target="_blank" rel="noopener">doi:10.1109/TVCG.2018.2864909</a></li>
+          <li id="ref-12">Wesslen, R., Karduni, A., Markant, D., &amp; Dou, W. (2021). Effect of uncertainty visualizations on myopic loss aversion and the equity premium puzzle in retirement investment decisions. <i>IEEE Transactions on Visualization and Computer Graphics</i> (Proc. IEEE VIS 2021). <a href="https://arxiv.org/abs/2107.02334" target="_blank" rel="noopener">arXiv:2107.02334</a></li>
+          <li id="ref-13">Shneiderman, B. (1996). The eyes have it: A task by data type taxonomy for information visualizations. University of Maryland, Institute for Systems Research, Technical Report TR 96-66. <a href="http://hdl.handle.net/1903/5784" target="_blank" rel="noopener">hdl:1903/5784</a></li>
+          <li id="ref-14">Padilla, L. M., Creem-Regehr, S. H., Hegarty, M., &amp; Stefanucci, J. K. (2018). Decision making with visualizations: A cognitive framework across disciplines. <i>Cognitive Research: Principles and Implications</i>, 3, 29. <a href="https://doi.org/10.1186/s41235-018-0120-9" target="_blank" rel="noopener">doi:10.1186/s41235-018-0120-9</a></li>
+          <li id="ref-15">Hershfield, H. E., Goldstein, D. G., Sharpe, W. F., Fox, J., Yeykelis, L., Carstensen, L. L., &amp; Bailenson, J. N. (2011). Increasing saving behavior through age-progressed renderings of the future self. <i>Journal of Marketing Research</i>, 48(SPL), S23–S37. <a href="https://doi.org/10.1509/jmkr.48.SPL.S23" target="_blank" rel="noopener">doi:10.1509/jmkr.48.SPL.S23</a></li>
+        </ol>
+      </section>
+
+      <footer class="foot">本網站為課程研究原型，不構成投資建議。社會保險金額請以勞保局、健保署的正式試算為準。</footer>
+    </main>
+    <script type="module" src="/src/learn.js"></script>
+  </body>
+</html>

@@ -9,6 +9,7 @@
 | 2026-12-10 | Claude Code（Opus 5.5） | 第一版實作 | Clean Architecture 骨架（domain／application／adapters／ui）、Shiller 資料前處理、歷史循環與區塊拔靴 MC、use cases、V0–V6 D3 視圖、37 個單元測試、GitHub Pages workflow | 待檢查：現金報酬假設（0% 實質）、年初提領、情境參數、區間層級 50%/90% |
 | 2026-12-10 | Claude Code（Opus 5.5） | 台灣資料 | 從證交所、央行、主計總處下載官方資料並前處理（tw_annual.json，1975–2025）；台灣股災情境；循環少時 V2 改為每點一個循環 | 確認：現金實質 0%（美國）、年初提領；repo 公開並部署 GitHub Pages |
 | 2026-12-11 | Claude（claude.ai 專案）＋ Claude Code | V2/V3 重新設計 | 本 plan 與實作 | 依論文 §7.1 保留點＋區間當背景，補上逐條尾端路徑；移除 quantile dot plot（資訊與 V3 重複、取樣漏掉最早失敗）；V3 加 rug 與自然頻率句 |
+| 2026-12-16 | Claude Code（Opus 5.5） | 方法與資料頁 | 新增 learn.html：以 15 篇論文說明退休規劃的六個步驟、互動圖示陣列示範、台灣退休相關公開資料集整理、頂部導覽列 | 待檢查：論文引用與網站對應的說法、資料集連結是否仍有效；分支 feat/learn-page，尚未合併 |
 
 ## 待我確認的 AI 假設
 
