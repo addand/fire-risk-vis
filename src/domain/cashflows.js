@@ -1,7 +1,7 @@
 /**
  * Cash-flow rules: retirement income (勞保／國保／勞退, or "other retirement
  * income"), fixed extra costs such as 健保／國保 premiums, and the old-age
- * spending uplift (醫療＋長照). Everything is in real (today's) money, i.e.
+ * spending uplift (醫療) and long-term care (長照). Everything is in real (today's) money, i.e.
  * assumed to be indexed to inflation.
  */
 
@@ -48,6 +48,19 @@ export function upliftAt(plan, age) {
 }
 
 /**
+ * Long-term care (長照): a fixed amount per year from its start age, in
+ * today's money. It does not scale with base spending, because care costs the
+ * same whether everyday spending is high or low. It shares the uplift's
+ * extra growth (medical-inflation scenario).
+ * @param {{retireAge:number, uplift?:{care?:{age:number, annual:number}|null, growth?:number}}} plan
+ */
+export function careAt(plan, age) {
+  const c = plan.uplift?.care;
+  if (!c || !(c.annual > 0) || age < c.age) return 0;
+  return c.annual * (1 + (plan.uplift.growth ?? 0)) ** (age - plan.retireAge);
+}
+
+/**
  * Extra fixed costs (premiums) over an age range.
  * @param {Array<{startAge:number, years:number, annual:number}>} shocks
  */
@@ -64,19 +77,20 @@ export function shockAt(shocks, age) {
  * net = spending + shocks - income (floored at 0), then grossed up for tax.
  */
 export function withdrawalAt(plan, age) {
-  const net = plan.spending + upliftAt(plan, age) + shockAt(plan.shocks ?? [], age) - incomeAt(plan.incomes ?? [], age);
+  const net = plan.spending + upliftAt(plan, age) + careAt(plan, age) + shockAt(plan.shocks ?? [], age) - incomeAt(plan.incomes ?? [], age);
   if (net <= 0) return 0;
   return net / (1 - (plan.taxRate ?? 0));
 }
 
 /**
  * The year's cash flows split into parts, for the cash-flow chart (V7).
- * @returns {{spending:number, uplift:number, costs:number, income:number, withdrawal:number}}
+ * @returns {{spending:number, uplift:number, care:number, costs:number, income:number, withdrawal:number}}
  */
 export function cashflowBreakdown(plan, age) {
   return {
     spending: plan.spending,
     uplift: upliftAt(plan, age),
+    care: careAt(plan, age),
     costs: shockAt(plan.shocks ?? [], age),
     income: incomeAt(plan.incomes ?? [], age),
     withdrawal: withdrawalAt(plan, age),

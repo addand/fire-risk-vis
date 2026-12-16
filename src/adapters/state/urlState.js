@@ -42,6 +42,8 @@ const KEYS = {
   up2: ['uplift2Age', Number],
   up2p: ['uplift2Pct', Number],
   upg: ['upliftGrowthPct', Number],
+  care: ['ltcMonthly', Number],
+  careAge: ['ltcAge', Number],
 };
 
 export function decodeHash(hash) {

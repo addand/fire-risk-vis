@@ -87,8 +87,8 @@ export function renderPanel(root, controller) {
     help: '過去不代表未來。歷史：照資料期間的真實報酬。前瞻：保留每年的漲跌形狀、股災與股債相關性，只把各資產的長期平均實質報酬平移到下方數字。台灣 1975–2025 股票實質年化約 11.5%、債券約 3.3%，都明顯高於現在的殖利率所能提供的水準。',
     options: [['historical', '歷史'], ['forward', '前瞻']],
   }));
-  addTo(fwdOnly, data, numberField(controller, { key: 'fwdStockPct', label: '股票未來實質報酬', step: 0.5, min: -5, max: 15, unit: '%/年', help: '預設 5%：大型機構的長期資本市場假設（如 J.P. Morgan 2027 LTCMA 全球股票約 7.5% 名目）扣掉約 2.5% 通膨後的量級；不是對台股的預測，請依自己的看法調整。' }));
-  addTo(fwdOnly, data, numberField(controller, { key: 'fwdBondPct', label: '債券未來實質報酬', step: 0.5, min: -5, max: 10, unit: '%/年', help: '債券未來報酬最好的估計是現在的殖利率。台灣十年期公債 2025 年底約 1.45%，扣掉約 1.5–2% 通膨，實質約 0%。美國模式預設 2%（約為 10 年期抗通膨公債殖利率的量級）。' }));
+  addTo(fwdOnly, data, numberField(controller, { key: 'fwdStockPct', label: '股票未來實質報酬', step: 0.5, min: -5, max: 15, unit: '%/年', help: '預設 5%：大型機構的長期資本市場假設（如 J.P. Morgan 2027 LTCMA 全球股票約 7.5% 名目）扣掉約 2% 通膨後約 5.5%，保守取 5%；這是全球股票的假設，不是對台股的預測，請依自己的看法調整。' }));
+  addTo(fwdOnly, data, numberField(controller, { key: 'fwdBondPct', label: '債券未來實質報酬', step: 0.5, min: -5, max: 10, unit: '%/年', help: '債券未來報酬最好的估計是現在的殖利率。台灣十年期公債 2025 年底約 1.45%，2025 年 CPI 年增 1.66%，實質約 0%。美國模式預設 2%（約為 10 年期抗通膨公債殖利率的量級）。' }));
   addTo(fwdOnly, data, numberField(controller, { key: 'fwdCashPct', label: '現金未來實質報酬', step: 0.5, min: -5, max: 10, unit: '%/年', help: '一年期定存 1.7% 扣掉通膨，實質約 0%。' }));
 
   const goal = section('目標', '所有圖上的門檻線與頁首結論句都依這裡計算。');
@@ -143,12 +143,14 @@ export function renderPanel(root, controller) {
   addTo(twOnly, spend, numberField(controller, { key: 'nhiMonthly', label: '健保保費（月）', unit: '$', step: 1, min: 0, help: '退休後若不是依附家人投保，多以第六類（地區人口）投保，2026 年每人每月 826 元，終身繳。依附在職家人可設 0。' }));
   const upToggle = h('input', { type: 'checkbox', id: 'f-up', onchange: (e) => controller.update({ upliftEnabled: e.target.checked }) });
   spend.append(h('div', { class: 'field check' }, upToggle, h('label', { for: 'f-up' }, '老年支出加成（醫療＋長照）',
-    helpBadge('年紀越大花在醫療與照顧的錢越多。預設依台灣統計估計：醫療保健約占家庭消費 14.8%（113 年家庭收支調查），65–74 歲每人健保醫療點數約為 15–64 歲的 2.7 倍、75 歲以上約 4 倍（健保 113 年統計）→ 65 歲起 +25%；75 歲起再加長照（家總調查平均每月約 2.2 萬元）→ +67%。這是估計，請依自己的情況調整。'))));
+    helpBadge('年紀越大花在醫療與照顧的錢越多。醫療用百分比：醫療保健約占家庭消費 14.8%（113 年家庭收支調查），65–74 歲每人健保醫療點數約為 15–64 歲的 2.7 倍、75 歲以上約 4 倍（健保 113 年統計）→ 65 歲起 +25%、75 歲起 +45%。長照用固定金額：家總調查有使用長照的家庭平均每月約 2.2 萬元，不隨基本支出縮放。預設讓每個人都付到規劃結束、不扣長照 2.0 補助，所以偏保守。這些都是估計，請依自己的情況調整。'))));
   syncs.push((inp) => { upToggle.checked = inp.upliftEnabled; });
-  add(spend, numberField(controller, { key: 'uplift1Age', label: '第一段起始年齡', step: 1, min: 40, max: 110, unit: '歲' }));
-  add(spend, numberField(controller, { key: 'uplift1Pct', label: '第一段加成', step: 1, min: 0, max: 300, unit: '%' }));
-  add(spend, numberField(controller, { key: 'uplift2Age', label: '第二段起始年齡', step: 1, min: 40, max: 115, unit: '歲' }));
-  add(spend, numberField(controller, { key: 'uplift2Pct', label: '第二段加成', step: 1, min: 0, max: 300, unit: '%', help: '相對於退休時的基本支出，不是在第一段上再乘。' }));
+  add(spend, numberField(controller, { key: 'uplift1Age', label: '醫療第一段起始年齡', step: 1, min: 40, max: 110, unit: '歲' }));
+  add(spend, numberField(controller, { key: 'uplift1Pct', label: '醫療第一段加成', step: 1, min: 0, max: 300, unit: '%' }));
+  add(spend, numberField(controller, { key: 'uplift2Age', label: '醫療第二段起始年齡', step: 1, min: 40, max: 115, unit: '歲' }));
+  add(spend, numberField(controller, { key: 'uplift2Pct', label: '醫療第二段加成', step: 1, min: 0, max: 300, unit: '%', help: '相對於退休時的基本支出，不是在第一段上再乘。' }));
+  add(spend, numberField(controller, { key: 'ltcMonthly', label: '長照（月）', unit: '$', step: 1000, min: 0, help: '每月固定金額（今天的購買力），不隨基本支出縮放。0 = 不計長照。' }));
+  add(spend, numberField(controller, { key: 'ltcAge', label: '長照起始年齡', step: 1, min: 40, max: 115, unit: '歲' }));
   const upLine = derived(spend);
 
   return {
@@ -176,7 +178,7 @@ export function renderPanel(root, controller) {
         lpLine.textContent = b.lpMonthly > 0 ? `${b.lpAge} 歲起每月約 ${m(b.lpMonthly)}，約領 ${b.lpYears} 年（平均餘命）後領完。` : '';
       }
       upLine.textContent = inp.upliftEnabled
-        ? `換算：${inp.uplift1Age} 歲起每月多 ${m((inp.spending * inp.uplift1Pct) / 100 / 12)}，${inp.uplift2Age} 歲起每月多 ${m((inp.spending * inp.uplift2Pct) / 100 / 12)}（今天的購買力）。`
+        ? `換算：醫療 ${inp.uplift1Age} 歲起每月多 ${m((inp.spending * inp.uplift1Pct) / 100 / 12)}，${inp.uplift2Age} 歲起每月多 ${m((inp.spending * inp.uplift2Pct) / 100 / 12)}${inp.ltcMonthly > 0 ? `；長照 ${inp.ltcAge} 歲起每月 ${m(inp.ltcMonthly)}` : ''}（今天的購買力）。`
         : '';
     },
   };

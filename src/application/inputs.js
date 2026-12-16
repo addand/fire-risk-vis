@@ -58,9 +58,11 @@ export const DEFAULT_INPUTS = Object.freeze({
   nhiMonthly: 0, // 健保第六類保費（月）
   upliftEnabled: false, // 老年支出加成（醫療＋長照）
   uplift1Age: 65,
-  uplift1Pct: 25,
+  uplift1Pct: 25, // 醫療：相對於基本支出
   uplift2Age: 75,
-  uplift2Pct: 67,
+  uplift2Pct: 45,
+  ltcMonthly: 0, // 長照：每月固定金額（今天的購買力），不隨基本支出縮放
+  ltcAge: 75,
   upliftGrowthPct: 0, // 加成部分每年額外實質成長（醫療通膨情境）
 });
 
@@ -80,6 +82,7 @@ export const TAIWAN_OVERRIDES = Object.freeze({
   lpBalance: 3_000_000,
   nhiMonthly: NHI_CLASS6_MONTHLY,
   upliftEnabled: true,
+  ltcMonthly: 22_000, // 家總調查平均每月約 21,923 元
 });
 
 /** Switching back to US data restores the neutral base for every field Taiwan mode changes. */
@@ -143,6 +146,7 @@ export function planFromInputs(inp) {
           { age: inp.uplift1Age, pct: inp.uplift1Pct / 100 },
           { age: inp.uplift2Age, pct: inp.uplift2Pct / 100 },
         ].sort((a, b) => a.age - b.age),
+        care: inp.ltcMonthly > 0 ? { age: inp.ltcAge, annual: inp.ltcMonthly * 12 } : null,
         growth: (inp.upliftGrowthPct ?? 0) / 100,
       }
     : null;

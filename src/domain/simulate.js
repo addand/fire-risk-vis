@@ -12,7 +12,7 @@ import { withdrawalAt } from './cashflows.js';
  * @property {number} [fee]        annual investment fee
  * @property {Array<{startAge:number, annual:number}>} [incomes]
  * @property {Array<{startAge:number, years:number, annual:number}>} [shocks]  fixed extra costs, e.g. premiums
- * @property {{tiers:Array<{age:number,pct:number}>, growth?:number}} [uplift]  old-age spending uplift
+ * @property {{tiers:Array<{age:number,pct:number}>, care?:{age:number,annual:number}|null, growth?:number}} [uplift]  old-age spending uplift (醫療 %) and long-term care (長照, fixed amount)
  * @property {Array<{age:number, amount:number}>} [lumps]  one-off inflows, e.g. 勞保老年一次金
  */
 

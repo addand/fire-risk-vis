@@ -33,11 +33,11 @@ export const UPLIFT_SCENARIOS = Object.freeze([
     id: 'upliftEarly',
     label: '老年加成提早 5 年',
     scenario: { kind: 'normal' },
-    patch: (inp) => ({ uplift1Age: inp.uplift1Age - 5, uplift2Age: inp.uplift2Age - 5 }),
+    patch: (inp) => ({ uplift1Age: inp.uplift1Age - 5, uplift2Age: inp.uplift2Age - 5, ltcAge: inp.ltcAge - 5 }),
   },
   {
     id: 'medInflation',
-    label: '醫療通膨：加成每年多 2%',
+    label: '醫療通膨：醫療與長照每年多漲 2%',
     scenario: { kind: 'normal' },
     patch: (inp) => ({ upliftGrowthPct: (inp.upliftGrowthPct ?? 0) + 2 }),
   },

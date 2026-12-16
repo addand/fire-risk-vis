@@ -5,7 +5,8 @@ import { showTooltip, hideTooltip } from '../tooltip.js';
 const NEED = [
   { key: 'spending', label: '基本支出', color: '#c9d3df' },
   { key: 'costs', label: '健保／國保保費', color: '#9aa8b8' },
-  { key: 'uplift', label: '老年支出加成', color: '#f2b79a' },
+  { key: 'uplift', label: '老年醫療加成', color: '#f2b79a' },
+  { key: 'care', label: '長照', color: '#d9825b' },
 ];
 const INCOME_COLORS = { li: '#2f8f5b', np: '#62b386', lp: '#9fd3b4', other: '#c8e6d3' };
 
@@ -21,7 +22,7 @@ export function createCashflowChart(root) {
       const rows = c.rows;
       const { svg, width, height } = card(root, {
         title: 'V7　每年的錢從哪裡來：支出、年金與從資產提領',
-        hint: '今天的購買力。每個年齡兩根柱：左邊是當年需要的錢，右邊綠色是年金收入；黑線 = 需要從投資組合提領的金額（需要 − 年金，不低於 0）。',
+        hint: '今天的購買力。每個年齡兩根柱：左邊是當年需要的錢（基本支出、保費、醫療加成、長照），右邊綠色是年金收入；黑線 = 需要從投資組合提領的金額（需要 − 年金，不低於 0）。',
         height: 280,
       });
       const W = width();
@@ -32,7 +33,7 @@ export function createCashflowChart(root) {
       const ages = rows.map((r) => r.age);
       const x = d3.scaleLinear().domain([ages[0], ages.at(-1) + 1]).range([0, iw]);
       const band = iw / rows.length;
-      const need = (r) => r.spending + r.costs + r.uplift;
+      const need = (r) => r.spending + r.costs + r.uplift + r.care;
       const yMax = d3.max(rows, (r) => Math.max(need(r), r.income)) || 1;
       const y = d3.scaleLinear().domain([0, yMax]).nice().range([ih, 0]);
       g.append('g').attr('class', 'grid').call(d3.axisLeft(y).ticks(5).tickSize(-iw).tickFormat(''));
@@ -82,7 +83,8 @@ export function createCashflowChart(root) {
           const inc = c.sources.filter((s) => (r.bySource[s.id] ?? 0) > 0).map((s) => `${s.label} ${c.money(r.bySource[s.id])}`);
           showTooltip(e, `<strong>${age} 歲</strong><br>基本支出 ${c.money(r.spending)}` +
             (r.costs > 0 ? `<br>保費 ${c.money(r.costs)}` : '') +
-            (r.uplift > 0 ? `<br>老年加成 ${c.money(r.uplift)}` : '') +
+            (r.uplift > 0 ? `<br>醫療加成 ${c.money(r.uplift)}` : '') +
+            (r.care > 0 ? `<br>長照 ${c.money(r.care)}` : '') +
             (inc.length ? `<br>${inc.join('<br>')}` : '<br>尚無年金') +
             (r.lump > 0 ? `<br>勞保一次金 ${c.money(r.lump)}` : '') +
             `<br><strong>從資產提領 ${c.money(r.withdrawal)}</strong>`);

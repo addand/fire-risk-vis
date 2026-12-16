@@ -131,8 +131,9 @@ describe('Taiwan persona (the site landing state)', async () => {
   it('cash-flow table withdrawal = needs − income', () => {
     const { rows } = cashflowTable(inp);
     const r = rows.find((x) => x.age === 80);
-    expect(r.withdrawal).toBeCloseTo(Math.max(0, r.spending + r.uplift + r.costs - r.income));
-    expect(r.uplift).toBeCloseTo(inp.spending * 0.67);
+    expect(r.withdrawal).toBeCloseTo(Math.max(0, r.spending + r.uplift + r.care + r.costs - r.income));
+    expect(r.uplift).toBeCloseTo(inp.spending * 0.45);
+    expect(r.care).toBeCloseTo(22_000 * 12);
   });
 
   it('adds the old-age spending scenarios to the stress test', () => {
