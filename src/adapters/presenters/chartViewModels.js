@@ -64,8 +64,34 @@ export function withdrawalCurveVM(points, { target, currentRate, maxWithdrawal, 
   return { points, target, currentRate, maxRate: maxWithdrawal.rate, maxSpending: maxWithdrawal.spending, noIncomePoints };
 }
 
-export function scenarioVM(rows) {
-  return { rows };
+/**
+ * V5 view model. The conclusion follows Vlaev et al. (2009)'s min–average–max
+ * framing (deck v3, slide 7): 較差（P5）／中位／較好（P95） for the baseline and
+ * for the scenario with the lowest success rate. Returned as segments so the
+ * view can bold the numbers.
+ */
+export function scenarioVM(rows, { fmt = (v) => String(Math.round(v)) } = {}) {
+  return { rows, conclusion: scenarioConclusion(rows, fmt) };
+}
+
+export function scenarioConclusion(rows, fmt) {
+  if (!rows.length) return [];
+  const three = (t) => [
+    { text: '較差（P5）' }, { text: fmt(t.p5), strong: true },
+    { text: '／中位 ' }, { text: fmt(t.p50), strong: true },
+    { text: '／較好（P95）' }, { text: fmt(t.p95), strong: true },
+  ];
+  const base = rows.find((r) => r.id === 'normal') ?? rows[0];
+  const segs = [{ text: `${base.label}情況下的期末資產：` }, ...three(base.terminal), { text: '。' }];
+  const worst = rows.filter((r) => r !== base).reduce((a, b) => (!a || b.successRate < a.successRate ? b : a), null);
+  if (worst && worst.successRate < base.successRate) {
+    segs.push(
+      { text: `最差的情境「${worst.label}」：` },
+      ...three(worst.terminal),
+      { text: `，成功率 ${Math.round(worst.successRate * 100)}%。` },
+    );
+  }
+  return segs;
 }
 
 export function sequenceRiskVM(report) {

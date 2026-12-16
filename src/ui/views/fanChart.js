@@ -2,20 +2,35 @@ import * as d3 from 'd3';
 import { card, COLORS, MARGIN, ageAxis, shadeSpans } from './common.js';
 import { showTooltip, hideTooltip } from '../tooltip.js';
 
-/** V1: asset fan chart — 50% and 90% bands, median line, optional highlighted path. */
+/**
+ * V1: asset fan chart — 50% and 90% bands, median line, optional highlighted path.
+ * The original site's "all cycles" spaghetti plot is kept only as an opt-in overlay
+ * (deck v3, slide 4: 多線圖退為選項).
+ */
 export function createFanChart(root, highlight) {
   let vm = null;
   let highlighted = null;
+  let showAll = false;
   highlight.on((id) => { highlighted = id; draw(); });
 
   function draw() {
     if (!vm) return;
     const f = vm.fan;
-    const { svg, width, height } = card(root, {
+    const { svg, width, height, hintEl } = card(root, {
       title: 'V1　資產區間帶：各年齡的資產分布',
-      hint: '深色帶 = 中間 50% 的路徑，淺色帶 = 中間 90%，粗線 = 中位數。碰到 0 就是資金耗盡。',
+      hint: showAll
+        ? `深色帶 = 中間 50% 的路徑，淺色帶 = 中間 90%，粗線 = 中位數；細線 = 全部 ${f.paths.length.toLocaleString('en-US')} 條路徑，橘色 = 耗盡。`
+        : '深色帶 = 中間 50% 的路徑，淺色帶 = 中間 90%，粗線 = 中位數。碰到 0 就是資金耗盡。',
       height: 300,
     });
+    const toggle = document.createElement('label');
+    toggle.className = 'view-option';
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.checked = showAll;
+    box.addEventListener('change', () => { showAll = box.checked; draw(); });
+    toggle.append(box, ' 顯示所有路徑（原站的多線圖）');
+    hintEl.after(toggle);
     const W = width();
     svg.attr('width', W);
     const iw = W - MARGIN.left - MARGIN.right;
@@ -30,6 +45,21 @@ export function createFanChart(root, highlight) {
     const area = (lo, hi) => d3.area().x((d) => x(d.age)).y0((d) => y(d[lo])).y1((d) => y(d[hi]));
     g.append('path').datum(f.bands).attr('fill', COLORS.blueLight).attr('d', area('p5', 'p95'));
     g.append('path').datum(f.bands).attr('fill', COLORS.blueMid).attr('d', area('p25', 'p75'));
+    if (showAll) {
+      const clipId = `v1-clip-${Math.random().toString(36).slice(2, 8)}`;
+      svg.append('defs').append('clipPath').attr('id', clipId).append('rect').attr('width', iw).attr('height', ih + 1);
+      const lines = g.append('g').attr('class', 'all-paths').attr('clip-path', `url(#${clipId})`).attr('fill', 'none');
+      // survivors first, ruined paths on top so the failures stay visible
+      const ordered = [...f.paths].sort((a, b) => (a.ruinAge ? 1 : 0) - (b.ruinAge ? 1 : 0));
+      const opacity = f.paths.length > 300 ? 0.12 : 0.35;
+      for (const p of ordered) {
+        const pts = Array.from(p.values, (v, t) => [x(f.startAge + t), y(Math.max(0, v))]);
+        lines.append('path').attr('d', d3.line()(pts))
+          .attr('stroke', p.ruinAge ? COLORS.ruin : COLORS.ink)
+          .attr('stroke-width', p.ruinAge ? 1.2 : 0.8)
+          .attr('stroke-opacity', p.ruinAge ? 0.8 : opacity);
+      }
+    }
     g.append('path').datum(f.bands).attr('fill', 'none').attr('stroke', COLORS.blue).attr('stroke-width', 2.5)
       .attr('d', d3.line().x((d) => x(d.age)).y((d) => y(d.p50)));
     g.append('line').attr('x1', 0).attr('x2', iw).attr('y1', y(0)).attr('y2', y(0)).attr('stroke', COLORS.ruin).attr('stroke-width', 1.5);

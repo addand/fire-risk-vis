@@ -37,6 +37,8 @@ body { margin: 0; }
 .views { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
 .card h3 { margin: 0; font-size: 15px; } .card .hint { margin: 4px 0 8px; color: var(--quiet); font-size: 12.5px; }
+.card .view-option { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 6px; font-size: 12.5px; color: var(--quiet); cursor: pointer; }
+.card .conclusion { margin: 0 0 8px; font-size: 13.5px; line-height: 1.6; } .card .conclusion strong { color: var(--ink); }
 .v0 { border-left: 4px solid var(--goal); font-size: 17px; line-height: 1.6; }
 .v0 p { margin: 2px 0; } .v0 .caveat { font-size: 12.5px; color: var(--quiet); margin-top: 6px; }
 .tone-ruin { color: var(--ruin); } .tone-goal { color: var(--goal); }
