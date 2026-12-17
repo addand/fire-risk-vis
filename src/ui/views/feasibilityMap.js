@@ -14,7 +14,11 @@ export function createFeasibilityMap(root, controller) {
   return {
     update(vm) {
       const f = vm.explore?.feasibility;
-      markStale(root, !f);
+      markStale(root, !vm.explore);
+      if (vm.explore && !f) {
+        card(root, { eyebrow: 'V8　退休可行性地圖：幾歲退休、每月花多少', title: '這個設定下算不出可行性地圖', hint: '常見原因是歷史資料不夠長：可改用 Monte Carlo 或縮短規劃年齡。' });
+        return;
+      }
       if (!f) return;
       const { svg, width, hintEl } = card(root, {
         eyebrow: 'V8　退休可行性地圖：幾歲退休、每月花多少',

@@ -1,5 +1,14 @@
 const el = () => document.getElementById('tooltip');
 
+/** Text that comes from the person or a shared link (e.g. their own event names), made safe to put in tooltip HTML. */
+export function escapeHtml(text) {
+  return String(text).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
+}
+
+/**
+ * Shows the tooltip. `html` is markup written by this site; anything the
+ * person typed or a link carried must go through escapeHtml first.
+ */
 export function showTooltip(event, html) {
   const t = el();
   t.innerHTML = html;

@@ -11,7 +11,11 @@ export function createTornado(root) {
   return {
     update(vm) {
       const t = vm.explore?.tornado;
-      markStale(root, !t);
+      markStale(root, !vm.explore);
+      if (vm.explore && !t) {
+        card(root, { eyebrow: 'V9　敏感度：哪個假設最影響結果', title: '這個設定下算不出敏感度', hint: '常見原因是歷史資料不夠長：可改用 Monte Carlo 或縮短規劃年齡。' });
+        return;
+      }
       if (!t) return;
       const narrow = root.clientWidth < 480;
       // on a phone the factor name goes on its own line above the bar, so the bars get the full width

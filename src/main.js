@@ -62,7 +62,10 @@ let lastVm = null;
 controller.subscribe((vm) => {
   lastVm = vm;
   if (vm.error) {
-    document.getElementById('v0').innerHTML = `<p class="error">⚠ ${vm.error.message}</p>`;
+    const p = document.createElement('p');
+    p.className = 'error';
+    p.textContent = `⚠ ${vm.error.message}`;
+    document.getElementById('v0').replaceChildren(p);
     console.error(vm.error);
     return;
   }

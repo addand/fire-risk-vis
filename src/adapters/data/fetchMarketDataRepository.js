@@ -14,10 +14,16 @@ export function createFetchMarketDataRepository(baseUrl = import.meta.env?.BASE_
       if (!cache.has(id)) {
         cache.set(
           id,
-          fetchImpl(`${baseUrl}data/${FILES[id]}`).then((r) => {
-            if (!r.ok) throw new Error(`無法載入資料 ${FILES[id]}（${r.status}）`);
-            return r.json();
-          }),
+          fetchImpl(`${baseUrl}data/${FILES[id]}`)
+            .then((r) => {
+              if (!r.ok) throw new Error(`無法載入資料 ${FILES[id]}（${r.status}）`);
+              return r.json();
+            })
+            .catch((err) => {
+              // forget a failed load, so the next change tries again (e.g. after the network comes back)
+              cache.delete(id);
+              throw err;
+            }),
         );
       }
       return cache.get(id);

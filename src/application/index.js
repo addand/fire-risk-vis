@@ -6,3 +6,4 @@ export { withdrawalCurve, curveRange } from './withdrawalCurve.js';
 export { compareScenarios, US_SCENARIOS, TW_SCENARIOS, UPLIFT_SCENARIOS, scenariosFor } from './compareScenarios.js';
 export { cashflowTable } from './cashflowTable.js';
 export { whatIfs, whatIfPatches, feasibilityGrid, sensitivity, sequenceExperiment, sequenceExperiments, shiftStockReturns, atRetireAge } from './explore.js';
+export { sanitizeInputs } from './validateInputs.js';

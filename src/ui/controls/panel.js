@@ -26,6 +26,9 @@ function numberField(controller, { key, label, help, min, max, step, scale = 1, 
     }
     const v = Number(input.value);
     if (Number.isFinite(v)) controller.update({ [key]: v * scale });
+    // show the value actually used (out-of-range numbers are brought back into range)
+    const used = controller.inputs[key];
+    input.value = used === null || used === undefined ? '' : +(used / scale).toFixed(4);
   });
   const row = h(
     'div',

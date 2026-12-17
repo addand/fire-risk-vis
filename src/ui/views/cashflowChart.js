@@ -1,6 +1,6 @@
 import * as d3 from 'd3';
 import { card, COLORS, MARGIN, ageAxis } from './common.js';
-import { showTooltip, hideTooltip } from '../tooltip.js';
+import { showTooltip, hideTooltip, escapeHtml } from '../tooltip.js';
 
 const NEED = [
   { key: 'spending', label: '基本支出', color: '#c9d3df' },
@@ -132,7 +132,7 @@ export function createCashflowChart(root) {
         .on('mousemove', (e) => {
           const age = Math.max(ages[0], Math.min(ages.at(-1), Math.floor(x.invert(d3.pointer(e)[0]))));
           const r = rows.find((d) => d.age === age);
-          const inc = c.sources.filter((s) => (r.bySource[s.id] ?? 0) > 0).map((s) => `${s.label} ${c.money(r.bySource[s.id])}`);
+          const inc = c.sources.filter((s) => (r.bySource[s.id] ?? 0) > 0).map((s) => `${escapeHtml(s.label)} ${c.money(r.bySource[s.id])}`);
           const fa = F?.byAge.find((d) => d.age === age);
           showTooltip(e, `<strong>${age} 歲</strong><br>基本支出 ${c.money(r.spending)}` +
             (r.costs > 0 ? `<br>保費 ${c.money(r.costs)}` : '') +
@@ -140,7 +140,7 @@ export function createCashflowChart(root) {
             (r.care > 0 ? `<br>長照 ${c.money(r.care)}` : '') +
             (r.extra > 0 ? `<br>自訂支出 ${c.money(r.extra)}` : '') +
             (inc.length ? `<br>${inc.join('<br>')}` : '<br>尚無年金或收入') +
-            (r.lumps?.length ? `<br>${r.lumps.map((l) => `${lumpLabel(l)} ${l.amount < 0 ? '−' : '+'}${c.money(Math.abs(l.amount))}`).join('<br>')}` : '') +
+            (r.lumps?.length ? `<br>${r.lumps.map((l) => `${escapeHtml(lumpLabel(l))} ${l.amount < 0 ? '−' : '+'}${c.money(Math.abs(l.amount))}`).join('<br>')}` : '') +
             `<br><strong>從資產提領 ${c.money(r.withdrawal)}</strong>` +
             (F && r.cutWithdrawal !== null
               ? `<br><span style="color:${CUT}">${Math.round((fa?.share ?? 0) * 100)}% 的路徑這一年要少花 ${c.money(F.cutAmount)}，提領降到 ${c.money(r.cutWithdrawal)}</span>`

@@ -2,6 +2,7 @@ import {
   INITIAL_INPUTS,
   TAIWAN_OVERRIDES,
   US_OVERRIDES,
+  sanitizeInputs,
   taiwanBenefits,
   cashflowTable,
   buildSequences,
@@ -38,10 +39,17 @@ import { presentWhatIfs, feasibilityVM, tornadoVM, experimentVM } from './presen
  * renders what `subscribe` hands it.
  */
 export function createController(repository, initial = {}) {
-  let inputs = { ...INITIAL_INPUTS, ...initial };
+  // a link that names the other dataset starts from that dataset's defaults
+  // (e.g. #data=us must not carry the Taiwan persona's 勞保, 國保 and 健保)
+  const switched = initial.datasetId && initial.datasetId !== INITIAL_INPUTS.datasetId;
+  const base = switched ? { ...INITIAL_INPUTS, ...(initial.datasetId === 'tw' ? TAIWAN_OVERRIDES : US_OVERRIDES) } : INITIAL_INPUTS;
+  let inputs = sanitizeInputs({ ...base, ...initial }, base);
   const listeners = new Set();
 
   async function compute() {
+    // one snapshot for the whole run: an update while the data loads must not
+    // mix the old dataset with the new inputs
+    const inputs = current();
     const dataset = await repository.load(inputs.datasetId);
     const money = currencyFormatter(dataset.currency);
     const sequences = buildSequences(dataset, inputs);
@@ -112,11 +120,20 @@ export function createController(repository, initial = {}) {
     const dataset = await repository.load(vm.inputs.datasetId);
     const inp = vm.inputs;
     const money = vm.money;
+    // each analysis on its own: one that fails leaves the others standing
+    const safely = (name, fn) => {
+      try {
+        return fn();
+      } catch (err) {
+        console.error(`${name} failed`, err);
+        return null;
+      }
+    };
     return {
-      whatIfs: presentWhatIfs(whatIfs(dataset, inp), { base: { successRate: vm.snapshot.successRate, extraSavePerYear: inp.extraSavePerYear }, money, target: inp.target }),
-      feasibility: feasibilityVM(feasibilityGrid(dataset, inp, { include: [vm.snapshot.maxSpending] }), { target: inp.target, money, currency: vm.dataset.currency }),
-      tornado: tornadoVM(sensitivity(dataset, inp)),
-      experiment: experimentVM(sequenceExperiments(dataset, inp), { money, compact: vm.compact }),
+      whatIfs: safely('whatIfs', () => presentWhatIfs(whatIfs(dataset, inp), { base: { successRate: vm.snapshot.successRate, extraSavePerYear: inp.extraSavePerYear }, money, target: inp.target })),
+      feasibility: safely('feasibility', () => feasibilityVM(feasibilityGrid(dataset, inp, { include: [vm.snapshot.maxSpending] }), { target: inp.target, money, currency: vm.dataset.currency })),
+      tornado: safely('tornado', () => tornadoVM(sensitivity(dataset, inp))),
+      experiment: safely('experiment', () => experimentVM(sequenceExperiments(dataset, inp), { money, compact: vm.compact })),
     };
   }
 
@@ -128,7 +145,8 @@ export function createController(repository, initial = {}) {
     pending = pending
       .then(() => (v === version ? compute() : null))
       .then((vm) => {
-        if (!vm) return;
+        // a newer change arrived while this one computed: its result replaces this one
+        if (!vm || v !== version) return;
         listeners.forEach((fn) => fn(vm));
         // let the browser paint the main charts before the extra work
         setTimeout(() => {
@@ -142,8 +160,14 @@ export function createController(repository, initial = {}) {
             .catch((err) => console.error(err));
         }, 0);
       })
-      .catch((err) => listeners.forEach((fn) => fn({ error: err })));
+      .catch((err) => {
+        if (v === version) listeners.forEach((fn) => fn({ error: err }));
+      });
     return pending;
+  }
+
+  function current() {
+    return inputs;
   }
 
   return {
@@ -165,7 +189,7 @@ export function createController(repository, initial = {}) {
       if (patch.datasetId && patch.datasetId !== inputs.datasetId) {
         Object.assign(next, patch.datasetId === 'tw' ? TAIWAN_OVERRIDES : US_OVERRIDES, patch);
       }
-      inputs = next;
+      inputs = sanitizeInputs(next, inputs);
       return publish();
     },
     refresh: publish,

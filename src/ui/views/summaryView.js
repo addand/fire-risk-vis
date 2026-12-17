@@ -42,7 +42,7 @@ function explorePart(vm, actions) {
   const w = vm.explore?.whatIfs;
   const h = document.createElement('p');
   h.className = 'explore-head';
-  h.textContent = w ? w.heading : '換個做法會怎樣：計算中…';
+  h.textContent = w ? w.heading : vm.explore ? '換個做法會怎樣：這個設定下算不出來' : '換個做法會怎樣：計算中…';
   box.append(h);
   if (w) {
     const list = document.createElement('div');

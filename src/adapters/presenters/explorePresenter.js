@@ -25,6 +25,7 @@ export function planSnapshot(vm) {
     maxSpending: vm.snapshot.maxSpending,
     medianRuinAge: vm.snapshot.medianRuinAge,
     inputs: vm.inputs,
+    money: vm.money, // a pin keeps its own currency, even after switching datasets
   };
 }
 
@@ -52,17 +53,18 @@ export function presentWhatIfs(rows, { base, money, target }) {
 export function presentPins(pins, current, money) {
   const cols = [...pins.map((p, i) => ({ ...p, name: `方案 ${String.fromCharCode(65 + i)}` })), { ...current, name: '目前' }];
   const ruin = (a) => (a === null || a === undefined ? '—' : `${Number.isInteger(a) ? a : a.toFixed(1)} 歲`);
+  const fmt = (c, v) => (c.money ?? money)(v);
   const best = Math.max(...cols.map((c) => c.successRate));
   const unique = cols.filter((c) => c.successRate === best).length === 1;
   return {
     headers: cols.map((c) => c.name),
     rows: [
       { label: '退休年齡', cells: cols.map((c) => `${c.retireAge} 歲（規劃到 ${c.planEndAge} 歲）`) },
-      { label: '退休時資產', cells: cols.map((c) => money(c.savings)) },
-      { label: '每月基本支出', cells: cols.map((c) => money(c.spending / 12)) },
+      { label: '退休時資產', cells: cols.map((c) => fmt(c, c.savings)) },
+      { label: '每月基本支出', cells: cols.map((c) => fmt(c, c.spending / 12)) },
       { label: '報酬假設', cells: cols.map((c) => MODE[c.returnMode] ?? c.returnMode) },
       { label: '成功率', cells: cols.map((c) => `${pct(c.successRate)}${c.successRate === best && unique ? '（最高）' : ''}`), strong: true },
-      { label: '每月最多可花', cells: cols.map((c) => money(c.maxSpending / 12)) },
+      { label: '每月最多可花', cells: cols.map((c) => fmt(c, c.maxSpending / 12)) },
       { label: '耗盡年齡中位數', cells: cols.map((c) => ruin(c.medianRuinAge)) },
     ],
   };

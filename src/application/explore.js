@@ -28,22 +28,30 @@ export function atRetireAge(inputs, age) {
   return { ...inputs, retireAge: age, savings: Math.max(0, inputs.savings + extra * (age - inputs.retireAge)) };
 }
 
+// Round monthly steps in each currency, about the same share of a typical budget:
+// NT$10,000 less / NT$30,000 more in Taiwan mode, $300 less / $1,000 more in US mode.
+const WHAT_IF_STEPS = {
+  tw: { less: 10_000, more: 30_000, lessText: '1 萬', moreText: '3 萬' },
+  us: { less: 300, more: 1_000, lessText: '$300', moreText: '$1,000' },
+};
+
 /** The three one-click variants (each is an input patch, so it can be applied as is). */
 export function whatIfPatches(inputs) {
+  const step = WHAT_IF_STEPS[inputs.datasetId] ?? WHAT_IF_STEPS.tw;
   const out = [];
   if (inputs.planEndAge - (inputs.retireAge + 5) >= MIN_YEARS) {
     const later = atRetireAge(inputs, inputs.retireAge + 5);
     out.push({ id: 'later', label: '晚 5 年退休', patch: { retireAge: later.retireAge, savings: later.savings } });
   }
-  if (inputs.spending > 120_000) {
-    out.push({ id: 'spendLess', label: '每月少花 1 萬', patch: { spending: inputs.spending - 120_000 } });
+  if (inputs.spending > step.less * 12) {
+    out.push({ id: 'spendLess', label: `每月少花 ${step.lessText}`, patch: { spending: inputs.spending - step.less * 12 } });
   }
   const hasOther = inputs.pensionMonthly > 0;
   out.push({
     id: 'income',
-    label: hasOther ? '其他退休收入每月多 3 萬' : `退休後每月多 3 萬收入（${inputs.retireAge} 歲起）`,
+    label: hasOther ? `其他退休收入每月多 ${step.moreText}` : `退休後每月多 ${step.moreText} 收入（${inputs.retireAge} 歲起）`,
     patch: {
-      pensionMonthly: (inputs.pensionMonthly || 0) + 30_000,
+      pensionMonthly: (inputs.pensionMonthly || 0) + step.more,
       pensionClaimAge: hasOther ? inputs.pensionClaimAge : inputs.retireAge,
     },
   });
@@ -52,12 +60,26 @@ export function whatIfPatches(inputs) {
 
 /** Success rate at current spending and the highest spending that meets the target, per variant. */
 export function whatIfs(dataset, inputs, { baseSequences = null } = {}) {
-  return whatIfPatches(inputs).map(({ id, label, patch }) => {
+  return whatIfPatches(inputs).flatMap(({ id, label, patch }) => {
     const next = { ...inputs, ...patch };
-    const sequences = patch.retireAge !== undefined || !baseSequences ? buildSequences(dataset, next) : baseSequences;
+    const sequences = patch.retireAge !== undefined || !baseSequences ? trySequences(dataset, next) : baseSequences;
+    if (!sequences) return [];
     const max = findMaxWithdrawal(dataset, next, inputs.target, { sequences });
-    return { id, label, patch, successRate: successRateOf(planFromInputs(next), sequences), maxSpending: max.spending };
+    return [{ id, label, patch, successRate: successRateOf(planFromInputs(next), sequences), maxSpending: max.spending }];
   });
+}
+
+/**
+ * Sequences for a variant, or null when the variant cannot be simulated
+ * (a historical plan longer than the data). The variants then leave that
+ * case out instead of failing the whole analysis.
+ */
+function trySequences(dataset, inputs) {
+  try {
+    return buildSequences(dataset, inputs);
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -79,9 +101,13 @@ export function feasibilityGrid(dataset, inputs, { ageSpan = 5, columns = 11, in
   const spendings = [];
   for (let m = Math.max(step, Math.floor(low / step) * step); spendings.length < columns; m += step) spendings.push(m * 12);
   const cells = [];
-  for (const retireAge of ages) {
+  for (const retireAge of [...ages]) {
     const at = atRetireAge(inputs, retireAge);
-    const sequences = buildSequences(dataset, at);
+    const sequences = trySequences(dataset, at);
+    if (!sequences) {
+      ages.splice(ages.indexOf(retireAge), 1);
+      continue;
+    }
     const plan = planFromInputs(at);
     for (const spending of spendings) {
       cells.push({ retireAge, spending, savings: at.savings, successRate: successRateOf({ ...plan, spending }, sequences) });
@@ -109,7 +135,11 @@ export function shiftStockReturns(marketYears, dp) {
  */
 export function sensitivity(dataset, inputs) {
   const baseSeq = buildSequences(dataset, inputs);
-  const rate = (inp, seq = null) => successRateOf(planFromInputs(inp), seq ?? buildSequences(dataset, inp));
+  // null when that setting cannot be simulated (a historical plan longer than the data)
+  const rate = (inp, seq = null) => {
+    const s = seq ?? trySequences(dataset, inp);
+    return s ? successRateOf(planFromInputs(inp), s) : null;
+  };
   const sameSeq = (patch) => rate({ ...inputs, ...patch }, baseSeq);
   const stockShift = (dp) => {
     const shifted = { ...dataset, years: shiftStockReturns(marketYearsFor(dataset, inputs), dp) };
@@ -136,9 +166,10 @@ export function sensitivity(dataset, inputs) {
     }
   }
   const base = successRateOf(planFromInputs(inputs), baseSeq);
-  for (const f of factors) f.span = Math.abs(f.high.rate - f.low.rate);
-  factors.sort((a, b) => b.span - a.span);
-  return { base, factors };
+  const usable = factors.filter((f) => f.low.rate !== null && f.high.rate !== null);
+  for (const f of usable) f.span = Math.abs(f.high.rate - f.low.rate);
+  usable.sort((a, b) => b.span - a.span);
+  return { base, factors: usable };
 }
 
 /**
