@@ -1,5 +1,6 @@
 import { helpBadge } from '../tooltip.js';
 import { RISK_PROFILES } from '../../domain/riskProfiles.js';
+import { EVENT_TYPES, MAX_EVENTS, cleanEvents } from '../../application/inputs.js';
 
 /**
  * Settings panel. It reads values from the view model and writes changes
@@ -202,6 +203,9 @@ export function renderPanel(root, controller) {
   add(income, numberField(controller, { key: 'pensionMonthly', label: '其他退休收入（月）', unit: '$', step: 1000, min: 0, help: '台灣：軍公教退休金、私人年金、房租等。美國：Social Security 等。從下方年齡開始，金額跟著物價調整。' }));
   add(income, numberField(controller, { key: 'pensionClaimAge', label: '其他收入開始年齡', step: 1, min: 40, max: 80, unit: '歲' }));
 
+  const ev = eventsEditor(controller, group);
+  syncs.push(ev.sync);
+
   const spend = group('健保、醫療與長照', null, (vm) => {
     const i = vm.inputs;
     const m = vm.money;
@@ -256,6 +260,121 @@ export function renderPanel(root, controller) {
       upLine.textContent = inp.upliftEnabled
         ? `換算：醫療 ${inp.uplift1Age} 歲起每月多 ${m((inp.spending * inp.uplift1Pct) / 100 / 12)}，${inp.uplift2Age} 歲起每月多 ${m((inp.spending * inp.uplift2Pct) / 100 / 12)}${inp.ltcMonthly > 0 ? `；長照 ${inp.ltcAge} 歲起每月 ${m(inp.ltcMonthly)}` : ''}（今天的購買力）。`
         : '';
+    },
+  };
+}
+
+/** Starting values for a new event, relative to the current plan. */
+function newEvent(type, inp, currency) {
+  const k = currency === 'TWD' ? 1 : 1 / 30;
+  const r = inp.retireAge;
+  const round = (v) => Math.round((v * k) / 100) * 100;
+  const end = inp.planEndAge - 1;
+  const at = (age) => Math.min(Math.max(r, age), end);
+  switch (type) {
+    case 'income': return { type, name: '房租收入', age: r, endAge: null, amount: round(20_000), fixed: false };
+    case 'expense': return { type, name: '子女教育', age: r, endAge: at(r + 5), amount: round(15_000), fixed: false };
+    case 'inflow': return { type, name: '賣房', age: at(r + 20), endAge: null, amount: round(5_000_000), fixed: false };
+    default: return { type: 'outflow', name: '換車', age: at(r + 10), endAge: null, amount: round(1_000_000), fixed: false };
+  }
+}
+
+/** One line for the closed group: 「房租收入 55 歲起 2 萬／月、換車 65 歲 100 萬」. */
+function eventsSummary(vm) {
+  const list = cleanEvents(vm.inputs.events);
+  if (!list.length) return '沒有';
+  const c = vm.compact;
+  return list.map((e) => {
+    if (e.type === 'income' || e.type === 'expense') {
+      const span = e.endAge === null ? `${e.age} 歲起` : `${e.age}–${e.endAge} 歲`;
+      return `${e.name} ${span} ${e.type === 'expense' ? '−' : '+'}${c(e.amount)}/月`;
+    }
+    return `${e.name} ${e.age} 歲 ${e.type === 'outflow' ? '−' : '+'}${c(e.amount)}`;
+  }).join('、');
+}
+
+/**
+ * 自訂收入與支出: a short list the user edits in place. Every change writes
+ * the whole list back through controller.update({ events }).
+ */
+function eventsEditor(controller, group) {
+  const box = group('自訂收入與支出',
+    '把你自己知道的事放進來：房租、兼差這類每月收入；子女學費、房貸這類每月支出；賣房、遺產這類一次收入；換車、婚禮這類一次支出。金額用今天的購買力，每月收入預設跟著物價調整，勾「固定金額」則購買力每年約少 2%。一次收入／支出在那一年年初加進或扣出資產。最多 8 項。',
+    eventsSummary);
+  const list = h('div', { class: 'events' });
+  const addBar = h('div', { class: 'event-add' });
+  box.append(list, addBar);
+  let inp = null;
+  let currency = 'TWD';
+  let shown = '';
+  const commit = (events) => controller.update({ events });
+  const current = () => cleanEvents(inp?.events);
+
+  for (const [type, label] of Object.entries(EVENT_TYPES)) {
+    addBar.append(h('button', { type: 'button', class: 'event-add-btn', onclick: () => {
+      const events = current();
+      if (events.length >= MAX_EVENTS) return;
+      commit([...events, newEvent(type, inp, currency)]);
+    } }, `＋ ${label}`));
+  }
+
+  const row = (e, i) => {
+    const recurring = e.type === 'income' || e.type === 'expense';
+    const set = (patch) => {
+      const events = current();
+      events[i] = { ...events[i], ...patch };
+      commit(events);
+    };
+    const num = (value, attrs, onset) => {
+      const el = h('input', { type: 'number', ...attrs });
+      el.value = value ?? '';
+      el.addEventListener('change', () => onset(el.value.trim() === '' ? null : Number(el.value)));
+      return el;
+    };
+    const type = h('select', { 'aria-label': '種類', 'data-f': `${i}:type` }, ...Object.entries(EVENT_TYPES).map(([v, t]) => {
+      const o = h('option', { value: v }, t);
+      if (v === e.type) o.selected = true;
+      return o;
+    }));
+    type.addEventListener('change', () => set({ type: type.value }));
+    const name = h('input', { type: 'text', maxlength: 12, 'aria-label': '名稱', 'data-f': `${i}:name` });
+    name.value = e.name;
+    name.addEventListener('change', () => set({ name: name.value }));
+    const del = h('button', { type: 'button', class: 'event-del', 'aria-label': `刪除「${e.name}」`, onclick: () => commit(current().filter((_, j) => j !== i)) }, '×');
+    const age = num(e.age, { min: 20, max: 115, step: 1, 'data-f': `${i}:age`, 'aria-label': recurring ? '開始年齡' : '年齡' }, (v) => { if (v !== null) set({ age: v }); });
+    const amount = num(e.amount, { min: 0, 'data-f': `${i}:amount`, step: recurring ? 1000 : 100000, 'aria-label': recurring ? '每月金額' : '金額' }, (v) => set({ amount: v ?? 0 }));
+    const unit = currency === 'TWD' ? '元' : 'US$';
+    const when = recurring
+      ? h('div', { class: 'event-line' }, age, h('span', {}, '歲到'),
+        num(e.endAge, { min: 20, max: 115, step: 1, placeholder: '結束', 'data-f': `${i}:end`, 'aria-label': '最後一年的年齡（空白 = 到規劃結束）' }, (v) => set({ endAge: v })),
+        h('span', {}, '歲'))
+      : h('div', { class: 'event-line' }, h('span', {}, '在'), age, h('span', {}, '歲那一年'));
+    const money = h('div', { class: 'event-line' }, h('span', {}, recurring ? '每月' : '金額'), amount, h('span', {}, unit));
+    const out = h('div', { class: `event event-${e.type}` }, h('div', { class: 'event-line event-head' }, type, name, del), when, money);
+    if (e.type === 'income') {
+      const id = `ev-fixed-${i}`;
+      const fixed = h('input', { type: 'checkbox', id, 'data-f': `${i}:fixed` });
+      fixed.checked = e.fixed;
+      fixed.addEventListener('change', () => set({ fixed: fixed.checked }));
+      out.append(h('div', { class: 'event-line event-check' }, fixed, h('label', { for: id }, '固定金額，不隨物價調整')));
+    }
+    if (recurring && e.endAge === null) out.append(h('p', { class: 'event-note' }, '結束年齡空白：一直到規劃結束。'));
+    return out;
+  };
+
+  return {
+    sync(next) {
+      inp = next;
+      currency = next.datasetId === 'tw' ? 'TWD' : 'USD';
+      const events = current();
+      const key = currency + JSON.stringify(events);
+      addBar.querySelectorAll('button').forEach((b) => { b.disabled = events.length >= MAX_EVENTS; });
+      if (key === shown) return;
+      shown = key;
+      // a change is written on blur/Enter, so by now focus may sit in the next box: keep it there
+      const focused = list.contains(document.activeElement) ? document.activeElement.dataset?.f : null;
+      list.replaceChildren(...events.map(row));
+      if (focused) list.querySelector(`[data-f="${focused}"]`)?.focus();
     },
   };
 }

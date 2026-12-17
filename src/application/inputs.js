@@ -69,6 +69,9 @@ export const DEFAULT_INPUTS = Object.freeze({
   flexEnabled: false, // 彈性支出：當年提領率超過門檻的那一年少花（Guyton & Klinger 護欄）
   flexRatePct: 20, // 門檻：提領率比第一年高出幾 %（20 = 第一年提領率的 1.2 倍）
   flexCutPct: 10, // 少花基本支出的百分比
+  // 自訂收入與支出：[{ type: 'income'|'expense'|'inflow'|'outflow', name, age, endAge, amount, fixed }]
+  // income／expense 是每月金額（今天的購買力），從 age 到 endAge（含）；endAge 空白 = 到規劃結束；inflow／outflow 是 age 那一年的一筆錢
+  events: Object.freeze([]),
   // 熱圖與「晚 5 年退休」用：每多工作一年，退休時資產多存多少（不計報酬）；本網站不模擬存錢期
   extraSavePerYear: 0,
 });
@@ -133,6 +136,58 @@ export function taiwanBenefits(inp) {
   };
 }
 
+export const EVENT_TYPES = Object.freeze({
+  income: '每月收入',
+  expense: '每月支出',
+  inflow: '一次收入',
+  outflow: '一次支出',
+});
+export const MAX_EVENTS = 8;
+
+/**
+ * The user's own events, cleaned: known type, whole ages, non-negative
+ * amounts, a short name. endAge is the last age included; recurring ones
+ * without a valid end run to the end of the plan (endAge null).
+ */
+export function cleanEvents(list) {
+  if (!Array.isArray(list)) return [];
+  return list.slice(0, MAX_EVENTS).flatMap((e) => {
+    if (!e || !EVENT_TYPES[e.type]) return [];
+    const age = Math.round(Number(e.age));
+    const amount = Math.max(0, Number(e.amount) || 0);
+    if (!Number.isFinite(age)) return [];
+    const recurring = e.type === 'income' || e.type === 'expense';
+    const end = Math.round(Number(e.endAge));
+    return [{
+      type: e.type,
+      name: String(e.name ?? '').replace(/[|~]/g, '').trim().slice(0, 12) || EVENT_TYPES[e.type],
+      age,
+      endAge: recurring && e.endAge !== null && e.endAge !== '' && Number.isFinite(end) && end >= age ? end : null,
+      amount,
+      fixed: e.type === 'income' && !!e.fixed,
+    }];
+  });
+}
+
+/** Plan pieces for the user's own events; ids are ev0, ev1, … in list order. */
+export function eventPieces(inp) {
+  const incomes = [];
+  const shocks = [];
+  const lumps = [];
+  cleanEvents(inp.events).forEach((e, i) => {
+    const id = `ev${i}`;
+    if (!(e.amount > 0)) return;
+    if (e.type === 'income') {
+      incomes.push({ id, label: e.name, startAge: e.age, ...(e.endAge !== null ? { endAge: e.endAge + 1 } : {}), annual: e.amount * 12, ...(e.fixed ? { realDecline: LP_ASSUMED_INFLATION } : {}) });
+    } else if (e.type === 'expense') {
+      shocks.push({ id, label: e.name, startAge: e.age, years: e.endAge !== null ? e.endAge - e.age + 1 : 200, annual: e.amount * 12 });
+    } else {
+      lumps.push({ id, label: e.name, age: e.age, amount: e.type === 'inflow' ? e.amount : -e.amount });
+    }
+  });
+  return { incomes, shocks, lumps };
+}
+
 /** @returns {import('../domain/simulate.js').Plan} */
 export function planFromInputs(inp) {
   const years = horizonYears(inp);
@@ -152,6 +207,10 @@ export function planFromInputs(inp) {
   if (tw.lpMonthly > 0) incomes.push({ id: 'lp', startAge: tw.lpAge, endAge: tw.lpAge + tw.lpYears, annual: tw.lpMonthly * 12, realDecline: LP_ASSUMED_INFLATION });
   if (inp.nhiMonthly > 0) shocks.push({ id: 'nhi', startAge: inp.retireAge, years: 200, annual: inp.nhiMonthly * 12 });
   if (tw.npPremiumYears > 0) shocks.push({ id: 'npPremium', startAge: tw.npPremiumFrom, years: tw.npPremiumYears, annual: NP_PREMIUM_MONTHLY * 12 });
+  const own = eventPieces(inp);
+  incomes.push(...own.incomes);
+  shocks.push(...own.shocks);
+  lumps.push(...own.lumps);
   const uplift = inp.upliftEnabled
     ? {
         tiers: [

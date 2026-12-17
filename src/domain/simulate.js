@@ -13,7 +13,8 @@ import { withdrawalAt } from './cashflows.js';
  * @property {Array<{startAge:number, annual:number}>} [incomes]
  * @property {Array<{startAge:number, years:number, annual:number}>} [shocks]  fixed extra costs, e.g. premiums
  * @property {{tiers:Array<{age:number,pct:number}>, care?:{age:number,annual:number}|null, growth?:number}} [uplift]  old-age spending uplift (醫療 %) and long-term care (長照, fixed amount)
- * @property {Array<{age:number, amount:number}>} [lumps]  one-off inflows, e.g. 勞保老年一次金
+ * @property {Array<{age:number, amount:number}>} [lumps]  one-off amounts added to the portfolio at
+ *   the start of that year, e.g. 勞保老年一次金; negative for a one-off expense (a car, a wedding)
  * @property {{trigger:number, cut:number}|null} [flex]  flexible spending (Guyton & Klinger's
  *   capital-preservation guardrail): in a year whose withdrawal rate (that year's full withdrawal ÷
  *   the portfolio at the start of the year) is above (1 + trigger) × the first year's rate, base
@@ -31,6 +32,7 @@ import { withdrawalAt } from './cashflows.js';
  * @property {number} earlyReturn     annualized real portfolio return of the first 10 years
  * @property {number} cutYears        years spent on reduced spending (flexible spending only)
  * @property {number|null} firstCutAge  first age with reduced spending
+ * @property {Uint8Array|null} cuts    1 in each year spent on reduced spending (flexible spending only)
  */
 
 /**
@@ -50,6 +52,7 @@ export function simulatePath(plan, sequence, needs = null, returns = null, cutNe
   let ruinAge = null;
   let cutYears = 0;
   let firstCutAge = null;
+  const cuts = plan.flex ? new Uint8Array(n) : null;
   const flexRate = flexRateLimit(plan, needs);
   const flexUntil = n - FLEX_LAST_YEARS;
   if (plan.flex && !cutNeeds) cutNeeds = cutNeedsByYear(plan, needs ?? needsByYear(plan));
@@ -65,9 +68,11 @@ export function simulatePath(plan, sequence, needs = null, returns = null, cutNe
     }
     if (ruinAge === null) {
       let need = needs ? needs[t] : withdrawalAt(plan, plan.retireAge + t);
-      if (t < flexUntil && need > 0 && need > flexRate * b) {
+      // b <= 0 only after a one-off expense took everything: no rule to apply, the path is ruined below
+      if (t < flexUntil && b > 0 && need > 0 && need > flexRate * b) {
         need = cutNeeds[t];
         cutYears++;
+        cuts[t] = 1;
         if (firstCutAge === null) firstCutAge = plan.retireAge + t;
       }
       if (need > b) {
@@ -89,6 +94,7 @@ export function simulatePath(plan, sequence, needs = null, returns = null, cutNe
     earlyReturn: annualized(realReturns),
     cutYears,
     firstCutAge,
+    cuts,
   };
 }
 
@@ -167,7 +173,7 @@ export function successRateOf(plan, sequences) {
     let ruined = false;
     for (let t = 0; t < plan.years; t++) {
       if (lumpAt.size) b += lumpAt.get(t) ?? 0;
-      const need = t < flexUntil && needs[t] > 0 && needs[t] > flexRate * b ? cutNeeds[t] : needs[t];
+      const need = t < flexUntil && b > 0 && needs[t] > 0 && needs[t] > flexRate * b ? cutNeeds[t] : needs[t];
       if (need > b) { ruined = true; break; }
       b = (b - need) * (1 + r[t]);
     }

@@ -1,4 +1,4 @@
-import { simulateAll, successRateOf, needsByYear } from '../domain/simulate.js';
+import { simulateAll, successRateOf, needsByYear, FLEX_LAST_YEARS } from '../domain/simulate.js';
 import {
   successRate,
   balanceBands,
@@ -96,12 +96,19 @@ export function flexStats(paths, plan) {
   const ages = cut.map((p) => p.firstCutAge).sort((a, b) => a - b);
   const years = cut.map((p) => p.cutYears).sort((a, b) => a - b);
   const mid = (arr) => (arr.length ? arr[Math.floor((arr.length - 1) / 2)] : null);
+  // share of all paths on reduced spending at each age (V7)
+  const counts = new Array(plan.years).fill(0);
+  for (const p of cut) p.cuts?.forEach((c, t) => { counts[t] += c; });
   return {
     trigger: plan.flex.trigger,
     cut: plan.flex.cut,
     cutShare: cut.length / paths.length,
     medianFirstCutAge: mid(ages),
     medianCutYears: mid(years),
+    // base spending given up in a year on reduced spending (today's money, before tax)
+    cutAmount: plan.spending * plan.flex.cut,
+    lastCutAge: plan.retireAge + plan.years - FLEX_LAST_YEARS - 1,
+    byAge: counts.map((c, t) => ({ age: plan.retireAge + t, share: paths.length ? c / paths.length : 0 })),
   };
 }
 

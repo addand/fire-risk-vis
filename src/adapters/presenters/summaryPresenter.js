@@ -165,7 +165,7 @@ export function presentSummary({ report, maxWithdrawal, inputs, dataset, money, 
             { text: `${per100} 個`, strong: true },
             { text: '在某些年份需要少花，通常從 ' },
             { text: `${F.medianFirstCutAge} 歲`, strong: true },
-            { text: `開始，一共縮約 ${F.medianCutYears} 年。` },
+            { text: `開始，一共縮約 ${F.medianCutYears} 年；每縮一年少花 ${money(F.cutAmount)}（每月 ${money(F.cutAmount / 12)}），V7 畫出各年齡要少花的比例。` },
           ],
     );
   } else if (flexAlt) {

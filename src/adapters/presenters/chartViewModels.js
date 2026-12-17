@@ -170,11 +170,25 @@ const SOURCE_LABELS = { li: '勞保年金', np: '國保年金', lp: '勞退月�
  * V7 cash flows by age: what the year needs (spending, uplift, premiums) and
  * which income covers it; the rest is withdrawn from the portfolio.
  */
-export function cashflowVM(table, { money, compact }) {
-  const sources = table.sources.map((id) => ({ id, label: SOURCE_LABELS[id] ?? id }));
+export function cashflowVM(table, { money, compact, flex = null }) {
+  const sources = table.sources.map((id) => ({ id, label: table.labels?.[id] ?? SOURCE_LABELS[id] ?? id, own: id.startsWith('ev') }));
   const at = (age) => table.rows.find((r) => r.age === age);
   const first = table.rows[0];
   const peak = table.rows.reduce((a, b) => (b.withdrawal > a.withdrawal ? b : a), first);
-  return { rows: table.rows, sources, money, compact, first, peak, at };
+  return { rows: table.rows, sources, money, compact, first, peak, at, flex: flexVM(flex) };
+}
+
+/** V7 flexible-spending layer: how often each age is spent on reduced spending, and how much less. */
+function flexVM(f) {
+  if (!f) return null;
+  const busiest = f.byAge.reduce((a, b) => (b.share > a.share ? b : a), f.byAge[0]);
+  return {
+    cutAmount: f.cutAmount,
+    cutPct: Math.round(f.cut * 100),
+    cutShare: f.cutShare,
+    byAge: f.byAge,
+    lastCutAge: f.lastCutAge,
+    busiest: busiest && busiest.share > 0 ? busiest : null,
+  };
 }
 

@@ -75,7 +75,7 @@ export function sequenceHint(stats, unit = '路徑') {
 function v7(vm, m) {
   const c = vm.cashflow;
   const p = c.peak;
-  const need = p.spending + p.costs + p.uplift + (p.care ?? 0);
+  const need = p.spending + p.costs + p.uplift + (p.care ?? 0) + (p.extra ?? 0);
   const covered = need > 0 ? p.income / need : 0;
   if (p.withdrawal <= 0) return '年金收入已經足夠支付每年的支出';
   if (p.income <= 0) return `每年要從資產提領約 ${m(p.withdrawal)}，沒有年金收入可以分擔`;

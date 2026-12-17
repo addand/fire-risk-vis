@@ -82,7 +82,7 @@ export function createController(repository, initial = {}) {
         sentence: naturalFrequencySentence(report, inputs),
         longevity: report.longevity,
       }),
-      cashflow: cashflowVM(cashflowTable(inputs), { money, compact: compactMoney(dataset.currency) }),
+      cashflow: cashflowVM(cashflowTable(inputs), { money, compact: compactMoney(dataset.currency), flex: report.flex }),
       curve: withdrawalCurveVM(curve, {
         target: inputs.target,
         currentRate: inputs.spending / inputs.savings,
