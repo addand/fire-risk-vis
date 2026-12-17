@@ -16,6 +16,11 @@ export const NP_A_BASE = 4_049;
 export const LI_A_BASE = 3_000;
 /** 勞退月退休金試算利率（年）。 */
 export const LP_RATE = 0.011473;
+/**
+ * 勞退月退休金是名目金額，不像勞保年金會在 CPI 累計漲 5% 時調整。本網站以年通膨 2%
+ * （央行的物價目標量級）估計它的購買力每年縮水多少。
+ */
+export const LP_ASSUMED_INFLATION = 0.02;
 /** 健保第六類（地區人口）每人每月保費、國保每月保費（2026）。 */
 export const NHI_CLASS6_MONTHLY = 826;
 export const NP_PREMIUM_MONTHLY = 1_330;

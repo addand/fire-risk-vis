@@ -10,6 +10,8 @@ import { successRateOf, simulatePath } from '../../src/domain/simulate.js';
 import { sequenceStats } from '../../src/adapters/presenters/chartViewModels.js';
 import { sequenceHint } from '../../src/adapters/presenters/chartTitles.js';
 import { presentComparison } from '../../src/adapters/presenters/summaryPresenter.js';
+import { incomeAmountAt } from '../../src/domain/cashflows.js';
+import { applyScenario } from '../../src/domain/scenarios.js';
 
 const tw = JSON.parse(readFileSync(new URL('../../public/data/tw_annual.json', import.meta.url)));
 const money = (v) => `NT$${Math.round(v).toLocaleString('en-US')}`;
@@ -34,15 +36,15 @@ describe('V4 range follows the answer (review P0)', () => {
 });
 
 describe('V6 caption comes from the data (review P0)', () => {
-  it('historical TW default: worst quarter about 23% ruined, not "almost all"', () => {
+  it('historical TW default: worst quarter about 25% ruined, not "almost all"', () => {
     const r = runSimulation(tw, INITIAL_INPUTS);
     const pts = r.paths.map((p, i) => ({ id: i, earlyReturn: p.earlyReturn, ruined: p.ruinAge !== null }));
     const st = sequenceStats(pts);
-    expect(st.worstQuarterRuined).toBeCloseTo(0.232, 3);
-    expect(st.ruined).toBe(125);
+    expect(st.worstQuarterRuined).toBeCloseTo(0.25, 3);
+    expect(st.ruined).toBe(135);
     const hint = sequenceHint(st);
     expect(hint).not.toContain('幾乎');
-    expect(hint).toContain(`耗盡的 125 條中，有 ${st.ruinedWithNegativeStart} 條`);
+    expect(hint).toContain(`耗盡的 135 條中，有 ${st.ruinedWithNegativeStart} 條`);
   });
 });
 
@@ -71,8 +73,8 @@ describe('historical and forward side by side (review P0)', () => {
     const { current, other } = both();
     const c = presentComparison({ current, other, inputs: INITIAL_INPUTS, money, goalLabel: '穩健' });
     expect(c.headers.map((h) => h.label)).toEqual(['歷史報酬', '前瞻報酬']);
-    expect(c.rows[0].cells[0].text).toBe(money(1_144_200 / 12));
-    expect(c.rows[0].cells[1].text).toBe(money(493_200 / 12));
+    expect(c.rows[0].cells[0].text).toBe(money(1_130_300 / 12));
+    expect(c.rows[0].cells[1].text).toBe(money(477_900 / 12));
     expect(c.conclusion).toContain('在兩種報酬假設下都沒有達到 95% 的目標');
   });
 });
@@ -130,5 +132,38 @@ describe('V5 groups and ranks stress tests (review P1)', async () => {
     expect(g[1].rows.map((r) => r.id)).toEqual(['crash1990', 'crash2000']);
     expect(g[1].rows[0].deltaPp).toBe(-32);
     expect(g[2].rows.map((r) => r.id)).toEqual(['highvol', 'boom']);
+  });
+});
+
+describe('second review: Taiwan rule fixes', () => {
+  it('勞保 can start at most 5 years before the statutory age', () => {
+    const b = taiwanBenefits({ ...INITIAL_INPUTS, birthYear: 1985, retireAge: 50, liClaimAge: 55 });
+    expect(b.statutoryAge).toBe(65);
+    expect(b.liClaimAge).toBe(60);
+    expect(b.liMonthly).toBeCloseTo(b.liAtStatutory * 0.8, 6);
+  });
+
+  it('勞退月領 is a fixed nominal amount: its real value falls 2% a year', () => {
+    const plan = planFromInputs(INITIAL_INPUTS);
+    const lp = plan.incomes.find((i) => i.id === 'lp');
+    expect(lp.realDecline).toBe(0.02);
+    expect(incomeAmountAt(lp, lp.startAge)).toBeCloseTo(lp.annual, 6);
+    expect(incomeAmountAt(lp, lp.startAge + 10)).toBeCloseTo(lp.annual / 1.02 ** 10, 6);
+    expect(incomeAmountAt(lp, lp.endAge)).toBe(0);
+    // 勞保 follows prices
+    expect(plan.incomes.find((i) => i.id === 'li').realDecline).toBeUndefined();
+  });
+});
+
+describe('second review: engine guards', () => {
+  it('findMaxWithdrawal stops when every spending passes (target 0, nothing to lose)', () => {
+    const r = findMaxWithdrawal(tw, { ...INITIAL_INPUTS, savings: 0, spending: 0, nhiMonthly: 0, upliftEnabled: false, npEnabled: false }, 0);
+    expect(Number.isFinite(r.spending)).toBe(true);
+  });
+
+  it('volatility ×1.5 never makes a stock lose more than everything', () => {
+    const market = [{ year: 1, stock: -0.9, bond: 0, cash: 0, inflation: 0 }, { year: 2, stock: 0.5, bond: 0, cash: 0, inflation: 0 }];
+    const out = applyScenario([{ startYear: 1, years: market }], { kind: 'volatility', factor: 3 }, market);
+    expect(Math.min(...out[0].years.map((y) => y.stock))).toBeGreaterThanOrEqual(-0.99);
   });
 });

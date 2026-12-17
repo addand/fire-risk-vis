@@ -20,14 +20,25 @@ export function laborInsuranceAnnual(monthlyAtStatutoryAge, claimAge, statutoryA
 }
 
 /**
+ * One income's amount at an age, in today's money. Most incomes are assumed
+ * to follow prices; an income paid as a fixed nominal amount (勞退月領) sets
+ * `realDecline`, the assumed inflation that shrinks its purchasing power
+ * each year after it starts.
+ * @param {{startAge:number, annual:number, endAge?:number, realDecline?:number}} inc
+ */
+export function incomeAmountAt(inc, age) {
+  if (age < inc.startAge || (inc.endAge !== undefined && age >= inc.endAge)) return 0;
+  const g = inc.realDecline ?? 0;
+  return g ? inc.annual / (1 + g) ** (age - inc.startAge) : inc.annual;
+}
+
+/**
  * Income received in a given age.
- * @param {Array<{startAge:number, annual:number, endAge?:number}>} incomes
+ * @param {Array<{startAge:number, annual:number, endAge?:number, realDecline?:number}>} incomes
  */
 export function incomeAt(incomes, age) {
   let total = 0;
-  for (const inc of incomes) {
-    if (age >= inc.startAge && (inc.endAge === undefined || age < inc.endAge)) total += inc.annual;
-  }
+  for (const inc of incomes) total += incomeAmountAt(inc, age);
   return total;
 }
 

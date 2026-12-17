@@ -14,8 +14,12 @@ import { withdrawalAt } from './cashflows.js';
  * @property {Array<{startAge:number, years:number, annual:number}>} [shocks]  fixed extra costs, e.g. premiums
  * @property {{tiers:Array<{age:number,pct:number}>, care?:{age:number,annual:number}|null, growth?:number}} [uplift]  old-age spending uplift (醫療 %) and long-term care (長照, fixed amount)
  * @property {Array<{age:number, amount:number}>} [lumps]  one-off inflows, e.g. 勞保老年一次金
- * @property {{trigger:number, cut:number}|null} [flex]  flexible spending: in a year that starts with the
- *   portfolio below `trigger` × savings (real), base spending is cut by `cut` (guardrail rule)
+ * @property {{trigger:number, cut:number}|null} [flex]  flexible spending (Guyton & Klinger's
+ *   capital-preservation guardrail): in a year whose withdrawal rate (that year's full withdrawal ÷
+ *   the portfolio at the start of the year) is above (1 + trigger) × the first year's rate, base
+ *   spending is cut by `cut`. A year with nothing to withdraw never triggers, and, as in Guyton &
+ *   Klinger, the rule stops 15 years before the end of the plan, when a falling balance is the plan
+ *   working as intended rather than a warning.
  */
 
 /**
@@ -46,7 +50,8 @@ export function simulatePath(plan, sequence, needs = null, returns = null, cutNe
   let ruinAge = null;
   let cutYears = 0;
   let firstCutAge = null;
-  const flexFloor = plan.flex ? plan.flex.trigger * plan.savings : -Infinity;
+  const flexRate = flexRateLimit(plan, needs);
+  const flexUntil = n - FLEX_LAST_YEARS;
   if (plan.flex && !cutNeeds) cutNeeds = cutNeedsByYear(plan, needs ?? needsByYear(plan));
   const realReturns = [];
   real[0] = b;
@@ -60,7 +65,7 @@ export function simulatePath(plan, sequence, needs = null, returns = null, cutNe
     }
     if (ruinAge === null) {
       let need = needs ? needs[t] : withdrawalAt(plan, plan.retireAge + t);
-      if (b < flexFloor) {
+      if (t < flexUntil && need > 0 && need > flexRate * b) {
         need = cutNeeds[t];
         cutYears++;
         if (firstCutAge === null) firstCutAge = plan.retireAge + t;
@@ -85,6 +90,22 @@ export function simulatePath(plan, sequence, needs = null, returns = null, cutNe
     cutYears,
     firstCutAge,
   };
+}
+
+/** Guyton & Klinger switch the cut rule off for the last 15 years of the plan. */
+export const FLEX_LAST_YEARS = 15;
+
+/**
+ * Flexible spending trigger: the withdrawal rate above which a year's base
+ * spending is cut, = (1 + trigger) × the first year's withdrawal rate.
+ * Infinity when flexible spending is off.
+ */
+export function flexRateLimit(plan, needs = null) {
+  if (!plan.flex || !(plan.savings > 0)) return Infinity;
+  const first = needs ? needs[0] : withdrawalAt(plan, plan.retireAge);
+  const base = first > 0 ? first : plan.spending / (1 - (plan.taxRate ?? 0));
+  if (!(base > 0)) return Infinity;
+  return (1 + plan.flex.trigger) * (base / plan.savings);
 }
 
 /**
@@ -135,7 +156,8 @@ export function simulateAll(plan, sequences) {
 export function successRateOf(plan, sequences) {
   const needs = needsByYear(plan);
   const cutNeeds = plan.flex ? cutNeedsByYear(plan, needs) : null;
-  const flexFloor = plan.flex ? plan.flex.trigger * plan.savings : -Infinity;
+  const flexRate = flexRateLimit(plan, needs);
+  const flexUntil = plan.years - FLEX_LAST_YEARS;
   const lumpAt = new Map();
   for (const l of plan.lumps ?? []) lumpAt.set(l.age - plan.retireAge, (lumpAt.get(l.age - plan.retireAge) ?? 0) + l.amount);
   let ok = 0;
@@ -145,7 +167,7 @@ export function successRateOf(plan, sequences) {
     let ruined = false;
     for (let t = 0; t < plan.years; t++) {
       if (lumpAt.size) b += lumpAt.get(t) ?? 0;
-      const need = b < flexFloor ? cutNeeds[t] : needs[t];
+      const need = t < flexUntil && needs[t] > 0 && needs[t] > flexRate * b ? cutNeeds[t] : needs[t];
       if (need > b) { ruined = true; break; }
       b = (b - need) * (1 + r[t]);
     }

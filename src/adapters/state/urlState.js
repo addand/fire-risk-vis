@@ -47,7 +47,7 @@ const KEYS = {
   care: ['ltcMonthly', Number],
   careAge: ['ltcAge', Number],
   flex: ['flexEnabled', (v) => v === '1'],
-  flexT: ['flexTriggerPct', Number],
+  flexR: ['flexRatePct', Number],
   flexC: ['flexCutPct', Number],
 };
 

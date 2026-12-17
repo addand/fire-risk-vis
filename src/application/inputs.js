@@ -8,6 +8,7 @@ import {
   laborPensionMonthly,
   NHI_CLASS6_MONTHLY,
   NP_PREMIUM_MONTHLY,
+  LP_ASSUMED_INFLATION,
 } from '../domain/taiwanBenefits.js';
 import { lifeExpectancy } from '../domain/lifeTable.js';
 
@@ -65,8 +66,8 @@ export const DEFAULT_INPUTS = Object.freeze({
   ltcMonthly: 0, // 長照：每月固定金額（今天的購買力），不隨基本支出縮放
   ltcAge: 75,
   upliftGrowthPct: 0, // 加成部分每年額外實質成長（醫療通膨情境）
-  flexEnabled: false, // 彈性支出：資產跌破門檻的那一年少花
-  flexTriggerPct: 80, // 門檻：起始資產的百分比（實質）
+  flexEnabled: false, // 彈性支出：當年提領率超過門檻的那一年少花（Guyton & Klinger 護欄）
+  flexRatePct: 20, // 門檻：提領率比第一年高出幾 %（20 = 第一年提領率的 1.2 倍）
   flexCutPct: 10, // 少花基本支出的百分比
   // 熱圖與「晚 5 年退休」用：每多工作一年，退休時資產多存多少（不計報酬）；本網站不模擬存錢期
   extraSavePerYear: 0,
@@ -111,7 +112,8 @@ export function horizonYears(inp) {
  */
 export function taiwanBenefits(inp) {
   const statutoryAge = laborInsuranceStatutoryAge(inp.birthYear);
-  const liClaimAge = Math.max(inp.liClaimAge, inp.retireAge);
+  // 最早只能比法定年齡提前 5 年請領（減給 20%），也不會在退休前開始領
+  const liClaimAge = Math.max(inp.liClaimAge, inp.retireAge, statutoryAge - 5);
   const liAtStatutory = laborInsuranceMonthly({ salary: inp.liSalary, years: inp.liYears });
   const liMonthly = liAtStatutory > 0 ? laborInsuranceAnnual(liAtStatutory, liClaimAge, statutoryAge) / 12 : 0;
   const liLump = liAtStatutory === 0 && inp.liYears > 0 ? laborInsuranceLumpSum({ salary: inp.liSalary, years: inp.liYears }) : 0;
@@ -146,7 +148,8 @@ export function planFromInputs(inp) {
   if (tw.npMonthly > 0) incomes.push({ id: 'np', startAge: 65, annual: tw.npMonthly * 12 });
   // 勞退一次金 is only paid from age 60 (or the chosen later age), not on the retirement day
   if (tw.lpLump > 0) lumps.push({ id: 'lp', age: tw.lpAge, amount: tw.lpLump });
-  if (tw.lpMonthly > 0) incomes.push({ id: 'lp', startAge: tw.lpAge, endAge: tw.lpAge + tw.lpYears, annual: tw.lpMonthly * 12 });
+  // 勞退月領是固定的名目金額，不跟物價調整：購買力每年依假設通膨縮水
+  if (tw.lpMonthly > 0) incomes.push({ id: 'lp', startAge: tw.lpAge, endAge: tw.lpAge + tw.lpYears, annual: tw.lpMonthly * 12, realDecline: LP_ASSUMED_INFLATION });
   if (inp.nhiMonthly > 0) shocks.push({ id: 'nhi', startAge: inp.retireAge, years: 200, annual: inp.nhiMonthly * 12 });
   if (tw.npPremiumYears > 0) shocks.push({ id: 'npPremium', startAge: tw.npPremiumFrom, years: tw.npPremiumYears, annual: NP_PREMIUM_MONTHLY * 12 });
   const uplift = inp.upliftEnabled
@@ -175,7 +178,7 @@ export function planFromInputs(inp) {
     shocks,
     lumps,
     uplift,
-    flex: inp.flexEnabled ? { trigger: inp.flexTriggerPct / 100, cut: inp.flexCutPct / 100 } : null,
+    flex: inp.flexEnabled ? { trigger: inp.flexRatePct / 100, cut: inp.flexCutPct / 100 } : null,
   };
 }
 

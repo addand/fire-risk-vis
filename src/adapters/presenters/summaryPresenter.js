@@ -137,7 +137,7 @@ export function presentSummary({ report, maxWithdrawal, inputs, dataset, money, 
 
   if (report.flex) {
     const F = report.flex;
-    const rule = `資產跌破起始的 ${Math.round(F.trigger * 100)}% 時，那一年少花 ${Math.round(F.cut * 100)}%`;
+    const rule = `提領率比第一年高出 ${Math.round(F.trigger * 100)}% 的那一年，少花 ${Math.round(F.cut * 100)}%`;
     const per100 = Math.round(F.cutShare * 100);
     lines.push(
       per100 === 0
@@ -152,7 +152,7 @@ export function presentSummary({ report, maxWithdrawal, inputs, dataset, money, 
     );
   } else if (flexAlt) {
     lines.push([
-      { text: `如果資產跌破起始的 ${inputs.flexTriggerPct}% 時那一年少花 ${inputs.flexCutPct}%，成功率會從 ${pct(report.successRate, 0)} 變成 ` },
+      { text: `如果提領率比第一年高出 ${inputs.flexRatePct}% 的那一年少花 ${inputs.flexCutPct}%，成功率會從 ${pct(report.successRate, 0)} 變成 ` },
       { text: pct(flexAlt.successRate, 0), strong: true },
       { text: '（可在左側「彈性支出」開啟）。' },
     ]);

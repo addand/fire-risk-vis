@@ -1,4 +1,4 @@
-import { cashflowBreakdown } from '../domain/cashflows.js';
+import { cashflowBreakdown, incomeAmountAt } from '../domain/cashflows.js';
 import { planFromInputs } from './inputs.js';
 
 /**
@@ -13,7 +13,7 @@ export function cashflowTable(inputs) {
     const b = cashflowBreakdown(plan, age);
     const bySource = {};
     for (const inc of plan.incomes) {
-      bySource[inc.id] = age >= inc.startAge && (inc.endAge === undefined || age < inc.endAge) ? inc.annual : 0;
+      bySource[inc.id] = incomeAmountAt(inc, age);
     }
     const here = (plan.lumps ?? []).filter((l) => l.age === age);
     const lump = here.reduce((s, l) => s + l.amount, 0);

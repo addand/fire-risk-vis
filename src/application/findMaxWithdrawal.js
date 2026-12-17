@@ -22,7 +22,7 @@ export function findMaxWithdrawal(
   const base = planFromInputs(inputs);
   const rateAt = (spending) => successRateOf({ ...base, spending }, sequences);
   let lo = 0;
-  let hi = Math.max(base.savings * 0.2, base.spending * 2);
+  let hi = Math.max(base.savings * 0.2, base.spending * 2, 1000);
   const first = (spending) => withdrawalAt({ ...base, spending }, base.retireAge);
   const pack = (spending) => ({
     spending,
@@ -32,7 +32,8 @@ export function findMaxWithdrawal(
     firstRate: base.savings > 0 ? first(spending) / base.savings : 0,
   });
   if (rateAt(lo) < target) return pack(0);
-  while (rateAt(hi) >= target) hi *= 2;
+  // with target 0 (or a plan that never fails) every spending passes: stop at a cap
+  for (let k = 0; k < 40 && rateAt(hi) >= target; k++) hi *= 2;
   for (let i = 0; i < iterations && hi - lo > step; i++) {
     const mid = (lo + hi) / 2;
     if (rateAt(mid) >= target) lo = mid;

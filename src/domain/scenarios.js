@@ -57,7 +57,8 @@ export function applyScenario(sequences, scenario, marketYears) {
       const mean = marketYears.reduce((s, m) => s + m.stock, 0) / marketYears.length;
       return sequences.map((s) => ({
         startYear: s.startYear,
-        years: s.years.map((m) => ({ ...m, stock: mean + scenario.factor * (m.stock - mean) })),
+        // a stock can't lose more than everything
+        years: s.years.map((m) => ({ ...m, stock: Math.max(-0.99, mean + scenario.factor * (m.stock - mean)) })),
       }));
     }
     default:
