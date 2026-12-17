@@ -135,6 +135,15 @@ export function createFanChart(root, highlight) {
       g.append('text').attr('x', 6).attr('y', 28).attr('font-size', 12).attr('font-weight', 700).attr('fill', COLORS.ink)
         .text((picked && picked.id === highlighted ? `最接近 ${picked.age} 歲 ${picked.key.toUpperCase()} 的一條實際路徑` : p.startYear ? `${p.startYear} 年退休` : '選取的模擬路徑') + (p.ruinAge ? `，${p.ruinAge} 歲耗盡` : '，撐過全期'));
     }
+    if (group || (highlighted !== null && f.paths[highlighted])) {
+      // one tap to drop the brushed group or the picked path
+      const btn = g.append('g').attr('class', 'clear-sel').attr('role', 'button').attr('tabindex', 0)
+        .attr('transform', `translate(${iw - 74},${-4})`).style('cursor', 'pointer');
+      btn.append('rect').attr('width', 74).attr('height', 22).attr('rx', 11).attr('fill', '#fff').attr('stroke', COLORS.axis);
+      btn.append('text').attr('x', 37).attr('y', 15).attr('text-anchor', 'middle').attr('font-size', 11.5).attr('fill', COLORS.ink).text('清除選取');
+      const clear = () => { picked = null; highlight.setGroup(null); highlight.set(null); };
+      btn.on('click', clear).on('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); clear(); } });
+    }
     if (f.checkAge) {
       g.append('line').attr('x1', x(f.checkAge)).attr('x2', x(f.checkAge)).attr('y1', 0).attr('y2', ih).attr('stroke', COLORS.ink).attr('stroke-dasharray', '2 3');
     }

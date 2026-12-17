@@ -1,5 +1,5 @@
 import * as d3 from 'd3';
-import { card, COLORS } from './common.js';
+import { card, COLORS, axisBreak } from './common.js';
 import { showTooltip, hideTooltip } from '../tooltip.js';
 
 /**
@@ -107,6 +107,7 @@ export function createScenarioChart(root) {
       }
       g.append('g').attr('class', 'axis').attr('transform', `translate(0,${yPos})`)
         .call(d3.axisBottom(sx).ticks(4).tickFormat(d3.format('.0%')));
+      if (sx.domain()[0] > 0) axisBreak(g, { vertical: false, at: yPos });
       R.append('g').attr('class', 'axis').attr('transform', `translate(0,${yPos})`).call(d3.axisBottom(x).ticks(4).tickFormat(vm.compact));
     },
   };

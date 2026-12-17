@@ -1,5 +1,5 @@
 import * as d3 from 'd3';
-import { card, COLORS, MARGIN, previousOf, GHOST } from './common.js';
+import { card, COLORS, MARGIN, previousOf, GHOST, axisBreak } from './common.js';
 import { showTooltip, hideTooltip } from '../tooltip.js';
 
 /** V4: success rate vs withdrawal rate, with goal line and the max feasible spending. */
@@ -17,7 +17,7 @@ export function createWithdrawalCurve(root) {
       const { svg, width, height } = card(root, {
         eyebrow: vm.titles?.v4.eyebrow ?? '',
         title: vm.titles?.v4.title ?? 'V4　提領率與成功率：每年最多能花多少？',
-        hint: `橫軸是基本支出率（每年基本支出 ÷ 退休時資產），不含保費與老年加成。曲線跌破紫色目標線的位置，就是在你的風險偏好下最高可行的基本支出。實心點是目前設定。橫軸範圍跟著答案調整。${prev ? '灰色虛線 = 改設定之前的曲線。' : ''}${c.maxSpending <= 0 ? '目前的設定下，就算完全不花也達不到目標。' : ''}`,
+        hint: `橫軸是基本支出率（每年基本支出 ÷ 退休時資產），不含保費與老年加成。曲線跌破紫色目標線的位置，就是在你的風險偏好下最高可行的基本支出。實心點是目前設定。橫軸範圍跟著答案調整。${prev ? '灰色虛線 = 改設定之前的曲線。' : ''}${c.maxSpending <= 0 ? '目前的設定下，就算完全不花也達不到目標。' : ''}縱軸不從 0 開始，是為了看清楚目標附近的變化。`,
         height: 280,
       });
       const W = width();
@@ -75,6 +75,7 @@ export function createWithdrawalCurve(root) {
         .call((s) => s.selectAll('.tick').append('text').attr('y', 28).attr('fill', COLORS.quiet).text((r) => vm.compact(r * savings)))
         .call((s) => s.append('text').attr('x', iw).attr('y', 44).attr('fill', COLORS.quiet).attr('text-anchor', 'end').text('基本支出率／每年基本支出'));
       g.append('g').attr('class', 'axis').call(d3.axisLeft(y).ticks(5).tickFormat(d3.format('.0%')));
+      if (y.domain()[0] > 0) axisBreak(g, { at: ih, label: `縱軸從 ${Math.round(y.domain()[0] * 100)}% 起，不是 0` });
       g.append('rect').attr('width', iw).attr('height', ih).attr('fill', 'transparent')
         .on('mousemove', (e) => {
           const r = x.invert(d3.pointer(e)[0]);

@@ -48,17 +48,23 @@ export function createTailLens(root, highlight) {
     const g = svg.append('g').attr('transform', `translate(${MARGIN.left},${MARGIN.top})`);
     const x = d3.scaleLinear().domain([t.startAge, t.endAge]).range([0, iw]);
 
-    // y: floor 0; ceiling from p75 and the tail paths, not p95, so the tail isn't squashed
+    // y: floor 0; ceiling from the tail paths themselves (and the starting balance), not from the
+    // bands: on Taiwan history p75 reaches 20億 and would flatten the tail onto the axis.
+    // The bands are clipped at the top so they stay as faint context.
     const tailMax = d3.max(t.tail, (p) => d3.max(p.values)) ?? 0;
-    const p75Max = d3.max(t.bands, (b) => b.p75) ?? 1;
-    const yMax = Math.max(p75Max, tailMax) * 1.1 || 1;
-    const y = d3.scaleLinear().domain([0, yMax]).nice().range([ih, 0]).clamp(true);
+    const startBal = t.tail[0]?.values[0] ?? 0;
+    const yMax = Math.max(tailMax, startBal * 1.2) * 1.1 || 1;
+    const y = d3.scaleLinear().domain([0, yMax]).nice().range([ih, 0]);
+    const clipId = `v2clip-${Math.random().toString(36).slice(2, 8)}`;
+    svg.append('defs').append('clipPath').attr('id', clipId).append('rect').attr('width', iw).attr('height', ih);
+    const bandsCut = d3.max(t.bands, (b) => b.p95) > y.domain()[1];
 
     g.append('g').attr('class', 'grid').call(d3.axisLeft(y).ticks(5).tickSize(-iw).tickFormat(''));
     const area = (lo, hi) => d3.area().x((d) => x(d.age)).y0((d) => y(d[lo])).y1((d) => y(d[hi]));
-    g.append('path').datum(t.bands).attr('fill', COLORS.blueLight).attr('opacity', 0.55).attr('d', area('p5', 'p95'));
-    g.append('path').datum(t.bands).attr('fill', COLORS.blueMid).attr('opacity', 0.45).attr('d', area('p25', 'p75'));
-    g.append('path').datum(t.bands).attr('fill', 'none').attr('stroke', COLORS.blue).attr('stroke-opacity', 0.7).attr('stroke-width', 2)
+    const bg = g.append('g').attr('clip-path', `url(#${clipId})`);
+    bg.append('path').datum(t.bands).attr('fill', COLORS.blueLight).attr('opacity', 0.55).attr('d', area('p5', 'p95'));
+    bg.append('path').datum(t.bands).attr('fill', COLORS.blueMid).attr('opacity', 0.45).attr('d', area('p25', 'p75'));
+    bg.append('path').datum(t.bands).attr('fill', 'none').attr('stroke', COLORS.blue).attr('stroke-opacity', 0.7).attr('stroke-width', 2)
       .attr('d', d3.line().x((d) => x(d.age)).y((d) => y(d.p50)));
     g.append('line').attr('x1', 0).attr('x2', iw).attr('y1', y(0)).attr('y2', y(0)).attr('stroke', COLORS.ruin).attr('stroke-width', 1);
 
@@ -112,7 +118,7 @@ export function createTailLens(root, highlight) {
       const tw = label.node().getComputedTextLength();
       const rightSide = ex + 8 + tw <= iw;
       // lift the label clear of the tail bundle and connect it with a leader line
-      const ly = Math.max(30, Math.min(ey, y(p75Max * 0.25)) - 24);
+      const ly = Math.max(30, Math.min(ey, y(y.domain()[1] * 0.25)) - 24);
       g.insert('line', () => label.node()).attr('x1', ex).attr('y1', ey).attr('x2', ex).attr('y2', ly + 4).attr('stroke', COLORS.ink).attr('stroke-width', 1);
       label
         .attr('x', rightSide ? ex + 6 : ex - 6)
@@ -122,7 +128,7 @@ export function createTailLens(root, highlight) {
     }
 
     g.append('text').attr('x', 4).attr('y', 12).attr('font-size', 11).attr('fill', COLORS.quiet)
-      .text(`最差 ${t.tail.length} 條路徑（共 ${t.pathCount.toLocaleString('en-US')} 條，耗盡 ${t.failedCount.toLocaleString('en-US')} 條）`);
+      .text(`最差 ${t.tail.length} 條路徑（共 ${t.pathCount.toLocaleString('en-US')} 條，耗盡 ${t.failedCount.toLocaleString('en-US')} 條）${bandsCut ? '；縱軸只放大到最差路徑的範圍，上方區間被裁掉' : ''}`);
     ageAxis(g, x, ih);
     g.append('g').attr('class', 'axis').call(d3.axisLeft(y).ticks(5).tickFormat(vm.compact));
   }

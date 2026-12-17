@@ -5,8 +5,10 @@ import { showTooltip, hideTooltip } from '../tooltip.js';
 /** V6: sequence-of-returns risk — first-10-year real return vs terminal balance. */
 export function createSequenceRisk(root, highlight) {
   let dots = null;
+  let clearBrush = null;
   highlight.onGroup((sel) => {
     if (dots) dots.attr('opacity', (p) => (!sel || sel.ids.has(p.id) ? 1 : 0.25));
+    if (!sel && clearBrush) clearBrush();
   });
   highlight.on((id) => {
     if (!dots) return;
@@ -54,6 +56,7 @@ export function createSequenceRisk(root, highlight) {
         });
       });
       brushG.call(brush);
+      clearBrush = () => brushG.call(brush.move, null);
       brushG.select('.selection').attr('fill', COLORS.goal).attr('fill-opacity', 0.12).attr('stroke', COLORS.goal);
       const jitter = d3.randomLcg(42);
       const r = pts.length > 500 ? 2.5 : 4;

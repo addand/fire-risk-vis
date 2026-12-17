@@ -23,10 +23,16 @@ export function renderSummary(root, vm, actions = null) {
     }
     root.append(p);
   }
+  // the method notes are folded under one plain question, so V0 reads conclusion → numbers → buttons
+  const notes = document.createElement('details');
+  notes.className = 'caveat-box';
+  const sum = document.createElement('summary');
+  sum.textContent = vm.summary.compare && vm.summary.why ? vm.summary.why : '這些數字怎麼算、有哪些限制';
   const c = document.createElement('p');
   c.className = 'caveat';
   c.textContent = vm.summary.caveat;
-  root.append(c);
+  notes.append(sum, c);
+  root.append(notes);
   if (actions) root.append(explorePart(vm, actions));
 }
 
@@ -72,7 +78,13 @@ function explorePart(vm, actions) {
   pin.textContent = '釘選目前方案';
   pin.disabled = !actions.canPin;
   pin.addEventListener('click', actions.pin);
-  pinRow.append(pin, actions.canPin ? ' 先釘選，再調整左側設定，就能並排比較（最多 3 個）。' : ' 已釘選 3 個方案。');
+  pinRow.append(pin, actions.canPin ? ' 先釘選，再調整設定，就能並排比較（最多 3 個）。' : ' 已釘選 3 個方案。');
+  const share = document.createElement('button');
+  share.type = 'button';
+  share.className = 'seg share';
+  share.textContent = '複製這個方案的連結';
+  share.addEventListener('click', () => copyLink(share));
+  pinRow.append(' ', share);
   box.append(pinRow);
   if (actions.pins) {
     const wrap = document.createElement('div');
@@ -158,4 +170,28 @@ function compareTable(cmp) {
     }
   }
   return t;
+}
+
+/** The page address already holds every setting (#…), so the link reopens this plan. */
+async function copyLink(btn) {
+  const url = window.location.href;
+  let ok = false;
+  try {
+    await navigator.clipboard.writeText(url);
+    ok = true;
+  } catch {
+    // older browsers or no permission: fall back to a hidden text field
+    const ta = document.createElement('textarea');
+    ta.value = url;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.append(ta);
+    ta.select();
+    try { ok = document.execCommand('copy'); } catch { ok = false; }
+    ta.remove();
+  }
+  const old = btn.textContent;
+  btn.textContent = ok ? '已複製連結' : '無法複製，請直接複製網址列';
+  setTimeout(() => { btn.textContent = old; }, 2000);
 }

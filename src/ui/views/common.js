@@ -122,3 +122,25 @@ export function markStale(root, stale) {
   root.classList.toggle('stale', stale);
   if (stale && !root.hasChildNodes()) root.innerHTML = '<p class="hint">計算中…</p>';
 }
+
+/**
+ * Axis-break mark (≈) where a percentage axis does not start at 0, so a
+ * steep-looking slope is not read as a bigger change than it is.
+ * vertical: mark at the bottom of a y axis at (0, ih); otherwise at the left
+ * end of an x axis at (0, y0).
+ */
+export function axisBreak(g, { vertical = true, at, label = '' }) {
+  const m = g.append('g').attr('class', 'axis-break').attr('pointer-events', 'none');
+  const path = 'M-6,3 L-2,-3 L2,3 L6,-3';
+  if (vertical) {
+    m.attr('transform', `translate(0,${at - 6})`);
+    m.append('rect').attr('x', -7).attr('y', -6).attr('width', 14).attr('height', 9).attr('fill', '#fff');
+    m.append('path').attr('d', path).attr('fill', 'none').attr('stroke', COLORS.ink).attr('stroke-width', 1.2);
+    if (label) m.append('text').attr('x', 8).attr('y', 4).attr('font-size', 10.5).attr('fill', COLORS.quiet).text(label);
+  } else {
+    m.attr('transform', `translate(6,${at}) rotate(90)`);
+    m.append('rect').attr('x', -7).attr('y', -6).attr('width', 14).attr('height', 9).attr('fill', '#fff');
+    m.append('path').attr('d', path).attr('fill', 'none').attr('stroke', COLORS.ink).attr('stroke-width', 1.2);
+  }
+  return m;
+}

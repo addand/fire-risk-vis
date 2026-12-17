@@ -66,6 +66,24 @@ function comparisonConclusion(cols, inputs, money) {
   return `${now}，用${MODE_LABEL[good.mode]}達到 ${goal} 的目標，用${MODE_LABEL[bad.mode]}只有 ${pct(bad.report.successRate, 0)}。兩種假設差很多，別只看比較樂觀的那一個。`;
 }
 
+/** Annualized real stock return over the whole dataset. */
+export function realStockCagr(dataset) {
+  let g = 1;
+  for (const m of dataset.years) g *= (1 + m.stock) / (1 + m.inflation);
+  return g ** (1 / dataset.years.length) - 1;
+}
+
+/**
+ * One sentence that explains the gap between the two columns, shown as the
+ * label of the folded notes, e.g. 「台股 1975–2025 年實質年化約 11.5%，前瞻假設只用 5%。」
+ */
+export function whyTheyDiffer(dataset, inputs) {
+  const hist = realStockCagr(dataset);
+  const what = dataset.id === 'tw' ? '台股' : '美股';
+  const era = dataset.id === 'tw' ? '，包含 1980 年代的高成長與泡沫' : '';
+  return `為什麼兩欄差這麼多？${what} ${dataset.firstYear}–${dataset.lastYear} 年的股票實質年化報酬約 ${(hist * 100).toFixed(1)}%${era}；前瞻假設只用 ${inputs.fwdStockPct}%。`;
+}
+
 /** Model-uncertainty note: resampled paths are not independent histories. */
 function independentNote(dataset, years, n) {
   const total = dataset.years.length;
@@ -137,7 +155,7 @@ export function presentSummary({ report, maxWithdrawal, inputs, dataset, money, 
 
   if (report.flex) {
     const F = report.flex;
-    const rule = `提領率比第一年高出 ${Math.round(F.trigger * 100)}% 的那一年，少花 ${Math.round(F.cut * 100)}%`;
+    const rule = `提領率比第一年高出 ${Math.round(F.trigger * 100)}% 的年份，少花 ${Math.round(F.cut * 100)}%`;
     const per100 = Math.round(F.cutShare * 100);
     lines.push(
       per100 === 0
@@ -152,7 +170,7 @@ export function presentSummary({ report, maxWithdrawal, inputs, dataset, money, 
     );
   } else if (flexAlt) {
     lines.push([
-      { text: `如果提領率比第一年高出 ${inputs.flexRatePct}% 的那一年少花 ${inputs.flexCutPct}%，成功率會從 ${pct(report.successRate, 0)} 變成 ` },
+      { text: `如果在提領率比第一年高出 ${inputs.flexRatePct}% 的年份少花 ${inputs.flexCutPct}%，成功率會從 ${pct(report.successRate, 0)} 變成 ` },
       { text: pct(flexAlt.successRate, 0), strong: true },
       { text: '（可在左側「彈性支出」開啟）。' },
     ]);
@@ -183,5 +201,5 @@ export function presentSummary({ report, maxWithdrawal, inputs, dataset, money, 
       ? ` 台灣資料：2003 年前沒有官方報酬指數，股利以 2003 年後平均（每年約 ${((dataset.assumedDividendYield ?? 0) * 100).toFixed(1)}%）補上；1995 年前債券以一年期存款利率代替。`
       : '';
   const fwdNote = ` 前瞻報酬（股 ${inputs.fwdStockPct}%、債 ${inputs.fwdBondPct}%、現金 ${inputs.fwdCashPct}%，實質）：保留每一年的漲跌形狀與股債相關性，只把各資產的長期平均實質報酬平移到這些數字。`;
-  return { lines, compare, caveat: caveat + twNote + fwdNote, frequency: naturalFrequencySentence(report, inputs) };
+  return { lines, compare, caveat: caveat + twNote + fwdNote, why: whyTheyDiffer(dataset, inputs), frequency: naturalFrequencySentence(report, inputs) };
 }
