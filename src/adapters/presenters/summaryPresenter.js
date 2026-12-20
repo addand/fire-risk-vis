@@ -23,13 +23,28 @@ export function naturalFrequencySentence(report, inputs) {
   return `模擬了 ${n} 種${unit}，其中 ${failed.toLocaleString('en-US')} 種（${pct(failed / report.pathCount)}）半路就把錢花光，最早 ${report.earliestRuinAge} 歲、大多在 ${median} 歲左右用完。`;
 }
 
-const MODE_LABEL = { historical: '歷史報酬', forward: '前瞻報酬' };
-const MODE_PLAIN = { historical: '過去市場經驗', forward: '保守前瞻預測' };
+const MODE_LABEL = { historical: '照過去 50 年（偏樂觀）', forward: '機構保守預估（偏保守）' };
+const MODE_PLAIN = { historical: '過去 50 年歷史經驗', forward: '機構保守預估' };
+
+function modeSub(mode, dataset, inputs) {
+  if (mode === 'historical') {
+    if (dataset?.id === 'tw' && dataset.years?.[0]?.usStock !== undefined) {
+      const us = (realStockCagr(dataset, 'usStock') * 100).toFixed(1);
+      const tw = (realStockCagr(dataset, 'twStock') * 100).toFixed(1);
+      return `${dataset.firstYear}–${dataset.lastYear} 實績：台股 ~${tw}%・美股 ~${us}%（扣通膨）`;
+    }
+    return dataset ? `${dataset.firstYear}–${dataset.lastYear} 實際歷史漲跌` : '照過去歷史實際漲跌';
+  }
+  if (dataset?.id === 'tw' && dataset.years?.[0]?.usStock !== undefined) {
+    return `美股 ${inputs.fwdUsStockPct}%・台股 ${inputs.fwdStockPct}%・美債 ${inputs.fwdBondPct}%（扣通膨）`;
+  }
+  return `股票 ${inputs.fwdStockPct}%・債券 ${inputs.fwdBondPct}%（扣通膨）`;
+}
 
 /**
  * Historical vs forward-looking returns side by side in plain language.
  */
-export function presentComparison({ current, other, inputs, money, goalLabel }) {
+export function presentComparison({ current, other, inputs, dataset = null, money, goalLabel }) {
   const cols = [current, other].sort((x, y) => (x.mode === 'historical' ? -1 : 1) - (y.mode === 'historical' ? -1 : 1));
   const endAge = inputs.planEndAge ?? inputs.retireAge + current.report.plan.years;
   const saving = cols.every((c) => c.required);
@@ -58,7 +73,12 @@ export function presentComparison({ current, other, inputs, money, goalLabel }) 
       }]
     : [];
   return {
-    headers: cols.map((c) => ({ label: MODE_LABEL[c.mode], active: c === current })),
+    headers: cols.map((c) => ({
+      mode: c.mode,
+      label: MODE_LABEL[c.mode],
+      sub: modeSub(c.mode, dataset, inputs),
+      active: c === current,
+    })),
     rows: [
       ...saveRow,
       {
@@ -118,7 +138,7 @@ function comparisonConclusion(cols, inputs, money) {
   }
   const good = cols[ok.indexOf(true)];
   const bad = cols[ok.indexOf(false)];
-  return `${now}，照${MODE_LABEL[good.mode]}有達到 ${goal} 目標，但換成${MODE_LABEL[bad.mode]}只剩 ${pct(bad.report.successRate, 0)}——兩邊差距很大，別只看樂觀那邊。`;
+  return `${now}，照${MODE_PLAIN[good.mode]}有達到 ${goal} 目標，但換成${MODE_PLAIN[bad.mode]}只剩 ${pct(bad.report.successRate, 0)}——兩邊差距很大，別只看樂觀那邊。`;
 }
 
 /** Annualized real return of one asset (default: stock) over the whole dataset. */
@@ -191,6 +211,7 @@ export function presentSummary({ report, maxWithdrawal, inputs, dataset, money, 
         current: { mode: inputs.returnMode === 'forward' ? 'forward' : 'historical', maxW: maxWithdrawal, report, required },
         other: { mode: inputs.returnMode === 'forward' ? 'historical' : 'forward', maxW: otherMaxW, report: otherReport, required: otherRequired },
         inputs,
+        dataset,
         money,
         goalLabel,
       })

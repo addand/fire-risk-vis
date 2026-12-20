@@ -116,7 +116,7 @@ function renderKpiBar(vm) {
   const req = vm.snapshot.required;
   const maxMonth = vm.snapshot.maxSpending / 12;
   const ruinAge = vm.snapshot.medianRuinAge;
-  const modeLabel = vm.inputs.returnMode === 'forward' ? '前瞻報酬' : '歷史報酬';
+  const modeLabel = vm.inputs.returnMode === 'forward' ? '機構保守預估' : '照過去50年';
 
   bar.innerHTML = '';
   const iconWrap = document.createElement('div');
@@ -167,7 +167,7 @@ controller.subscribeStatus(({ busy }) => {
   const badge = document.querySelector('#kpi-bar .kpi-mode');
   if (badge && lastVm) {
     badge.classList.toggle('busy', busy);
-    const modeLabel = lastVm.inputs.returnMode === 'forward' ? '前瞻報酬' : '歷史報酬';
+    const modeLabel = lastVm.inputs.returnMode === 'forward' ? '機構保守預估' : '照過去50年';
     badge.textContent = busy ? '運算中…' : `${modeLabel}・${lastVm.inputs.retireAge}歲退`;
   }
 });

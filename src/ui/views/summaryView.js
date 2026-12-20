@@ -54,7 +54,7 @@ export function renderSummary(root, vm, actions = null) {
   hero.append(waffleWrap, textCol);
   root.append(hero);
 
-  if (cmp) root.append(compareTable(cmp));
+  if (cmp) root.append(compareTable(cmp, actions?.apply));
 
   // Tuck all methodological & tax notes into one clean expandable drawer
   const notes = document.createElement('details');
@@ -174,7 +174,7 @@ function pinsTable(p, unpin) {
   return t;
 }
 
-function compareTable(cmp) {
+function compareTable(cmp, onApply = null) {
   const t = document.createElement('table');
   t.className = 'compare';
   const head = t.createTHead().insertRow();
@@ -182,12 +182,28 @@ function compareTable(cmp) {
   for (const h of cmp.headers) {
     const th = document.createElement('th');
     th.scope = 'col';
-    th.textContent = h.label;
+    const titleLine = document.createElement('div');
+    titleLine.className = 'cmp-head-title';
+    titleLine.append(document.createTextNode(h.label));
     if (h.active) {
       const tag = document.createElement('span');
       tag.className = 'active-tag';
       tag.textContent = '圖表使用中';
-      th.append(tag);
+      titleLine.append(tag);
+    } else if (onApply && h.mode) {
+      const sw = document.createElement('button');
+      sw.type = 'button';
+      sw.className = 'switch-mode-btn';
+      sw.textContent = '切換用這組';
+      sw.addEventListener('click', () => onApply({ returnMode: h.mode }));
+      titleLine.append(sw);
+    }
+    th.append(titleLine);
+    if (h.sub) {
+      const sub = document.createElement('small');
+      sub.className = 'cmp-head-sub';
+      sub.textContent = h.sub;
+      th.append(sub);
     }
     head.append(th);
   }

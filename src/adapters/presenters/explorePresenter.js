@@ -6,7 +6,7 @@ import { pct, compactMoneyForStep } from './format.js';
  * (V9) and the return-order experiment (V10). No DOM here.
  */
 
-const MODE = { historical: '歷史報酬', forward: '前瞻報酬' };
+const MODE = { historical: '照過去 50 年（偏樂觀）', forward: '機構保守預估（偏保守）' };
 const pp = (d) => {
   const v = Math.round(d * 1000) / 10;
   if (Math.abs(v) < 0.05) return '±0';
@@ -69,7 +69,7 @@ export function presentPins(pins, current, money) {
       { label: '每月存', cells: cols.map((c) => ((c.currentAge ?? c.retireAge) < c.retireAge ? fmt(c, c.monthlySave ?? 0) : '—')) },
       { label: '每月要存（達到目標）', cells: cols.map((c) => (c.required === null || c.required === undefined ? '—' : fmt(c, c.required))) },
       { label: '每月基本支出', cells: cols.map((c) => fmt(c, c.spending / 12)) },
-      { label: '報酬假設', cells: cols.map((c) => MODE[c.returnMode] ?? c.returnMode) },
+      { label: '未來報酬估法', cells: cols.map((c) => MODE[c.returnMode] ?? c.returnMode) },
       { label: '成功率', cells: cols.map((c) => `${pct(c.successRate)}${c.successRate === best && unique ? '（最高）' : ''}`), strong: true },
       { label: '每月最多可花', cells: cols.map((c) => fmt(c, c.maxSpending / 12)) },
       { label: '耗盡年齡中位數', cells: cols.map((c) => ruin(c.medianRuinAge)) },

@@ -268,6 +268,10 @@ body { margin: 0; }
 .v0 table.compare tbody th { font-weight: 400; color: var(--quiet); font-size: 13px; }
 .v0 table.compare td small { display: block; color: var(--quiet); font-size: 12px; }
 .v0 table.compare .active-tag { display: inline-block; margin-left: 6px; font-size: 11px; color: #fff; background: var(--ink); border-radius: 4px; padding: 0 5px; font-weight: 400; }
+.cmp-head-title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; color: var(--ink); }
+.cmp-head-sub { display: block; font-size: 11px; font-weight: 400; color: var(--quiet); margin-top: 2px; line-height: 1.35; }
+.switch-mode-btn { font: inherit; font-size: 11px; font-weight: 500; color: var(--goal); background: #f4f1fc; border: 1px solid #d5c8f6; border-radius: 4px; padding: 0 6px; cursor: pointer; }
+.switch-mode-btn:hover { background: var(--goal); color: #fff; border-color: var(--goal); }
 
 .card.stale { opacity: .62; transition: opacity .2s; }
 .v0 .explore { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 8px; }

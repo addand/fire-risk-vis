@@ -265,27 +265,38 @@ export function renderPanel(root, controller) {
   const endHint = derived(now, twOnly);
 
   // Collapsible: Data & Simulation method (moved to progressive disclosure!)
-  const data = group('模擬方法與報酬假設', null, (vm) => {
+  const data = group('模擬方法與未來報酬估法', null, (vm) => {
     const i = vm.inputs;
     const src = SOURCE_LABELS[i.source] ?? i.source;
     const mode = i.returnMode === 'forward'
-      ? `前瞻（${matchingPreset(i)?.label ?? '自訂'}）`
-      : '歷史報酬';
+      ? `機構保守預估（${matchingPreset(i)?.label ?? '自訂'}）`
+      : '照過去 50 年（偏樂觀）';
     return `${src}・${mode}`;
   });
   add(data, segmented(controller, {
     key: 'source', label: '模擬方式',
-    help: '資料為 1975–2025 台灣投資人新台幣報酬（51 年）。區塊拔靴（預設）：5 年為區塊重抽 2,000 條路徑保留跨資產相關與股災。t 分布：多變量 Student-t 獨立抽樣，會出現比歷史更極端年份。歷史循環：Bengen 1994 滾動歷史。',
+    help: '資料為 1975–2025 台灣投資人新台幣報酬（51 年）。區塊拔靴（預設）：5 年為區塊重抽 2,000 種劇本保留真實股災。t 分布：厚尾隨機抽樣。歷史循環：逐年滾動回測。',
     options: [['mc', '區塊拔靴'], ['student', 't 分布'], ['historical', '歷史循環']],
   }));
   const tRow = numberField(controller, { key: 'tDf', label: 't 分布自由度', step: 1, min: 3, max: 30, help: '越小尾巴越厚（極端年份越常出現）；5 為金融報酬常用值，30 接近常態。' });
   add(data, tRow);
   syncs.push((inp) => { tRow.row.hidden = inp.source !== 'student'; });
-  add(data, segmented(controller, {
-    key: 'returnMode', label: '報酬假設',
-    help: '歷史：照 1975–2025 真實報酬（台股實質 11.5% 偏高）。前瞻：保留歷史漲跌形狀與股災，但把長期平均實質報酬平移到機構前瞻水準。',
-    options: [['historical', '歷史'], ['forward', '前瞻']],
-  }));
+
+  // Return-assumption cards with concrete return numbers so users immediately know what each mode assumes
+  const histModeSub = h('span', {}, '1975–2025 實際漲跌（台股 ~11.5%／美股 ~9.3%）');
+  const fwdModeSub = h('span', {}, '');
+  const histModeBtn = h('button', { type: 'button', class: 'risk tpl', onclick: () => controller.update({ returnMode: 'historical' }) },
+    h('strong', {}, '照過去 50 年（偏樂觀）'), histModeSub);
+  const fwdModeBtn = h('button', { type: 'button', class: 'risk tpl', onclick: () => controller.update({ returnMode: 'forward' }) },
+    h('strong', {}, '機構保守預估（偏保守）'), fwdModeSub);
+  data.append(h('div', { class: 'field' },
+    h('span', { class: 'label' }, '未來報酬怎麼估', helpBadge('「照過去 50 年」直接照 1975–2025 真實歷史報酬跑，但過去包含台灣經濟高成長期，可能偏樂觀；「機構保守預估」保留歷史股災與波動，只把長期平均報酬調降到 J.P. Morgan / Vanguard 的前瞻預測。')),
+    h('div', { class: 'risks tpls' }, histModeBtn, fwdModeBtn)));
+  syncs.push((inp) => {
+    histModeBtn.setAttribute('aria-pressed', String(inp.returnMode !== 'forward'));
+    fwdModeBtn.setAttribute('aria-pressed', String(inp.returnMode === 'forward'));
+    fwdModeSub.textContent = `美股 ${inp.fwdUsStockPct}%・台股 ${inp.fwdStockPct}%・美債 ${inp.fwdBondPct}%（扣通膨）`;
+  });
   const presetBtns = FORWARD_PRESETS.map((p) =>
     h('button', { type: 'button', class: 'risk tpl', onclick: () => controller.update(p.patch) },
       h('strong', {}, p.label), h('span', {}, `${p.tone}：美股 ${p.patch.fwdUsStockPct}／台股 ${p.patch.fwdStockPct}／美債 ${p.patch.fwdBondPct}`)),

@@ -73,10 +73,10 @@ describe('historical and forward side by side (review P0)', () => {
   it('shows monthly answers for both and says only history meets the goal at 100,000/month', () => {
     const { current, other } = both();
     const c = presentComparison({ current, other, inputs: INITIAL_INPUTS, money, goalLabel: '穩健' });
-    expect(c.headers.map((h) => h.label)).toEqual(['歷史報酬', '前瞻報酬']);
+    expect(c.headers.map((h) => h.label)).toEqual(['照過去 50 年（偏樂觀）', '機構保守預估（偏保守）']);
     expect(c.rows[0].cells[0].text).toBe(money(1_275_300 / 12));
     expect(c.rows[0].cells[1].text).toBe(money(623_200 / 12));
-    expect(c.conclusion).toContain('照歷史報酬有達到 95% 目標');
+    expect(c.conclusion).toContain('照過去 50 年歷史經驗有達到 95% 目標');
   });
 });
 
