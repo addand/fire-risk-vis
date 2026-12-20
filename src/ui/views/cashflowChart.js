@@ -30,8 +30,8 @@ export function createCashflowChart(root) {
         ? `彈性支出開著：上方橘條是各年齡需要少花的路徑比例，少花那年基本支出少 ${c.money(F.cutAmount)}（${F.cutPct}%），提領降至橘色虛線；${F.lastCutAge + 1} 歲起不打折。`
         : '開啟左側「彈性支出」後，上方會顯示各年齡觸發護欄少花的路徑比例與降幅。';
       const { svg, width, height } = card(root, {
-        eyebrow: vm.titles?.v7.eyebrow ?? 'V7　每年現金流拆解',
-        title: vm.titles?.v7.title ?? 'V7　每年的錢從哪裡來：支出、年金與從資產提領',
+        eyebrow: vm.titles?.v7.eyebrow ?? '每年的錢從哪裡來',
+        title: vm.titles?.v7.title ?? '支出、年金與從資產提領',
         hint: '左柱 = 當年支出需求、右綠柱 = 年金與收入、黑線 = 實際需從投資組合提領的金額。',
         details: `以今天購買力計。左柱含基本支出、保費、醫療加成、長照與自訂支出；右綠柱為勞保、國保、勞退與自訂收入；黑線 = 需要 − 收入（不低於 0）；一次收支標在上方。${flexDetails}`,
         height: F ? 330 : 280,

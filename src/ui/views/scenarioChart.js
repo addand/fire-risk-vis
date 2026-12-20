@@ -25,8 +25,8 @@ export function createScenarioChart(root) {
       }
       const margin = { top: 24, right: 20, bottom: 34, left: 200 };
       const { svg, width, hintEl } = card(root, {
-        eyebrow: vm.titles?.v5.eyebrow ?? 'V5　壓力測試',
-        title: vm.titles?.v5.title ?? 'V5　壓力測試：不同市場情境下的期末資產',
+        eyebrow: vm.titles?.v5.eyebrow ?? '壓力測試',
+        title: vm.titles?.v5.title ?? '不同市場情境下的期末資產',
         hint: '左圖 = 相對基準的成功率跌幅（啞鈴）；右圖 = 期末資產中位數與 50%／90% 區間。',
         details: '條件式結果：假設真的遇到這個情境，不是發生機率，也不算進頁首成功率。右圖點 = 中位數、粗段 = 中間 50%、細段 = 中間 90%，超出軸範圍以箭頭標示。同一組內依影響排序。',
         height: margin.top + margin.bottom + yPos,

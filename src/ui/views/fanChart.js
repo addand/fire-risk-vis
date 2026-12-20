@@ -273,8 +273,8 @@ export function createFanChart(root, highlight, controller = null) {
     const canReuse = state && state.W === W && root.querySelector('svg.chart-svg-overlay');
     if (!canReuse) {
       const built = card(root, {
-        eyebrow: vm.titles?.v1.eyebrow ?? 'V1　資產區間帶',
-        title: vm.titles?.v1.title ?? 'V1　資產區間帶：各年齡的資產分布',
+        eyebrow: vm.titles?.v1.eyebrow ?? '資產區間帶',
+        title: vm.titles?.v1.title ?? '各年齡的資產分布',
         hint: shortHint,
         details: fullDetails,
         height,
@@ -345,7 +345,7 @@ export function createFanChart(root, highlight, controller = null) {
     } else {
       // Update header text & button states in place
       const titleEl = root.querySelector('.card-title-row h3');
-      if (titleEl) titleEl.textContent = vm.titles?.v1.title ?? 'V1　資產區間帶：各年齡的資產分布';
+      if (titleEl) titleEl.textContent = vm.titles?.v1.title ?? '各年齡的資產分布';
       root.querySelectorAll('.view-modes .seg[data-mode]').forEach((b) => {
         b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
       });

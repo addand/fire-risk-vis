@@ -236,7 +236,7 @@ export function renderPanel(root, controller) {
   });
 
   // Goal section
-  const goal = section('安全目標', '所有圖上的紫色門檻線與頁首結論句都依這裡計算；也可直接在 V3／V4 圖上上下拖曳紫線。');
+  const goal = section('安全目標', '所有圖上的紫色門檻線與頁首結論句都依這裡計算；也可直接在「累積耗盡比例」或「提領額與成功率」圖上上下拖曳紫線。');
   const riskBtns = Object.values(RISK_PROFILES).map((p) =>
     h('button', { type: 'button', class: 'risk', onclick: () => controller.update({ riskProfile: p.id }) },
       h('strong', {}, p.label), h('span', {}, `${Math.round(p.target * 100)}%`)),
@@ -254,13 +254,13 @@ export function renderPanel(root, controller) {
     { key: 'currentAge', label: '目前年齡', step: 1, min: 18, max: 80, sliderMin: 22, sliderMax: 65, unit: '歲', help: '模擬從這個年齡開始，並推算出生年決定勞保法定年齡。填成和退休年齡一樣即為「今天退休」。' },
     { key: 'savings', label: '目前資產', unit: '$', step: 100000, min: 0, sliderMin: 0, sliderMax: 30_000_000, sliderStep: 500_000, help: '今天可投資資產（股、債、ETF、定存），不含自住房與勞退專戶。' },
     { key: 'monthlySave', label: '目前每月存', unit: '$', step: 1000, min: 0, sliderMin: 0, sliderMax: 150_000, sliderStep: 2000, help: '退休前每月投入金額（今天購買力，隨物價調整），退休年起停止。' },
-    { key: 'retireAge', label: '退休年齡', step: 1, min: 20, max: 80, sliderMin: 40, sliderMax: 70, unit: '歲', help: '也可直接在「風險診斷台」V1 圖上左右拖曳紫色退休線。' },
+    { key: 'retireAge', label: '退休年齡', step: 1, min: 20, max: 80, sliderMin: 40, sliderMax: 70, unit: '歲', help: '也可直接在「風險診斷台」的資產區間帶上左右拖曳紫色退休線。' },
     { key: 'spending', label: '退休年支出', unit: '$', step: 10000, min: 0, sliderMin: 360_000, sliderMax: 2_400_000, sliderStep: 60_000, help: '退休第 1 年基本支出（今天購買力），之後隨 CPI 調整；不含保費與老年加成。' },
     { key: 'planEndAge', label: '規劃到幾歲', step: 1, min: 50, max: 115, sliderMin: 75, sliderMax: 105, unit: '歲', help: '模擬終點年齡；下方會提示生命表只剩 5% 在世的年齡。' },
   ];
   for (const f of coreSliders) add(now, sliderNumberField(controller, f));
   add(now, numberField(controller, { key: 'monthlyIncome', label: '每月稅後收入', unit: '$', step: 1000, min: 0, help: '選填，用來換算儲蓄率。填 0 就不顯示。' }));
-  add(now, numberField(controller, { key: 'checkAge', label: '檢查年齡', help: '在 V3 看「到幾歲為止有多少比例耗盡」，留空 = 規劃終點；也可直接拖曳 V3 游標。', min: 30, max: 120, step: 1, unit: '歲' }));
+  add(now, numberField(controller, { key: 'checkAge', label: '檢查年齡', help: '在「累積耗盡比例」看「到幾歲為止有多少比例耗盡」，留空 = 規劃終點；也可直接拖曳圖上黑色游標。', min: 30, max: 120, step: 1, unit: '歲' }));
   addTo(twOnly, now, segmented(controller, { key: 'sex', label: '生命表', help: '內政部 114 年簡易生命表，用來算「錢比人先走」。女性平均餘命較長，較保守。', options: [['female', '女性'], ['male', '男性']] }));
   const endHint = derived(now, twOnly);
 

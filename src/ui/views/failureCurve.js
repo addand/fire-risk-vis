@@ -33,7 +33,7 @@ export function createFailureCurve(root, controller, highlight) {
     const endShare = gp.at(-1)?.share ?? 0;
     groupLayer.append('text').attr('x', 4).attr('y', 13).attr('font-size', 11).attr('font-weight', 600).attr('fill', COLORS.goal)
       .attr('paint-order', 'stroke').attr('stroke', '#fff').attr('stroke-width', 3)
-      .text(`V6 選取群組（${group.ids.size} 條）：期末耗盡 ${(endShare * 100).toFixed(1)}%`);
+      .text(`刷選群組（${group.ids.size} 條）：期末耗盡 ${(endShare * 100).toFixed(1)}%`);
   }
 
   highlight.onGroup(() => drawGroupLayer());
@@ -47,8 +47,8 @@ export function createFailureCurve(root, controller, highlight) {
 
     const height = 275;
     const { svg, width } = card(root, {
-      eyebrow: vm.titles?.v3.eyebrow ?? 'V3　累積耗盡比例',
-      title: vm.titles?.v3.title ?? 'V3　累積耗盡比例：到幾歲為止，有多少比例用完錢？',
+      eyebrow: vm.titles?.v3.eyebrow ?? '累積耗盡比例',
+      title: vm.titles?.v3.title ?? '到幾歲為止，有多少比例用完錢？',
       hint: '可上下拖曳紫色上限線調整安全目標，或左右拖曳黑色游標查看任意年齡。',
       details,
       height,

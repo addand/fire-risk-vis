@@ -23,13 +23,13 @@ export function createOrderExperiment(root) {
     if (!vm || root.offsetParent === null) return;
     const ex = vm.explore?.experiment;
     if (!ex) {
-      card(root, { eyebrow: 'V10　同樣的報酬，不同的順序', title: '目前的規劃年數比資料還長，沒有完整的歷史區間可以做這個實驗', hint: '' });
+      card(root, { eyebrow: '報酬順序對照實驗', title: '目前的規劃年數比資料還長，沒有完整的歷史區間可以做這個實驗', hint: '' });
       return;
     }
     if (start === null || !ex.byStart.has(start)) start = ex.defaultStart;
     const e = ex.byStart.get(start);
     const { svg, width, hintEl } = card(root, {
-      eyebrow: 'V10　報酬順序對照實驗',
+      eyebrow: '報酬順序對照實驗',
       title: e.text,
       hint: `同一段 ${e.years} 年真實報酬只換順序；切到「不提領」可驗證四條線終點完全重合。`,
       details: '取同一段真實歷史年度報酬，分別以原始順序、倒序、最差年份放前面、最差年份放後面重演。數學上乘法具交換律，不提領時終點必相同；每年提領時，早期大跌會造成不可逆的本金耗損。',

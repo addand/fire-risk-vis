@@ -70,9 +70,9 @@ export function createSequenceRisk(root, highlight) {
     const pts = vm.sequenceRisk.points;
     const height = 275;
     const { svg, canvas, width } = card(root, {
-      eyebrow: vm.titles?.v6.eyebrow ?? 'V6　報酬順序風險',
-      title: vm.titles?.v6.title ?? 'V6　報酬順序風險：退休頭 10 年的報酬決定結局',
-      hint: '左右拖曳刷選頭 10 年報酬區間，V1、V2、V3 會即時同步顯示該群路徑。',
+      eyebrow: vm.titles?.v6.eyebrow ?? '報酬順序風險',
+      title: vm.titles?.v6.title ?? '退休頭 10 年的報酬決定結局',
+      hint: '左右拖曳刷選頭 10 年報酬區間，其餘三張圖會即時同步顯示該群路徑。',
       details: `${vm.sequenceRisk.hint ?? ''} 每點代表一條模擬路徑，橫軸為退休後前 10 年的年化實質報酬，縱軸為期末資產（第 98 分位以上壓在頂緣）；底部淡橘帶集中顯示所有耗盡路徑。`,
       height,
       hybridCanvas: true,

@@ -80,7 +80,7 @@ tabButtons.forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab
 const cmvStatus = document.getElementById('cmv-status');
 const cmvClear = document.getElementById('cmv-clear');
 const cmvBar = document.getElementById('cmv-bar');
-const DEFAULT_CMV_MSG = '在右下角 V6 左右拖曳刷選「頭 10 年報酬」，左上 V1、右上 V2 與左下 V3 會即時同步顯示該群路徑；也可在 V1 拖曳紫色退休線、在 V3 拖曳紫色上限線。';
+const DEFAULT_CMV_MSG = '在右下角「報酬順序風險」左右拖曳刷選頭 10 年報酬，其餘三張圖會即時同步顯示該群路徑；也可在「資產區間帶」拖曳紫色退休線、在「累積耗盡比例」拖曳紫色上限線。';
 
 function updateCmvBar(pathId = null) {
   const grp = highlight.group;
