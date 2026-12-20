@@ -4,32 +4,30 @@ import { assetsFor } from '../../application/assets.js';
 import { sourceLines, matchingPreset, US_BREAKEVEN_INFLATION } from '../../application/forwardAssumptions.js';
 
 /**
- * Presenter for V0: turns a simulation report and the max-withdrawal answer
- * into the headline sentences. Returns segments so the view can bold the
- * key numbers without parsing strings.
- * @returns {{lines: Array<Array<{text:string, strong?:boolean, tone?:'ruin'|'goal'}>>, caveat:string}}
+ * Presenter for V0: turns simulation numbers into plain, everyday ELI5
+ * Taiwanese Mandarin without heavy financial jargon.
+ * Returns segments so the view can bold key numbers without parsing strings.
  */
+
 /**
- * Natural-frequency sentence shared by V3's hint and the summary, e.g.
- * 「126 個歷史循環中，4 個在退休期間耗盡（3.2%），最早 64 歲、中位 66 歲。」
+ * Plain natural-frequency sentence shared by V3 and V0, e.g.
+ * 「模擬了 2,000 種市場劇本，其中 253 種（12.6%）半路就把錢花光，最早 62 歲、大多在 78 歲左右用完。」
  */
 export function naturalFrequencySentence(report, inputs) {
-  const unit = inputs.source !== 'historical' ? '模擬路徑' : '歷史循環';
+  const unit = inputs.source !== 'historical' ? '市場劇本' : '歷史時期';
   const n = report.pathCount.toLocaleString('en-US');
+  const retireYears = report.plan.years - (report.retireIndex ?? 0);
   const failed = report.paths ? report.paths.filter((p) => p.ruinAge !== null).length : report.failures.length;
-  if (failed === 0) return `${n} 個${unit}都撐過退休後的 ${report.plan.years - (report.retireIndex ?? 0)} 年。`;
+  if (failed === 0) return `模擬了 ${n} 種${unit}，全部都順利撐完退休後的 ${retireYears} 年，完全沒斷糧。`;
   const median = Number.isInteger(report.medianRuinAge) ? report.medianRuinAge : report.medianRuinAge.toFixed(1);
-  return `${n} 個${unit}中，${failed.toLocaleString('en-US')} 個在退休期間耗盡（${pct(failed / report.pathCount)}），最早 ${report.earliestRuinAge} 歲、中位 ${median} 歲。`;
+  return `模擬了 ${n} 種${unit}，其中 ${failed.toLocaleString('en-US')} 種（${pct(failed / report.pathCount)}）半路就把錢花光，最早 ${report.earliestRuinAge} 歲、大多在 ${median} 歲左右用完。`;
 }
 
 const MODE_LABEL = { historical: '歷史報酬', forward: '前瞻報酬' };
+const MODE_PLAIN = { historical: '過去市場經驗', forward: '保守前瞻預測' };
 
 /**
- * Historical and forward-looking returns side by side (review: anchoring).
- * The same plan under the two return assumptions can allow very different
- * spending, so neither number is shown alone above the other.
- * @param {{mode:string, maxW:object, report:object}} a  the assumption the charts use
- * @param {{mode:string, maxW:object, report:object}} b  the other one
+ * Historical vs forward-looking returns side by side in plain language.
  */
 export function presentComparison({ current, other, inputs, money, goalLabel }) {
   const cols = [current, other].sort((x, y) => (x.mode === 'historical' ? -1 : 1) - (y.mode === 'historical' ? -1 : 1));
@@ -38,18 +36,22 @@ export function presentComparison({ current, other, inputs, money, goalLabel }) 
   const monthlyNow = inputs.spending / 12;
   const gap = (c) => {
     const d = c.maxW.spending / 12 - monthlyNow;
-    if (Math.abs(d) < 1) return '剛好';
-    return d > 0 ? `可多花 ${money(d)}` : `少 ${money(-d)}`;
+    if (Math.abs(d) < 1) return '剛剛好';
+    return d > 0 ? `還能多花 ${money(d)}` : `少 ${money(-d)}`;
   };
   const median = (r) => (r.medianRuinAge === null || r.medianRuinAge === undefined || Number.isNaN(r.medianRuinAge)
-    ? '沒有耗盡'
-    : `${Number.isInteger(r.medianRuinAge) ? r.medianRuinAge : r.medianRuinAge.toFixed(1)} 歲`);
+    ? '都不會花光'
+    : `約 ${Number.isInteger(r.medianRuinAge) ? r.medianRuinAge : r.medianRuinAge.toFixed(1)} 歲`);
   const saveRow = saving
     ? [{
-        label: `要達到${goalLabel}，從現在起每月要存`,
+        label: `想達成${goalLabel}，從現在起每月要存`,
         cells: cols.map((c) => ({
-          text: c.required.reachable ? money(c.required.monthly) : '存再多也不夠',
-          sub: c.required.reachable ? (c.required.monthly <= (inputs.monthlySave ?? 0) ? `目前每月 ${money(inputs.monthlySave ?? 0)}：足夠` : `目前每月 ${money(inputs.monthlySave ?? 0)}：差 ${money(c.required.monthly - (inputs.monthlySave ?? 0))}`) : null,
+          text: c.required.reachable ? money(c.required.monthly) : '光靠存錢不夠',
+          sub: c.required.reachable
+            ? (c.required.monthly <= (inputs.monthlySave ?? 0)
+              ? `現在月存 ${money(inputs.monthlySave ?? 0)}：已經夠了`
+              : `現在月存 ${money(inputs.monthlySave ?? 0)}：還差 ${money(c.required.monthly - (inputs.monthlySave ?? 0))}`)
+            : null,
           tone: 'goal',
           strong: true,
         })),
@@ -59,39 +61,64 @@ export function presentComparison({ current, other, inputs, money, goalLabel }) 
     headers: cols.map((c) => ({ label: MODE_LABEL[c.mode], active: c === current })),
     rows: [
       ...saveRow,
-      { label: saving ? `照目前每月存 ${money(inputs.monthlySave ?? 0)}，退休後每月最多可花` : `要達到${goalLabel}，每月最多可花`, cells: cols.map((c) => ({ text: money(c.maxW.spending / 12), sub: `每年 ${money(c.maxW.spending)}`, tone: saving ? null : 'goal', strong: !saving })) },
-      { label: `和目前每月 ${money(monthlyNow)} 相比`, cells: cols.map((c) => ({ text: gap(c), tone: c.maxW.spending >= inputs.spending ? null : 'ruin' })) },
-      { label: `照目前支出，錢撐到 ${endAge} 歲的比例`, cells: cols.map((c) => ({ text: pct(c.report.successRate), tone: c.report.successRate >= inputs.target ? null : 'ruin' })) },
-      { label: '用完錢的情況，耗盡年齡中位數', cells: cols.map((c) => ({ text: median(c.report) })) },
+      {
+        label: saving ? `照現在月存 ${money(inputs.monthlySave ?? 0)}，退休後每月最多花` : `想達成${goalLabel}，退休後每月最多花`,
+        cells: cols.map((c) => ({
+          text: money(c.maxW.spending / 12),
+          sub: `一年約 ${money(c.maxW.spending)}`,
+          tone: saving ? null : 'goal',
+          strong: !saving,
+        })),
+      },
+      {
+        label: `跟你預計每月花 ${money(monthlyNow)} 相比`,
+        cells: cols.map((c) => ({ text: gap(c), tone: c.maxW.spending >= inputs.spending ? null : 'ruin' })),
+      },
+      {
+        label: `照現在計畫，錢撐到 ${endAge} 歲的機率`,
+        cells: cols.map((c) => ({ text: pct(c.report.successRate), tone: c.report.successRate >= inputs.target ? null : 'ruin' })),
+      },
+      {
+        label: '如果不幸花光，大多發生在幾歲',
+        cells: cols.map((c) => ({ text: median(c.report) })),
+      },
     ],
     conclusion: saving ? savingConclusion(cols, inputs, money) : comparisonConclusion(cols, inputs, money),
   };
 }
 
-/** V0 lead with saving years: the monthly saving under both return assumptions, and whether the current one is enough. */
+/** Plain ELI5 lead when the user still has saving years before retirement. */
 function savingConclusion(cols, inputs, money) {
   const goal = pct(inputs.target, 0);
   const now = inputs.monthlySave ?? 0;
-  const head = `要在 ${inputs.retireAge} 歲退休、退休後每月花 ${money(inputs.spending / 12)} 撐到 ${inputs.planEndAge} 歲（成功率 ≥ ${goal}）`;
+  const head = `目標 ${inputs.retireAge} 歲退休、每月花 ${money(inputs.spending / 12)} 撐到 ${inputs.planEndAge} 歲（${goal} 把握）`;
   const ok = cols.map((c) => c.required.reachable && c.required.monthly <= now);
-  const amounts = cols.map((c) => `${MODE_LABEL[c.mode]} ${c.required.reachable ? money(c.required.monthly) : '存再多也不夠'}`).join('、');
-  if (ok.every(Boolean)) return `${head}，從現在起每月要存：${amounts}。你目前每月存 ${money(now)}，兩種報酬假設下都夠。`;
-  if (!ok.some(Boolean)) return `${head}，從現在起每月要存：${amounts}。你目前每月存 ${money(now)}，兩種假設下都不夠，見下方「存錢計畫」怎麼補。`;
+  const hist = cols.find((c) => c.mode === 'historical') ?? cols[0];
+  const fwd = cols.find((c) => c.mode === 'forward') ?? cols[1];
+  const fmtReq = (c) => (c.required.reachable ? money(c.required.monthly) : '光靠存錢不夠');
+
+  if (ok.every(Boolean)) {
+    return `${head}：你現在月存 ${money(now)} 很夠用！照過去經驗只需存 ${fmtReq(hist)}，保守預測也只要 ${fmtReq(fwd)}。`;
+  }
+  if (!ok.some(Boolean)) {
+    return `${head}：現在月存 ${money(now)} 還不夠（過去經驗要存 ${fmtReq(hist)}，保守預測要存 ${fmtReq(fwd)}），往下看怎麼補差額。`;
+  }
+  const good = cols[ok.indexOf(true)];
   const bad = cols[ok.indexOf(false)];
-  return `${head}，從現在起每月要存：${amounts}。你目前每月存 ${money(now)}，用${MODE_LABEL[bad.mode]}還不夠。兩種假設差很多，別只看比較樂觀的那一個。`;
+  return `${head}：照${MODE_PLAIN[good.mode]}月存 ${fmtReq(good)} 就夠，但若換成${MODE_PLAIN[bad.mode]}每月要存 ${fmtReq(bad)}——現在月存 ${money(now)} 還不夠，別只看樂觀那邊。`;
 }
 
 function comparisonConclusion(cols, inputs, money) {
   const goal = pct(inputs.target, 0);
-  const now = `目前每月支出 ${money(inputs.spending / 12)}`;
+  const now = `照現在每月花 ${money(inputs.spending / 12)}`;
   const ok = cols.map((c) => c.report.successRate >= inputs.target);
-  if (ok.every(Boolean)) return `${now}，在兩種報酬假設下都達到 ${goal} 的目標。`;
+  if (ok.every(Boolean)) return `${now}，不管照過去經驗還是保守預測，都能達到 ${goal} 的安心目標。`;
   if (!ok.some(Boolean)) {
-    return `${now}，在兩種報酬假設下都沒有達到 ${goal} 的目標。結果對長期報酬很敏感，可以用下方的按鈕比較晚退休、少花一點或增加退休收入的效果。`;
+    return `${now}，兩種市場假設都還不到 ${goal} 目標；點下方按鈕試試晚退休、少花點或加點收入的效果。`;
   }
   const good = cols[ok.indexOf(true)];
   const bad = cols[ok.indexOf(false)];
-  return `${now}，用${MODE_LABEL[good.mode]}達到 ${goal} 的目標，用${MODE_LABEL[bad.mode]}只有 ${pct(bad.report.successRate, 0)}。兩種假設差很多，別只看比較樂觀的那一個。`;
+  return `${now}，照${MODE_LABEL[good.mode]}有達到 ${goal} 目標，但換成${MODE_LABEL[bad.mode]}只剩 ${pct(bad.report.successRate, 0)}——兩邊差距很大，別只看樂觀那邊。`;
 }
 
 /** Annualized real return of one asset (default: stock) over the whole dataset. */
@@ -101,66 +128,52 @@ export function realStockCagr(dataset, key = 'stock') {
   return g ** (1 / dataset.years.length) - 1;
 }
 
-/**
- * One sentence that explains the gap between the two columns, shown as the
- * label of the folded notes, e.g.
- * 「美股（換成台幣）1975–2025 年實質年化約 9.3%、台股約 11.5%；前瞻假設只用 4.5% 和 5%。」
- */
+/** One plain sentence explaining why historical and forward returns diverge. */
 export function whyTheyDiffer(dataset, inputs) {
   const era = `${dataset.firstYear}–${dataset.lastYear} 年`;
   if (dataset.id === 'tw' && dataset.years[0]?.usStock !== undefined) {
     const us = realStockCagr(dataset, 'usStock');
     const tw = realStockCagr(dataset, 'twStock');
-    return `為什麼兩欄差這麼多？美股（換成新台幣）${era}的實質年化報酬約 ${(us * 100).toFixed(1)}%、台股約 ${(tw * 100).toFixed(1)}%（包含 1980 年代的高成長與泡沫）；前瞻假設只用 ${inputs.fwdUsStockPct}% 和 ${inputs.fwdStockPct}%。`;
+    return `為什麼「歷史」跟「前瞻」差這麼多？過去 ${era} 美股（台幣計）扣掉通膨年賺約 ${(us * 100).toFixed(1)}%、台股約 ${(tw * 100).toFixed(1)}%（含早年高成長）；前瞻預測保守只抓 ${inputs.fwdUsStockPct}% 和 ${inputs.fwdStockPct}%。`;
   }
   const hist = realStockCagr(dataset);
   const what = dataset.id === 'tw' ? '台股' : '美股';
-  const extra = dataset.id === 'tw' ? '，包含 1980 年代的高成長與泡沫' : '';
-  return `為什麼兩欄差這麼多？${what} ${era}的股票實質年化報酬約 ${(hist * 100).toFixed(1)}%${extra}；前瞻假設只用 ${inputs.fwdStockPct}%。`;
+  const extra = dataset.id === 'tw' ? '（含早年經濟高成長期）' : '';
+  return `為什麼「歷史」跟「前瞻」差這麼多？過去 ${era} ${what}扣掉通膨年賺約 ${(hist * 100).toFixed(1)}%${extra}，前瞻預測則保守只抓 ${inputs.fwdStockPct}%。`;
 }
 
-/** Model-uncertainty note: resampled paths are not independent histories. */
 function independentNote(dataset, years, n) {
   const total = dataset.years.length;
   const windows = Math.max(0, total - years + 1);
-  return ` 資料只有 ${total} 年，完整的 ${years} 年歷史區段只有 ${windows} 段且彼此高度重疊，所以 ${n.toLocaleString('en-US')} 條路徑不等於 ${n.toLocaleString('en-US')} 段獨立的歷史；成功率的誤差區間只反映抽樣誤差，不含報酬假設與抽樣方法的不確定。`;
+  return ` 歷史資料只有 ${total} 年，完整的 ${years} 年區段只有 ${windows} 段且高度重疊，所以 ${n.toLocaleString('en-US')} 種劇本是從這些歷史重抽出來，不等於 ${n.toLocaleString('en-US')} 段全新歷史。`;
 }
 
-/** Names of the ways to make return paths. */
 export const METHOD_LABEL = Object.freeze({
-  mc: '區塊拔靴（重抽真實年份）',
-  student: '多變量 Student-t（依歷史的平均、波動與相關性抽樣）',
-  historical: '歷史循環',
+  mc: '區塊重抽（保留真實股災走勢）',
+  student: '厚尾隨機抽樣（Student-t 分布）',
+  historical: '歷史滾動區間',
 });
 
-/**
- * The same plan under the other simulation method, so the answer's
- * dependence on the method is visible, e.g.
- * 「換一種模擬方法對照：多變量 Student-t 下成功率 84%（目前 87%），每月要存 5.6 萬。」
- */
 export function methodSentence(alt, { report, required, money }) {
   if (!alt) return null;
   const diff = alt.successRate - report.successRate;
   const saveText = alt.required && required
-    ? `，達到目標每月要存 ${alt.required.reachable ? money(alt.required.monthly) : '（只靠存錢達不到）'}（目前方法 ${required.reachable ? money(required.monthly) : '達不到'}）`
+    ? `，達標每月要存 ${alt.required.reachable ? money(alt.required.monthly) : '（只靠存錢不夠）'}（原本為 ${required.reachable ? money(required.monthly) : '不夠'}）`
     : '';
-  const gap = Math.abs(diff) < 0.02 ? '兩種方法差不多，結論不太受模擬方法影響。' : diff < 0
-    ? '這個方法會抽到歷史上沒發生過的更極端年份，所以比較悲觀。'
-    : '這個方法每年獨立抽樣，連續好幾年的大空頭比歷史少，所以比較樂觀。';
-  return `換一種模擬方法對照：用${METHOD_LABEL[alt.source]}，成功率 ${pct(alt.successRate, 0)}（目前 ${pct(report.successRate, 0)}）${saveText}。${gap}`;
+  const gap = Math.abs(diff) < 0.02 ? '兩種算法結果差不多，代表結論滿穩的。' : diff < 0
+    ? '這種算法可能會抽到比歷史更慘的股災年份，所以結果偏保守。'
+    : '這種算法每年獨立抽樣，較少出現連續多年的熊市，所以結果偏樂觀。';
+  return `換另一種算法檢查：改用${METHOD_LABEL[alt.source]}，成功率變成 ${pct(alt.successRate, 0)}（原本 ${pct(report.successRate, 0)}）${saveText}。${gap}`;
 }
 
-/**
- * 最低稅負制 warning from the overseas income of US assets (複委託).
- */
 export function overseasSentence(o, money) {
   if (!o) return null;
-  if (o.reportShare === 0) return `海外所得：美股、美債的配息加上賣出的已實現利得，${'每一條'}路徑每年都低於 ${money(o.threshold)}，不用併入最低稅負制。`;
-  const first = o.medianFirstAge !== null ? `，通常從 ${o.medianFirstAge} 歲開始` : '';
+  if (o.reportShare === 0) return `海外所得稅提醒：你的美股、美債配息加上賣出獲利，每年都低於 ${money(o.threshold)}，不用申報最低稅負。`;
+  const first = o.medianFirstAge !== null ? `（大多從 ${o.medianFirstAge} 歲左右開始）` : '';
   const tax = o.deductionShare > 0
-    ? `；其中 ${pct(o.deductionShare, 0)} 有一年超過 ${money(o.deduction)}，可能要繳最低稅負（超過部分的 20%，模型沒有扣這筆稅）`
-    : `，但沒有一條超過 ${money(o.deduction)} 的基本免稅額，多半不用多繳稅`;
-  return `海外所得：${pct(o.reportShare, 0)} 的路徑有一年美股、美債的配息加已實現利得達到 ${money(o.threshold)}，要申報最低稅負${first}${tax}。（以平均成本法估計，門檻假設跟著物價調整。）`;
+    ? `；其中 ${pct(o.deductionShare, 0)} 有一年超過 ${money(o.deduction)} 免稅門檻，可能要繳 20% 最低稅負（本工具先未扣這筆稅）`
+    : `，但都沒有超過 ${money(o.deduction)} 免稅額，多半不用多繳稅`;
+  return `海外所得稅提醒：有 ${pct(o.reportShare, 0)} 的劇本在某一年美股／美債獲利加配息超過 ${money(o.threshold)} 需要申報${first}${tax}。`;
 }
 
 export function presentSummary({ report, maxWithdrawal, inputs, dataset, money, otherMaxW = null, otherReport = null, flexAlt = null, required = null, otherRequired = null, methodAlt = null }) {
@@ -168,11 +181,10 @@ export function presentSummary({ report, maxWithdrawal, inputs, dataset, money, 
   const endAge = startAge + report.plan.years;
   const accumulating = !!report.accumulating;
   const basis = report.basis ?? inputs.savings;
-  const basisText = accumulating ? `${inputs.retireAge} 歲退休時資產的中位數 ${money(basis)}` : '退休時資產';
   const checkAge = inputs.checkAge ?? endAge;
   const failed = 1 - report.successRate;
   const profile = Object.values(RISK_PROFILES).find((p) => p.target === inputs.target);
-  const goalLabel = profile ? `${profile.label}（成功率 ≥ ${pct(inputs.target, 0)}）` : `成功率 ≥ ${pct(inputs.target, 0)}`;
+  const goalLabel = profile ? `${profile.label}（${pct(inputs.target, 0)} 把握）` : `${pct(inputs.target, 0)} 把握`;
 
   const compare = otherMaxW && otherReport
     ? presentComparison({
@@ -185,122 +197,142 @@ export function presentSummary({ report, maxWithdrawal, inputs, dataset, money, 
     : null;
 
   const lines = [];
-  // Goal first (deck v3, principle 1). With the comparison table the goal answer is its first row.
   if (!compare && required) {
     lines.push([
-      { text: `要達到${goalLabel}，從現在起每月要存 ` },
-      { text: required.reachable ? money(required.monthly) : '（存再多也不夠）', strong: true, tone: 'goal' },
-      { text: `；你目前每月存 ${money(inputs.monthlySave ?? 0)}。` },
+      { text: `想達成${goalLabel}，從現在起每月要存 ` },
+      { text: required.reachable ? money(required.monthly) : '（只靠存錢不夠）', strong: true, tone: 'goal' },
+      { text: `（你現在每月存 ${money(inputs.monthlySave ?? 0)}）。` },
     ]);
   }
   if (accumulating) {
     const rb = report.retireBalance;
     lines.push([
-      { text: `照目前每月存 ${money(inputs.monthlySave ?? 0)}，${inputs.retireAge} 歲退休時資產中位數 ` },
+      { text: `維持月存 ${money(inputs.monthlySave ?? 0)}，到 ${inputs.retireAge} 歲退休時，通常能存到約 ` },
       { text: money(rb.p50), strong: true },
-      { text: `，較差的 10% 低於 ${money(rb.p10)}。` },
+      { text: `（運氣較差時，大概會少於 ${money(rb.p10)}）。` },
     ]);
   }
   if (!compare) {
     lines.push([
-      { text: `要達到${goalLabel}，每年最多可花 ` },
+      { text: `想達成${goalLabel}，退休後每年最多可花 ` },
       { text: money(maxWithdrawal.spending), strong: true, tone: 'goal' },
-      { text: `（基本支出率 ${pct(maxWithdrawal.rate, 2)}${accumulating ? '，以退休時資產中位數計' : ''}）。` },
-    ]);
-  }
-  // base-spending rate vs what actually leaves the portfolio in year 1 (review: the two were mixed up)
-  if (report.firstWithdrawal !== undefined && basis > 0) {
-    const spendRate = inputs.spending / basis;
-    const diff = Math.abs(report.firstWithdrawal - inputs.spending) >= 1;
-    lines.push([
-      { text: `基本支出率 ${pct(spendRate, 2)}（每年基本支出 ÷ ${basisText}）。` },
-      ...(diff
-        ? [
-            { text: accumulating ? '退休第一年實際從資產提領 ' : '第一年實際從資產提領 ' },
-            { text: `${money(report.firstWithdrawal)}（${pct(report.firstWithdrawalRate, 2)}）`, strong: true },
-            { text: report.firstWithdrawal > inputs.spending ? '，因為還要付保費、稅或老年加成，再扣掉當年的年金。' : '，因為年金已經付掉一部分。' },
-          ]
-        : []),
+      { text: `（約占${accumulating ? '退休存款' : '總存款'}的 ${pct(maxWithdrawal.rate, 2)}）。` },
     ]);
   }
 
-  // then the current setting, in natural-frequency wording (same as naturalFrequencySentence), with the key numbers emphasised
-  const unit = inputs.source !== 'historical' ? '模擬路徑' : '歷史循環';
+  // Plain explanation of spending rate vs actual portfolio withdrawal
+  if (report.firstWithdrawal !== undefined && basis > 0) {
+    const spendRate = inputs.spending / basis;
+    const diff = Math.abs(report.firstWithdrawal - inputs.spending) >= 1;
+    if (!diff) {
+      lines.push([
+        { text: `退休第一年要花掉存款的 ${pct(spendRate, 2)}（每年 ${money(inputs.spending)} ÷ 退休存款）。` },
+      ]);
+    } else if (report.firstWithdrawal < inputs.spending) {
+      lines.push([
+        { text: `退休第一年生活費約占存款 ${pct(spendRate, 2)}；扣掉勞保等年金幫忙分擔後，實際只需從自己存款拿出 ` },
+        { text: `${money(report.firstWithdrawal)}（約 ${pct(report.firstWithdrawalRate, 2)}）`, strong: true },
+        { text: '。' },
+      ]);
+    } else {
+      lines.push([
+        { text: `退休第一年基本生活費約占存款 ${pct(spendRate, 2)}；加上健保、稅或醫療費並扣掉年金後，實際要從存款拿出 ` },
+        { text: `${money(report.firstWithdrawal)}（約 ${pct(report.firstWithdrawalRate, 2)}）`, strong: true },
+        { text: '。' },
+      ]);
+    }
+  }
+
+  // Natural frequency in everyday language
+  const unit = inputs.source !== 'historical' ? '市場劇本' : '歷史時期';
   const nText = report.pathCount.toLocaleString('en-US');
   const failedCount = Math.round(failed * report.pathCount);
+  const retireYears = report.plan.years - (report.retireIndex ?? 0);
   const first =
     failedCount === 0
-      ? [{ text: `以目前每年 ${money(inputs.spending)} 計算，${nText} 個${unit}都撐過退休後的 ${report.plan.years - (report.retireIndex ?? 0)} 年` }]
+      ? [{ text: `模擬了 ${nText} 種${unit}，照每年花 ${money(inputs.spending)} 算，全部都順利撐完退休後的 ${retireYears} 年，完全沒斷糧` }]
       : [
-          { text: `以目前每年 ${money(inputs.spending)} 計算，${nText} 個${unit}中，` },
-          { text: `${failedCount.toLocaleString('en-US')} 個`, strong: true },
-          { text: `在退休期間耗盡（${pct(failed)}），最早 ` },
+          { text: `模擬了 ${nText} 種${unit}，照每年花 ${money(inputs.spending)} 算，有 ` },
+          { text: `${failedCount.toLocaleString('en-US')} 種（${pct(failed)}）`, strong: true },
+          { text: '半路就把錢花光——最慘 ' },
           { text: `${report.earliestRuinAge} 歲`, strong: true, tone: 'ruin' },
-          { text: `、中位 ${Number.isInteger(report.medianRuinAge) ? report.medianRuinAge : report.medianRuinAge.toFixed(1)} 歲` },
+          { text: `就見底，大多在 ${Number.isInteger(report.medianRuinAge) ? report.medianRuinAge : report.medianRuinAge.toFixed(1)} 歲左右用完` },
         ];
   if (checkAge !== endAge) {
-    first.push({ text: `；到 ${checkAge} 歲（含）已耗盡的比例是 ` }, { text: pct(report.failureByCheckAge), strong: true });
+    first.push({ text: `；到了 ${checkAge} 歲時，錢已經花光的比例是 ` }, { text: pct(report.failureByCheckAge), strong: true });
   }
   first.push({ text: '。' });
   lines.push(first);
 
+  // Flexible spending tip (avoid silly "100% -> 100%" wording!)
   if (report.flex) {
     const F = report.flex;
-    const rule = `提領率比第一年高出 ${Math.round(F.trigger * 100)}% 的年份，少花 ${Math.round(F.cut * 100)}%`;
     const per100 = Math.round(F.cutShare * 100);
     lines.push(
       per100 === 0
-        ? [{ text: `彈性支出（${rule}）：100 個你之中，沒有人需要少花。` }]
+        ? [{ text: `已開啟「彈性支出」（景氣差時省 ${Math.round(F.cut * 100)}%）：100 種劇本裡，沒有一次需要省錢。` }]
         : [
-            { text: `彈性支出（${rule}）：100 個你之中，` },
-            { text: `${per100} 個`, strong: true },
-            { text: '在某些年份需要少花，通常從 ' },
+            { text: `已開啟「彈性支出」：100 種劇本中，約有 ` },
+            { text: `${per100} 種`, strong: true },
+            { text: '在景氣差時需要少花一點（通常從 ' },
             { text: `${F.medianFirstCutAge} 歲`, strong: true },
-            { text: `開始，一共縮約 ${F.medianCutYears} 年；每縮一年少花 ${money(F.cutAmount)}（每月 ${money(F.cutAmount / 12)}），V7 畫出各年齡要少花的比例。` },
+            { text: `開始、累積約 ${F.medianCutYears} 年，每次每月少花 ${money(F.cutAmount / 12)}）。` },
           ],
     );
   } else if (flexAlt) {
-    lines.push([
-      { text: `如果在提領率比第一年高出 ${inputs.flexRatePct}% 的年份少花 ${inputs.flexCutPct}%，成功率會從 ${pct(report.successRate, 0)} 變成 ` },
-      { text: pct(flexAlt.successRate, 0), strong: true },
-      { text: '（可在左側「彈性支出」開啟）。' },
-    ]);
+    const beforePct = Math.round(report.successRate * 100);
+    const afterPct = Math.round(flexAlt.successRate * 100);
+    if (beforePct >= 100 && afterPct >= 100) {
+      lines.push([
+        { text: '目前不用靠省錢就能全數過關；若想測試股市大跌時少花一點的效果，可在左側開啟「彈性支出」。' },
+      ]);
+    } else {
+      lines.push([
+        { text: `小撇步：如果遇到股市大跌、提領壓力變大時願意少花 ${inputs.flexCutPct}%，成功率可從 ${pct(report.successRate, 0)} 提高到 ` },
+        { text: pct(flexAlt.successRate, 0), strong: true },
+        { text: '（可在左側開啟「彈性支出」）。' },
+      ]);
+    }
   }
+
   if (report.failedBeforeIncomeShare) {
     lines.push([
-      { text: '耗盡的模擬中，' },
+      { text: '在錢花光的劇本裡，有 ' },
       { text: pct(report.failedBeforeIncomeShare, 0), strong: true },
-      { text: ` 發生在 ${report.incomeAge} 歲開始領年金之前。` },
+      { text: ` 還沒撐到 ${report.incomeAge} 歲開始領年金就先見底了。` },
     ]);
   }
+
   if (report.longevity) {
     const L = report.longevity;
     const who = L.sex === 'male' ? '男性' : '女性';
     lines.push([
-      { text: `把「人還在不在」算進來（114 年生命表，${who}）：錢比人先走的機率是 ` },
-      { text: pct(L.outliveShare), strong: true, tone: 'ruin' },
-      { text: `。${report.plan.retireAge} 歲的${who}約 5% 會活到 ${L.age5} 歲。` },
+      { text: `加上台灣平均壽命一起算（${who}）：真正發生「人還在、錢卻花光」的機率是 ` },
+      { text: pct(L.outliveShare), strong: true, tone: L.outliveShare > 0 ? 'ruin' : 'goal' },
+      { text: `（每 20 位 ${report.plan.retireAge} 歲${who}裡，大約只有 1 位會活到 ${L.age5} 歲）。` },
     ]);
   }
+
   const n = report.pathCount;
   const caveat =
     inputs.source === 'student'
-      ? `參數化 Monte Carlo：從 ${dataset.firstYear}–${dataset.lastYear} 年資料估計各資產實質報酬（取對數）的平均、波動與相關係數，以自由度 ${inputs.tDf} 的多變量 Student-t 分布每年獨立抽樣 ${n} 條路徑（固定亂數種子）。t 分布的尾巴比常態分布厚，可以抽到比歷史更極端的年份；但每年互相獨立，不會出現歷史上連續幾年的大空頭或回升，尾巴有多厚（自由度）是假設。100 種情境中，${profile?.label ?? '目標'}最多容許 ${allowedFailuresPer100(inputs.target)} 種用完錢。`
+      ? `參數化 Monte Carlo：從 ${dataset.firstYear}–${dataset.lastYear} 年資料估計各資產報酬的平均、波動與相關性，用自由度 ${inputs.tDf} 的多變量 Student-t 分布每年獨立抽出 ${n} 種劇本（固定種子）。t 分布尾巴較厚，會出現比歷史更極端的年份，但不模擬連續多年的股災。100 種劇本中，${profile?.label ?? '目前目標'}最多容許 ${allowedFailuresPer100(inputs.target)} 種用完錢。`
       : inputs.source === 'mc'
-      ? `Monte Carlo：從 ${dataset.firstYear}–${dataset.lastYear} 年資料以 ${inputs.blockLength} 年區塊重抽 ${n} 條路徑（固定亂數種子）。100 種情境中，${profile?.label ?? '目標'}最多容許 ${allowedFailuresPer100(inputs.target)} 種用完錢。${independentNote(dataset, report.plan.years, n)}`
-      : `歷史循環：${n} 個彼此高度重疊的 ${report.plan.years} 年區段（${dataset.firstYear}–${dataset.lastYear}），真正獨立的只有約 ${Math.max(1, Math.floor(dataset.years.length / report.plan.years))} 段，結果不是未來預測。`;
+      ? `區塊重抽模擬：從 ${dataset.firstYear}–${dataset.lastYear} 年資料以 ${inputs.blockLength} 年為一段重抽 ${n} 種劇本（固定種子），保留真實股災與通膨連動。100 種劇本中，${profile?.label ?? '目前目標'}最多容許 ${allowedFailuresPer100(inputs.target)} 種用完錢。${independentNote(dataset, report.plan.years, n)}`
+      : `歷史循環：把 ${dataset.firstYear}–${dataset.lastYear} 年切成 ${n} 個連續 ${report.plan.years} 年的歷史區段來回測，結果供參考，不代表未來保證。`;
   const multi = dataset.id === 'tw' && dataset.years[0]?.usStock !== undefined;
   const twNote = multi
-    ? ` 台灣投資人資料：美股（S&P 綜合指數含息）與美債（美國十年期公債）以美元報酬乘上新台幣對美元匯率的變動換成新台幣，不避險；美股股息與美債利息先扣 30% 美國預扣稅（複委託買美國註冊 ETF）。台股 2003 年前沒有官方報酬指數，股利以 2003 年後平均（每年約 ${((dataset.assumedDividendYield ?? 0) * 100).toFixed(1)}%）補上；1979 年前新台幣釘住美元，那幾年的匯率風險被低估。`
+    ? ` 台灣投資人資料：美股、美債已換算新台幣（不避險），配息與利息先扣 30% 美國預扣稅；台股 2003 年前股利以約 ${((dataset.assumedDividendYield ?? 0) * 100).toFixed(1)}%/年補齊。`
     : dataset.id === 'tw'
-      ? ` 台灣資料：2003 年前沒有官方報酬指數，股利以 2003 年後平均（每年約 ${((dataset.assumedDividendYield ?? 0) * 100).toFixed(1)}%）補上；1995 年前債券以一年期存款利率代替。`
+      ? ` 台灣資料：2003 年前股利以約 ${((dataset.assumedDividendYield ?? 0) * 100).toFixed(1)}%/年補齊；1995 年前債券以一年期定存利率代替。`
       : '';
   const fwdList = assetsFor(multi ? 'tw' : 'us').map((a) => `${a.label} ${inputs[a.fwd]}%`).join('、');
   const preset = multi ? matchingPreset(inputs) : null;
   const fwdBasis = multi
-    ? ` 依據：${preset ? `目前用「${preset.label}」。` : '目前是自訂數字。'}${sourceLines().join('。')}。美元名目報酬扣掉美國 10 年期損益兩平通膨率 ${US_BREAKEVEN_INFLATION.value}%（${US_BREAKEVEN_INFLATION.source}，${US_BREAKEVEN_INFLATION.asOf}）換成實質，長期匯率依購買力平價調整；機構預測只看未來 10–15 年，比退休規劃短。`
+    ? ` 目前採用「${preset ? preset.label : '自訂數字'}」（${sourceLines().join('；')}），已扣掉美國 10 年期預期通膨 ${US_BREAKEVEN_INFLATION.value}% 換算成實質購買力。`
     : '';
-  const fwdNote = ` 前瞻報酬（${fwdList}，實質${multi ? '、新台幣' : ''}）：保留每一年的漲跌形狀與資產之間的相關性，只把各資產的長期平均實質報酬平移到這些數字${multi ? '；美國預扣稅另外扣' : ''}。${fwdBasis}`;
+  const fwdNote = ` 前瞻報酬設定（${fwdList}，皆已扣通膨）：保留歷史漲跌節奏與股災，只把長期平均報酬調成較保守的前瞻數字。${fwdBasis}`;
+
   return {
     lines,
     compare,
