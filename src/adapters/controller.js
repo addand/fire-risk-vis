@@ -17,6 +17,10 @@ import {
   feasibilityGrid,
   sensitivity,
   sequenceExperiments,
+  findRequiredSaving,
+  allocationCurve,
+  savingMilestones,
+  savingLevers,
 } from '../application/index.js';
 import { RISK_PROFILES } from '../domain/riskProfiles.js';
 import { presentSummary, naturalFrequencySentence } from './presenters/summaryPresenter.js';
@@ -32,6 +36,18 @@ import {
   cashflowVM,
 } from './presenters/chartViewModels.js';
 import { presentWhatIfs, feasibilityVM, tornadoVM, experimentVM } from './presenters/explorePresenter.js';
+import { savingsPlanVM, savingsExploreVM } from './presenters/savingsPresenter.js';
+
+/**
+ * A link from before the saving years (`save` without `cur`) meant the money on the
+ * retirement day: such a plan starts at retirement and saves nothing.
+ */
+function resolveOldLink(patch, merged) {
+  if (!patch.startAtRetirement) return merged;
+  const out = { ...merged, currentAge: merged.retireAge, monthlySave: 0 };
+  delete out.startAtRetirement;
+  return out;
+}
 
 /**
  * Controller: owns the current inputs, calls the use cases and publishes
@@ -43,7 +59,7 @@ export function createController(repository, initial = {}) {
   // (e.g. #data=us must not carry the Taiwan persona's 勞保, 國保 and 健保)
   const switched = initial.datasetId && initial.datasetId !== INITIAL_INPUTS.datasetId;
   const base = switched ? { ...INITIAL_INPUTS, ...(initial.datasetId === 'tw' ? TAIWAN_OVERRIDES : US_OVERRIDES) } : INITIAL_INPUTS;
-  let inputs = sanitizeInputs({ ...base, ...initial }, base);
+  let inputs = sanitizeInputs(resolveOldLink(initial, { ...base, ...initial }), base);
   const listeners = new Set();
 
   async function compute() {
@@ -54,17 +70,20 @@ export function createController(repository, initial = {}) {
     const money = currencyFormatter(dataset.currency);
     const sequences = buildSequences(dataset, inputs);
     const report = runSimulation(dataset, inputs, sequences);
-    const maxW = findMaxWithdrawal(dataset, inputs, inputs.target, { sequences });
-    const range = curveRange([inputs.spending / inputs.savings, maxW.rate]);
-    const curve = withdrawalCurve(dataset, inputs, { sequences, ...range });
+    const basis = report.basis;
+    const maxW = findMaxWithdrawal(dataset, inputs, inputs.target, { sequences, basis });
+    const range = curveRange([inputs.spending / basis, maxW.rate]);
+    const curve = withdrawalCurve(dataset, inputs, { sequences, basis, ...range });
     const hasIncome = report.incomeAge !== null;
-    const noIncomeCurve = hasIncome ? withdrawalCurve(dataset, inputs, { sequences, withoutIncome: true, ...range }) : null;
+    const noIncomeCurve = hasIncome ? withdrawalCurve(dataset, inputs, { sequences, basis, withoutIncome: true, ...range }) : null;
+    const required = findRequiredSaving(dataset, inputs, inputs.target, { sequences });
     // the same question under the other return assumption (history as is vs forward-looking)
     const otherMode = inputs.returnMode === 'forward' ? 'historical' : 'forward';
     const otherInputs = { ...inputs, returnMode: otherMode };
     const otherSequences = buildSequences(dataset, otherInputs);
-    const otherMaxW = findMaxWithdrawal(dataset, otherInputs, inputs.target, { sequences: otherSequences });
     const otherReport = runSimulation(dataset, otherInputs, otherSequences);
+    const otherMaxW = findMaxWithdrawal(dataset, otherInputs, inputs.target, { sequences: otherSequences, basis: otherReport.basis });
+    const otherRequired = findRequiredSaving(dataset, otherInputs, inputs.target, { sequences: otherSequences });
     const uplift = inputs.upliftEnabled
       ? [
           { age: inputs.uplift1Age, pct: inputs.uplift1Pct },
@@ -80,7 +99,8 @@ export function createController(repository, initial = {}) {
       money,
       compact: compactMoney(dataset.currency),
       benefits,
-      summary: presentSummary({ report, maxWithdrawal: maxW, inputs, dataset, money, otherMaxW, otherReport, flexAlt }),
+      summary: presentSummary({ report, maxWithdrawal: maxW, inputs, dataset, money, otherMaxW, otherReport, flexAlt, required, otherRequired }),
+      savings: savingsPlanVM({ report, required, inputs, money }),
       fan: fanChartVM(report, { checkAge: inputs.checkAge, uplift, money, display: inputs.display }),
       tail: tailLensVM(report, { display: inputs.display, money }),
       failure: failureCurveVM(report, {
@@ -93,7 +113,8 @@ export function createController(repository, initial = {}) {
       cashflow: cashflowVM(cashflowTable(inputs), { money, compact: compactMoney(dataset.currency), flex: report.flex }),
       curve: withdrawalCurveVM(curve, {
         target: inputs.target,
-        currentRate: inputs.spending / inputs.savings,
+        currentRate: inputs.spending / basis,
+        basisLabel: report.accumulating ? `${inputs.retireAge} 歲退休時資產中位數 ${compactMoney(dataset.currency)(basis)}` : '退休時資產',
         maxWithdrawal: maxW,
         noIncomePoints: noIncomeCurve,
       }),
@@ -102,7 +123,8 @@ export function createController(repository, initial = {}) {
       }),
       sequenceRisk: sequenceRiskVM(report),
       successRate: report.successRate,
-      snapshot: { successRate: report.successRate, maxSpending: maxW.spending, medianRuinAge: report.medianRuinAge },
+      snapshot: { successRate: report.successRate, maxSpending: maxW.spending, medianRuinAge: report.medianRuinAge, required: required?.monthly ?? null },
+      basis,
       explore: null, // filled in a second step so the main charts show first
     };
     vm.sequenceRisk.hint = sequenceHint(vm.sequenceRisk.stats, inputs.source === 'mc' ? '模擬路徑' : '歷史循環');
@@ -129,11 +151,25 @@ export function createController(repository, initial = {}) {
         return null;
       }
     };
+    const sequences = vm.savings.active ? buildSequences(dataset, inp) : null;
+    const alloc = vm.savings.active ? safely('allocation', () => allocationCurve(dataset, inp, inp.target, { sequences })) : null;
+    const plan = vm.savings.active
+      ? safely('savingsPlan', () => savingsExploreVM({
+          alloc,
+          milestones: savingMilestones(dataset, inp, inp.target, { bands: vm.fan.bands.filter((b) => b.age <= inp.retireAge) }),
+          levers: savingLevers(dataset, inp, inp.target, { sequences, base: { monthly: vm.snapshot.required ?? 0 }, best: alloc?.best ?? null }),
+          inputs: inp,
+          money,
+          compact: vm.compact,
+          required: vm.snapshot.required,
+        }))
+      : null;
     return {
-      whatIfs: safely('whatIfs', () => presentWhatIfs(whatIfs(dataset, inp), { base: { successRate: vm.snapshot.successRate, extraSavePerYear: inp.extraSavePerYear }, money, target: inp.target })),
+      savingsPlan: plan,
+      whatIfs: safely('whatIfs', () => presentWhatIfs(whatIfs(dataset, inp), { base: { successRate: vm.snapshot.successRate }, inputs: inp, money, target: inp.target })),
       feasibility: safely('feasibility', () => feasibilityVM(feasibilityGrid(dataset, inp, { include: [vm.snapshot.maxSpending] }), { target: inp.target, money, currency: vm.dataset.currency })),
       tornado: safely('tornado', () => tornadoVM(sensitivity(dataset, inp))),
-      experiment: safely('experiment', () => experimentVM(sequenceExperiments(dataset, inp), { money, compact: vm.compact })),
+      experiment: safely('experiment', () => experimentVM(sequenceExperiments(dataset, inp, { basis: vm.basis }), { money, compact: vm.compact })),
     };
   }
 
@@ -189,7 +225,7 @@ export function createController(repository, initial = {}) {
       if (patch.datasetId && patch.datasetId !== inputs.datasetId) {
         Object.assign(next, patch.datasetId === 'tw' ? TAIWAN_OVERRIDES : US_OVERRIDES, patch);
       }
-      inputs = sanitizeInputs(next, inputs);
+      inputs = sanitizeInputs(resolveOldLink(patch, next), inputs);
       return publish();
     },
     refresh: publish,

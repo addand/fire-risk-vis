@@ -26,6 +26,7 @@ export function createFanChart(root, highlight) {
       hint: (showAll
         ? `深色帶 = 中間 50% 的路徑，淺色帶 = 中間 90%，粗線 = 中位數；細線 = 全部 ${f.paths.length.toLocaleString('en-US')} 條路徑，橘色 = 耗盡。`
         : `深色帶 = 中間 50% 的路徑，淺色帶 = 中間 90%，粗線 = 中位數。碰到 0 就是資金耗盡。${prev ? '灰色虛線 = 改設定之前的中位數。' : ''}`)
+        + (f.accumulating ? `紫色區域是存錢期（${f.startAge}–${f.retireAge - 1} 歲每年存入），之後開始提領。` : '')
         + '中位數線是每個年齡的中位數，不是某一條真實的人生軌跡；點圖上任一處，會畫出最接近那個分位數的一條實際路徑。',
       height: 300,
     });
@@ -61,7 +62,16 @@ export function createFanChart(root, highlight) {
     const yMax = capped ? focusMax : fullMax;
     const y = d3.scaleLinear().domain([0, yMax]).nice().range([ih, 0]).clamp(true);
 
-    shadeSpans(g, x, ih, { incomeAge: f.incomeAge, uplift: f.uplift, startAge: f.startAge });
+    shadeSpans(g, x, ih, { incomeAge: f.incomeAge, uplift: f.uplift, startAge: f.retireAge ?? f.startAge });
+    if (f.accumulating) {
+      // saving years: from today to the retirement day
+      g.append('rect').attr('x', 0).attr('width', x(f.retireAge) - x(f.startAge)).attr('y', 0).attr('height', ih)
+        .attr('fill', COLORS.goal).attr('opacity', 0.05);
+      g.append('line').attr('x1', x(f.retireAge)).attr('x2', x(f.retireAge)).attr('y1', 0).attr('y2', ih)
+        .attr('stroke', COLORS.goal).attr('stroke-width', 1.5);
+      g.append('text').attr('x', x(f.startAge) + 4).attr('y', 12).attr('font-size', 11).attr('fill', COLORS.goal).text('存錢期');
+      g.append('text').attr('x', x(f.retireAge) + 4).attr('y', ih - 6).attr('font-size', 11).attr('fill', COLORS.goal).text(`${f.retireAge} 歲退休`);
+    }
     g.append('g').attr('class', 'grid').call(d3.axisLeft(y).ticks(5).tickSize(-iw).tickFormat(''));
     const area = (lo, hi) => d3.area().x((d) => x(d.age)).y0((d) => y(d[lo])).y1((d) => y(d[hi]));
     g.append('path').datum(f.bands).attr('fill', COLORS.blueLight).attr('d', area('p5', 'p95'));
@@ -101,13 +111,13 @@ export function createFanChart(root, highlight) {
     }
     if (f.display === 'real') {
       const refs = [
-        { v: f.savings, text: '退休時資產' },
+        { v: f.savings, text: f.accumulating ? '退休時資產中位數' : '退休時資產' },
         { v: f.firstWithdrawal * 5, text: '約 5 年的提領' },
         { v: f.firstWithdrawal * 2, text: '約 2 年的提領' },
       ].filter((r) => r.v > 0 && r.v < y.domain()[1]);
       for (const r of refs) {
         g.append('line').attr('x1', 0).attr('x2', iw).attr('y1', y(r.v)).attr('y2', y(r.v))
-          .attr('stroke', r.text === '退休時資產' ? COLORS.ink : COLORS.ruin).attr('stroke-opacity', 0.45).attr('stroke-dasharray', '2 4');
+          .attr('stroke', r.text.startsWith('退休時資產') ? COLORS.ink : COLORS.ruin).attr('stroke-opacity', 0.45).attr('stroke-dasharray', '2 4');
         g.append('text').attr('x', 4).attr('y', y(r.v) - 3).attr('font-size', 10.5).attr('fill', COLORS.quiet).text(r.text);
       }
     }

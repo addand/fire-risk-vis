@@ -1,6 +1,7 @@
+import { RETIRE_TODAY_TW } from '../fixtures.js';
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { INITIAL_INPUTS, DEFAULT_INPUTS, planFromInputs } from '../../src/application/inputs.js';
+import { INITIAL_INPUTS, DEFAULT_INPUTS, US_OVERRIDES, planFromInputs } from '../../src/application/inputs.js';
 import { sanitizeInputs } from '../../src/application/validateInputs.js';
 import { buildSequences } from '../../src/application/buildSequences.js';
 import { whatIfPatches, sensitivity, feasibilityGrid } from '../../src/application/explore.js';
@@ -76,7 +77,8 @@ describe('controller', () => {
   it('a #data=us link starts from the US defaults, without the Taiwan persona', () => {
     const c = createController(repo(), decodeHash('#data=us'));
     const plan = planFromInputs(c.inputs);
-    expect(c.inputs.savings).toBe(DEFAULT_INPUTS.savings);
+    expect(c.inputs.savings).toBe(US_OVERRIDES.savings);
+    expect(c.inputs.currentAge).toBe(US_OVERRIDES.currentAge);
     expect(plan.incomes.map((i) => i.id)).toEqual([]);
     expect(plan.shocks.map((s) => s.id)).toEqual([]);
   });
@@ -87,7 +89,7 @@ describe('controller', () => {
     expect(c.inputs.planEndAge).toBe(115);
   });
   it('still fills V8–V10 when one of their settings runs past the historical data', async () => {
-    const c = createController(repo(), { source: 'historical', retireAge: 50, planEndAge: 95 });
+    const c = createController(repo(), { source: 'historical', currentAge: 46, retireAge: 50, planEndAge: 95 });
     let ex = null;
     c.subscribeExplore((vm) => { ex = vm.explore; });
     await c.refresh();
@@ -100,7 +102,7 @@ describe('controller', () => {
 });
 
 describe('analyses near the edge of the historical data', () => {
-  const inp = { ...INITIAL_INPUTS, source: 'historical', retireAge: 50, planEndAge: 95 };
+  const inp = { ...RETIRE_TODAY_TW, source: 'historical', currentAge: 50, retireAge: 50, planEndAge: 95 };
   it('the sensitivity ranking leaves out the setting that cannot be simulated', () => {
     const s = sensitivity(tw, inp);
     expect(s.factors.find((f) => f.id === 'planEnd')).toBeUndefined();
@@ -108,7 +110,7 @@ describe('analyses near the edge of the historical data', () => {
   });
   it('the feasibility map keeps only the retirement ages the data covers', () => {
     // 51 years of data: retiring at 41–43 would need 52–54 years to age 95
-    const g = feasibilityGrid(tw, { ...inp, retireAge: 46 });
+    const g = feasibilityGrid(tw, { ...inp, currentAge: 46, retireAge: 46 });
     expect(Math.min(...g.ages)).toBe(44);
     expect(g.cells.every((c) => g.ages.includes(c.retireAge))).toBe(true);
   });
@@ -141,9 +143,9 @@ describe('currency', () => {
     const pin = { retireAge: 55, planEndAge: 95, savings: 30_000_000, spending: 1_200_000, returnMode: 'historical', successRate: 0.9, maxSpending: 1_200_000, medianRuinAge: null, money: currencyFormatter('TWD') };
     const cur = { ...pin, savings: 1_000_000, spending: 40_000, maxSpending: 40_000, money: currencyFormatter('USD') };
     const t = presentPins([pin], cur, currencyFormatter('USD'));
-    const savings = t.rows.find((r) => r.label === '退休時資產').cells;
-    expect(savings[0]).toBe(currencyFormatter('TWD')(30_000_000));
-    expect(savings[1]).toBe(currencyFormatter('USD')(1_000_000));
+    const savings = t.rows.find((r) => r.label === '目前年齡／資產').cells;
+    expect(savings[0]).toContain(currencyFormatter('TWD')(30_000_000));
+    expect(savings[1]).toContain(currencyFormatter('USD')(1_000_000));
   });
 });
 

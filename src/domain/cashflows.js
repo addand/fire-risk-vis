@@ -86,8 +86,14 @@ export function shockAt(shocks, age) {
 /**
  * Gross amount to withdraw from the portfolio at a given age.
  * net = spending + shocks - income (floored at 0), then grossed up for tax.
+ * Before retirement it is negative: the year's saving (plan.contribution) is added.
  */
 export function withdrawalAt(plan, age) {
+  // saving years (from plan.startAge to retirement): the year's saving goes in, minus any
+  // expense of the user's own (e.g. 子女教育) and plus any income that already started
+  if (plan.startAge !== undefined && age < plan.retireAge) {
+    return shockAt(plan.shocks ?? [], age) - incomeAt(plan.incomes ?? [], age) - (plan.contribution ?? 0);
+  }
   const net = plan.spending + upliftAt(plan, age) + careAt(plan, age) + shockAt(plan.shocks ?? [], age) - incomeAt(plan.incomes ?? [], age);
   if (net <= 0) return 0;
   return net / (1 - (plan.taxRate ?? 0));

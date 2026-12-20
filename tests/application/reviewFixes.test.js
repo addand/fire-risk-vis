@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { INITIAL_INPUTS, planFromInputs, taiwanBenefits } from '../../src/application/inputs.js';
+import { planFromInputs, taiwanBenefits } from '../../src/application/inputs.js';
+import { RETIRE_TODAY_TW as INITIAL_INPUTS } from '../fixtures.js';
 import { runSimulation } from '../../src/application/runSimulation.js';
 import { findMaxWithdrawal } from '../../src/application/findMaxWithdrawal.js';
 import { withdrawalCurve, curveRange } from '../../src/application/withdrawalCurve.js';

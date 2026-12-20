@@ -18,7 +18,10 @@ export function planSnapshot(vm) {
   return {
     retireAge: vm.inputs.retireAge,
     planEndAge: vm.inputs.planEndAge,
+    currentAge: vm.inputs.currentAge,
     savings: vm.inputs.savings,
+    monthlySave: vm.inputs.monthlySave,
+    required: vm.snapshot.required ?? null,
     spending: vm.inputs.spending,
     returnMode: vm.inputs.returnMode,
     successRate: vm.snapshot.successRate,
@@ -30,13 +33,15 @@ export function planSnapshot(vm) {
 }
 
 /** One-click variants: success rate at current spending and the new monthly ceiling. */
-export function presentWhatIfs(rows, { base, money, target }) {
+export function presentWhatIfs(rows, { base, money, target, inputs = null }) {
   const goal = Math.round(target * 100);
+  const saving = inputs && inputs.currentAge < inputs.retireAge;
   return {
     heading: `換個做法，成功率和每月上限會怎麼變？（按一下就套用）`,
     note: rows.some((r) => r.id === 'later')
-      ? '「晚 5 年退休」照左側「每多工作一年多存」的設定調整退休時資產，目前是每年 '
-        + `${money(base.extraSavePerYear ?? 0)}；網站不模擬存錢期，存下的錢不另計報酬。`
+      ? saving
+        ? `「晚 5 年退休」會多存 5 年（每月 ${money(inputs.monthlySave ?? 0)}）、多 5 年複利，退休後要撐的年數也少 5 年。`
+        : '「晚 5 年退休」：目前年齡等於退休年齡，沒有存錢期，退休時資產維持不變。'
       : '',
     items: rows.map((r) => ({
       id: r.id,
@@ -60,7 +65,9 @@ export function presentPins(pins, current, money) {
     headers: cols.map((c) => c.name),
     rows: [
       { label: '退休年齡', cells: cols.map((c) => `${c.retireAge} 歲（規劃到 ${c.planEndAge} 歲）`) },
-      { label: '退休時資產', cells: cols.map((c) => fmt(c, c.savings)) },
+      { label: '目前年齡／資產', cells: cols.map((c) => `${c.currentAge ?? c.retireAge} 歲／${fmt(c, c.savings)}`) },
+      { label: '每月存', cells: cols.map((c) => ((c.currentAge ?? c.retireAge) < c.retireAge ? fmt(c, c.monthlySave ?? 0) : '—')) },
+      { label: '每月要存（達到目標）', cells: cols.map((c) => (c.required === null || c.required === undefined ? '—' : fmt(c, c.required))) },
       { label: '每月基本支出', cells: cols.map((c) => fmt(c, c.spending / 12)) },
       { label: '報酬假設', cells: cols.map((c) => MODE[c.returnMode] ?? c.returnMode) },
       { label: '成功率', cells: cols.map((c) => `${pct(c.successRate)}${c.successRate === best && unique ? '（最高）' : ''}`), strong: true },
@@ -102,9 +109,9 @@ export function feasibilityVM(grid, { target, money, currency = 'TWD' }) {
     levels: [0.85, 0.9, 0.95, 0.99],
     conclusion,
     assumption:
-      (grid.extraSavePerYear ?? 0) > 0
-        ? `每早或晚一年退休，退休時資產少或多 ${money(grid.extraSavePerYear)}（不計報酬）。`
-        : '退休時資產維持左側的數字，沒有算多工作幾年多存的錢，所以退休年齡這一軸變化不大；可以在下面設定每多工作一年多存多少。',
+      grid.saving !== null && grid.saving !== undefined
+        ? `每晚一年退休，就多存一年（每月 ${money(grid.saving)}）、多一年複利；最早只能從今天退休。`
+        : '目前年齡等於退休年齡（沒有存錢期），退休時資產維持左側的數字，所以退休年齡這一軸只改變要撐的年數與年金。',
   };
 }
 

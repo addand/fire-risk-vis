@@ -3,26 +3,32 @@
  * No D3 and no DOM here: views receive plain arrays and labels.
  */
 
-export function fanChartVM(report, { checkAge, uplift = null, money, display = 'real' }) {
+const startOf = (report) => report.startAge ?? report.plan.retireAge;
+
+export function fanChartVM(report, { checkAge, uplift = null, money, display = 'real', milestones = null }) {
   return {
     bands: report.bands,
-    startAge: report.plan.retireAge,
-    endAge: report.plan.retireAge + report.plan.years,
+    startAge: startOf(report),
+    endAge: startOf(report) + report.plan.years,
+    retireAge: report.plan.retireAge,
+    accumulating: !!report.accumulating,
+    milestones,
     checkAge,
     incomeAge: report.incomeAge,
     uplift, // [{age, pct}] | null — old-age spending uplift tiers
     paths: report.paths.map((p, i) => ({ id: i, startYear: p.startYear, values: p[display], ruinAge: p.ruinAge })),
     money,
     display,
-    savings: report.plan.savings,
+    // reference balance: the retirement-day median when the plan saves first
+    savings: report.basis ?? report.plan.savings,
     // reference levels for the downside view: years of withdrawals left
     firstWithdrawal: report.firstWithdrawal ?? report.plan.spending,
   };
 }
 
 /** "1966 年退休" for historical cycles, "路徑 #12" for Monte Carlo paths. */
-export function pathLabel(startYear, pathIndex) {
-  return startYear === null || startYear === undefined ? `路徑 #${pathIndex + 1}` : `${startYear} 年退休`;
+export function pathLabel(startYear, pathIndex, retireOffset = 0) {
+  return startYear === null || startYear === undefined ? `路徑 #${pathIndex + 1}` : `${startYear + retireOffset} 年退休`;
 }
 
 /** V2 tail lens: V1's bands as background plus every tail path drawn individually. */
@@ -30,13 +36,13 @@ export function tailLensVM(report, { display = 'real', money } = {}) {
   const tail = report.tail.map((t) => ({
     ...t,
     values: report.paths[t.pathIndex][display],
-    label: pathLabel(t.startYear, t.pathIndex),
+    label: pathLabel(t.startYear, t.pathIndex, report.retireIndex ?? 0),
   }));
   const w = tail[0];
   return {
     bands: report.bands,
-    startAge: report.plan.retireAge,
-    endAge: report.plan.retireAge + report.plan.years,
+    startAge: startOf(report),
+    endAge: startOf(report) + report.plan.years,
     tail,
     worst: w
       ? { pathIndex: w.pathIndex, label: w.label, ruinAge: w.ruinAge, firstDecadeReturn: report.worstFirstDecadeReturn }
@@ -50,7 +56,7 @@ export function tailLensVM(report, { display = 'real', money } = {}) {
 export function failureCurveVM(report, { target, checkAge, source, sentence, longevity = null }) {
   return {
     longevity, // {curve:[{age, share, alive}], outliveShare, age5, sex} | null
-    failures: report.failures.map((f) => ({ ...f, label: pathLabel(f.startYear, f.pathIndex) })),
+    failures: report.failures.map((f) => ({ ...f, label: pathLabel(f.startYear, f.pathIndex, report.retireIndex ?? 0) })),
     earliestRuinAge: report.earliestRuinAge,
     medianRuinAge: report.medianRuinAge,
     pathCount: report.pathCount,
@@ -58,15 +64,15 @@ export function failureCurveVM(report, { target, checkAge, source, sentence, lon
     sentence,
     points: report.failureCurve,
     threshold: 1 - target,
-    checkAge: checkAge ?? report.plan.retireAge + report.plan.years,
+    checkAge: checkAge ?? startOf(report) + report.plan.years,
     startAge: report.plan.retireAge,
-    endAge: report.plan.retireAge + report.plan.years,
+    endAge: startOf(report) + report.plan.years,
     incomeAge: report.incomeAge,
   };
 }
 
-export function withdrawalCurveVM(points, { target, currentRate, maxWithdrawal, noIncomePoints }) {
-  return { points, target, currentRate, maxRate: maxWithdrawal.rate, maxSpending: maxWithdrawal.spending, noIncomePoints };
+export function withdrawalCurveVM(points, { target, currentRate, maxWithdrawal, noIncomePoints, basisLabel = '退休時資產' }) {
+  return { points, target, currentRate, maxRate: maxWithdrawal.rate, maxSpending: maxWithdrawal.spending, noIncomePoints, basisLabel };
 }
 
 /**
@@ -136,7 +142,7 @@ export function scenarioConclusion(rows, fmt) {
 export function sequenceRiskVM(report) {
   const points = report.paths.map((p, i) => ({
     id: i,
-    startYear: p.startYear,
+    startYear: p.startYear === null || p.startYear === undefined ? p.startYear : p.startYear + (report.retireIndex ?? 0),
     earlyReturn: p.earlyReturn,
     terminal: p.real[p.real.length - 1],
     ruined: p.ruinAge !== null,

@@ -28,7 +28,7 @@ describe('naturalFrequencySentence', () => {
   it('without failures', () => {
     const inp = { ...DEFAULT_INPUTS, spending: 20000 };
     const report = runSimulation(dataset, inp);
-    expect(naturalFrequencySentence(report, inp)).toBe('126 個歷史循環都撐過 30 年。');
+    expect(naturalFrequencySentence(report, inp)).toBe('126 個歷史循環都撐過退休後的 30 年。');
   });
   it('Monte Carlo uses 模擬路徑 and thousands separators', () => {
     const inp = { ...DEFAULT_INPUTS, source: 'mc' };

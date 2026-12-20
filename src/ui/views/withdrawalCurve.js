@@ -17,7 +17,7 @@ export function createWithdrawalCurve(root) {
       const { svg, width, height } = card(root, {
         eyebrow: vm.titles?.v4.eyebrow ?? '',
         title: vm.titles?.v4.title ?? 'V4　提領率與成功率：每年最多能花多少？',
-        hint: `橫軸是基本支出率（每年基本支出 ÷ 退休時資產），不含保費與老年加成。曲線跌破紫色目標線的位置，就是在你的風險偏好下最高可行的基本支出。實心點是目前設定。橫軸範圍跟著答案調整。${prev ? '灰色虛線 = 改設定之前的曲線。' : ''}${c.maxSpending <= 0 ? '目前的設定下，就算完全不花也達不到目標。' : ''}縱軸不從 0 開始，是為了看清楚目標附近的變化。`,
+        hint: `橫軸是基本支出率（每年基本支出 ÷ ${c.basisLabel ?? "退休時資產"}），不含保費與老年加成。曲線跌破紫色目標線的位置，就是在你的風險偏好下最高可行的基本支出。實心點是目前設定。橫軸範圍跟著答案調整。${prev ? '灰色虛線 = 改設定之前的曲線。' : ''}${c.maxSpending <= 0 ? '目前的設定下，就算完全不花也達不到目標。' : ''}縱軸不從 0 開始，是為了看清楚目標附近的變化。`,
         height: 280,
       });
       const W = width();
@@ -42,7 +42,7 @@ export function createWithdrawalCurve(root) {
       }
       if (prev) {
         // the x axis is the withdrawal rate of today's savings; place the old curve by its spending
-        const savings = vm.inputs.savings;
+        const savings = vm.basis ?? vm.inputs.savings;
         const [lo, hi] = x.domain();
         const [yLo] = y.domain();
         const pts = prev.map((p) => ({ rate: p.spending / savings, s: Math.max(yLo, p.successRate) })).filter((p) => p.rate >= lo && p.rate <= hi);
@@ -69,7 +69,7 @@ export function createWithdrawalCurve(root) {
         g.append('circle').attr('cx', x(c.currentRate)).attr('cy', y(cur.successRate)).attr('r', 6)
           .attr('fill', COLORS.ink).attr('stroke', '#fff').attr('stroke-width', 2);
       }
-      const savings = vm.inputs.savings;
+      const savings = vm.basis ?? vm.inputs.savings;
       g.append('g').attr('class', 'axis').attr('transform', `translate(0,${ih})`)
         .call(d3.axisBottom(x).ticks(6).tickFormat((r) => `${(r * 100).toFixed(1)}%`))
         .call((s) => s.selectAll('.tick').append('text').attr('y', 28).attr('fill', COLORS.quiet).text((r) => vm.compact(r * savings)))

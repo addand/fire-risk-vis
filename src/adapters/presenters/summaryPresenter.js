@@ -15,7 +15,7 @@ export function naturalFrequencySentence(report, inputs) {
   const unit = inputs.source === 'mc' ? '模擬路徑' : '歷史循環';
   const n = report.pathCount.toLocaleString('en-US');
   const failed = report.paths ? report.paths.filter((p) => p.ruinAge !== null).length : report.failures.length;
-  if (failed === 0) return `${n} 個${unit}都撐過 ${report.plan.years} 年。`;
+  if (failed === 0) return `${n} 個${unit}都撐過退休後的 ${report.plan.years - (report.retireIndex ?? 0)} 年。`;
   const median = Number.isInteger(report.medianRuinAge) ? report.medianRuinAge : report.medianRuinAge.toFixed(1);
   return `${n} 個${unit}中，${failed.toLocaleString('en-US')} 個在退休期間耗盡（${pct(failed / report.pathCount)}），最早 ${report.earliestRuinAge} 歲、中位 ${median} 歲。`;
 }
@@ -32,6 +32,7 @@ const MODE_LABEL = { historical: '歷史報酬', forward: '前瞻報酬' };
 export function presentComparison({ current, other, inputs, money, goalLabel }) {
   const cols = [current, other].sort((x, y) => (x.mode === 'historical' ? -1 : 1) - (y.mode === 'historical' ? -1 : 1));
   const endAge = inputs.planEndAge ?? inputs.retireAge + current.report.plan.years;
+  const saving = cols.every((c) => c.required);
   const monthlyNow = inputs.spending / 12;
   const gap = (c) => {
     const d = c.maxW.spending / 12 - monthlyNow;
@@ -41,16 +42,41 @@ export function presentComparison({ current, other, inputs, money, goalLabel }) 
   const median = (r) => (r.medianRuinAge === null || r.medianRuinAge === undefined || Number.isNaN(r.medianRuinAge)
     ? '沒有耗盡'
     : `${Number.isInteger(r.medianRuinAge) ? r.medianRuinAge : r.medianRuinAge.toFixed(1)} 歲`);
+  const saveRow = saving
+    ? [{
+        label: `要達到${goalLabel}，從現在起每月要存`,
+        cells: cols.map((c) => ({
+          text: c.required.reachable ? money(c.required.monthly) : '存再多也不夠',
+          sub: c.required.reachable ? (c.required.monthly <= (inputs.monthlySave ?? 0) ? `目前每月 ${money(inputs.monthlySave ?? 0)}：足夠` : `目前每月 ${money(inputs.monthlySave ?? 0)}：差 ${money(c.required.monthly - (inputs.monthlySave ?? 0))}`) : null,
+          tone: 'goal',
+          strong: true,
+        })),
+      }]
+    : [];
   return {
     headers: cols.map((c) => ({ label: MODE_LABEL[c.mode], active: c === current })),
     rows: [
-      { label: `要達到${goalLabel}，每月最多可花`, cells: cols.map((c) => ({ text: money(c.maxW.spending / 12), sub: `每年 ${money(c.maxW.spending)}`, tone: 'goal', strong: true })) },
+      ...saveRow,
+      { label: saving ? `照目前每月存 ${money(inputs.monthlySave ?? 0)}，退休後每月最多可花` : `要達到${goalLabel}，每月最多可花`, cells: cols.map((c) => ({ text: money(c.maxW.spending / 12), sub: `每年 ${money(c.maxW.spending)}`, tone: saving ? null : 'goal', strong: !saving })) },
       { label: `和目前每月 ${money(monthlyNow)} 相比`, cells: cols.map((c) => ({ text: gap(c), tone: c.maxW.spending >= inputs.spending ? null : 'ruin' })) },
       { label: `照目前支出，錢撐到 ${endAge} 歲的比例`, cells: cols.map((c) => ({ text: pct(c.report.successRate), tone: c.report.successRate >= inputs.target ? null : 'ruin' })) },
       { label: '用完錢的情況，耗盡年齡中位數', cells: cols.map((c) => ({ text: median(c.report) })) },
     ],
-    conclusion: comparisonConclusion(cols, inputs, money),
+    conclusion: saving ? savingConclusion(cols, inputs, money) : comparisonConclusion(cols, inputs, money),
   };
+}
+
+/** V0 lead with saving years: the monthly saving under both return assumptions, and whether the current one is enough. */
+function savingConclusion(cols, inputs, money) {
+  const goal = pct(inputs.target, 0);
+  const now = inputs.monthlySave ?? 0;
+  const head = `要在 ${inputs.retireAge} 歲退休、退休後每月花 ${money(inputs.spending / 12)} 撐到 ${inputs.planEndAge} 歲（成功率 ≥ ${goal}）`;
+  const ok = cols.map((c) => c.required.reachable && c.required.monthly <= now);
+  const amounts = cols.map((c) => `${MODE_LABEL[c.mode]} ${c.required.reachable ? money(c.required.monthly) : '存再多也不夠'}`).join('、');
+  if (ok.every(Boolean)) return `${head}，從現在起每月要存：${amounts}。你目前每月存 ${money(now)}，兩種報酬假設下都夠。`;
+  if (!ok.some(Boolean)) return `${head}，從現在起每月要存：${amounts}。你目前每月存 ${money(now)}，兩種假設下都不夠，見下方「存錢計畫」怎麼補。`;
+  const bad = cols[ok.indexOf(false)];
+  return `${head}，從現在起每月要存：${amounts}。你目前每月存 ${money(now)}，用${MODE_LABEL[bad.mode]}還不夠。兩種假設差很多，別只看比較樂觀的那一個。`;
 }
 
 function comparisonConclusion(cols, inputs, money) {
@@ -91,8 +117,12 @@ function independentNote(dataset, years, n) {
   return ` 資料只有 ${total} 年，完整的 ${years} 年歷史區段只有 ${windows} 段且彼此高度重疊，所以 ${n.toLocaleString('en-US')} 條路徑不等於 ${n.toLocaleString('en-US')} 段獨立的歷史；成功率的誤差區間只反映抽樣誤差，不含報酬假設與抽樣方法的不確定。`;
 }
 
-export function presentSummary({ report, maxWithdrawal, inputs, dataset, money, otherMaxW = null, otherReport = null, flexAlt = null }) {
-  const endAge = report.plan.retireAge + report.plan.years;
+export function presentSummary({ report, maxWithdrawal, inputs, dataset, money, otherMaxW = null, otherReport = null, flexAlt = null, required = null, otherRequired = null }) {
+  const startAge = report.startAge ?? report.plan.retireAge;
+  const endAge = startAge + report.plan.years;
+  const accumulating = !!report.accumulating;
+  const basis = report.basis ?? inputs.savings;
+  const basisText = accumulating ? `${inputs.retireAge} 歲退休時資產的中位數 ${money(basis)}` : '退休時資產';
   const checkAge = inputs.checkAge ?? endAge;
   const failed = 1 - report.successRate;
   const profile = Object.values(RISK_PROFILES).find((p) => p.target === inputs.target);
@@ -100,8 +130,8 @@ export function presentSummary({ report, maxWithdrawal, inputs, dataset, money, 
 
   const compare = otherMaxW && otherReport
     ? presentComparison({
-        current: { mode: inputs.returnMode === 'forward' ? 'forward' : 'historical', maxW: maxWithdrawal, report },
-        other: { mode: inputs.returnMode === 'forward' ? 'historical' : 'forward', maxW: otherMaxW, report: otherReport },
+        current: { mode: inputs.returnMode === 'forward' ? 'forward' : 'historical', maxW: maxWithdrawal, report, required },
+        other: { mode: inputs.returnMode === 'forward' ? 'historical' : 'forward', maxW: otherMaxW, report: otherReport, required: otherRequired },
         inputs,
         money,
         goalLabel,
@@ -110,22 +140,37 @@ export function presentSummary({ report, maxWithdrawal, inputs, dataset, money, 
 
   const lines = [];
   // Goal first (deck v3, principle 1). With the comparison table the goal answer is its first row.
+  if (!compare && required) {
+    lines.push([
+      { text: `要達到${goalLabel}，從現在起每月要存 ` },
+      { text: required.reachable ? money(required.monthly) : '（存再多也不夠）', strong: true, tone: 'goal' },
+      { text: `；你目前每月存 ${money(inputs.monthlySave ?? 0)}。` },
+    ]);
+  }
+  if (accumulating) {
+    const rb = report.retireBalance;
+    lines.push([
+      { text: `照目前每月存 ${money(inputs.monthlySave ?? 0)}，${inputs.retireAge} 歲退休時資產中位數 ` },
+      { text: money(rb.p50), strong: true },
+      { text: `，較差的 10% 低於 ${money(rb.p10)}。` },
+    ]);
+  }
   if (!compare) {
     lines.push([
       { text: `要達到${goalLabel}，每年最多可花 ` },
       { text: money(maxWithdrawal.spending), strong: true, tone: 'goal' },
-      { text: `（基本支出率 ${pct(maxWithdrawal.rate, 2)}）。` },
+      { text: `（基本支出率 ${pct(maxWithdrawal.rate, 2)}${accumulating ? '，以退休時資產中位數計' : ''}）。` },
     ]);
   }
   // base-spending rate vs what actually leaves the portfolio in year 1 (review: the two were mixed up)
-  if (report.firstWithdrawal !== undefined && inputs.savings > 0) {
-    const spendRate = inputs.spending / inputs.savings;
+  if (report.firstWithdrawal !== undefined && basis > 0) {
+    const spendRate = inputs.spending / basis;
     const diff = Math.abs(report.firstWithdrawal - inputs.spending) >= 1;
     lines.push([
-      { text: `基本支出率 ${pct(spendRate, 2)}（每年基本支出 ÷ 退休時資產）。` },
+      { text: `基本支出率 ${pct(spendRate, 2)}（每年基本支出 ÷ ${basisText}）。` },
       ...(diff
         ? [
-            { text: '第一年實際從資產提領 ' },
+            { text: accumulating ? '退休第一年實際從資產提領 ' : '第一年實際從資產提領 ' },
             { text: `${money(report.firstWithdrawal)}（${pct(report.firstWithdrawalRate, 2)}）`, strong: true },
             { text: report.firstWithdrawal > inputs.spending ? '，因為還要付保費、稅或老年加成，再扣掉當年的年金。' : '，因為年金已經付掉一部分。' },
           ]
@@ -139,7 +184,7 @@ export function presentSummary({ report, maxWithdrawal, inputs, dataset, money, 
   const failedCount = Math.round(failed * report.pathCount);
   const first =
     failedCount === 0
-      ? [{ text: `以目前每年 ${money(inputs.spending)} 計算，${nText} 個${unit}都撐過 ${report.plan.years} 年` }]
+      ? [{ text: `以目前每年 ${money(inputs.spending)} 計算，${nText} 個${unit}都撐過退休後的 ${report.plan.years - (report.retireIndex ?? 0)} 年` }]
       : [
           { text: `以目前每年 ${money(inputs.spending)} 計算，${nText} 個${unit}中，` },
           { text: `${failedCount.toLocaleString('en-US')} 個`, strong: true },

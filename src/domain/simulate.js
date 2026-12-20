@@ -3,10 +3,14 @@ import { withdrawalAt } from './cashflows.js';
 
 /**
  * @typedef {Object} Plan
- * @property {number} savings      starting portfolio (real = today's money)
- * @property {number} spending     annual spending, constant in real terms
+ * @property {number} savings      portfolio at startAge (real = today's money)
+ * @property {number} spending     annual spending in retirement, constant in real terms
  * @property {number} retireAge
- * @property {number} years        retirement horizon
+ * @property {number} [startAge]   age the simulation starts (today); defaults to retireAge.
+ *   From startAge to retireAge − 1 the path is in its saving years: `contribution` goes in
+ *   at the start of each year, then the year's return applies.
+ * @property {number} [contribution] annual saving before retirement (today's money)
+ * @property {number} years        simulated years, startAge .. startAge + years
  * @property {{stock:number,bond:number,cash:number}} weights  fractions, rebalanced yearly
  * @property {number} [taxRate]    average tax rate on withdrawals
  * @property {number} [fee]        annual investment fee
@@ -35,6 +39,16 @@ import { withdrawalAt } from './cashflows.js';
  * @property {Uint8Array|null} cuts    1 in each year spent on reduced spending (flexible spending only)
  */
 
+/** Age at which the simulation starts (today, or retirement when there are no saving years). */
+export function startAgeOf(plan) {
+  return plan.startAge ?? plan.retireAge;
+}
+
+/** Index of the first retirement year in a path (0 when the plan starts at retirement). */
+export function retireIndex(plan) {
+  return Math.max(0, plan.retireAge - startAgeOf(plan));
+}
+
 /**
  * Simulate one path. Timing: withdraw at the start of the year, then apply
  * the year's return (the more conservative convention).
@@ -53,7 +67,11 @@ export function simulatePath(plan, sequence, needs = null, returns = null, cutNe
   let cutYears = 0;
   let firstCutAge = null;
   const cuts = plan.flex ? new Uint8Array(n) : null;
-  const flexRate = flexRateLimit(plan, needs);
+  const start = startAgeOf(plan);
+  const R = retireIndex(plan);
+  // the guardrail is set on the first retirement year's withdrawal rate, which depends on
+  // what this path has saved by then
+  let flexRate = Infinity;
   const flexUntil = n - FLEX_LAST_YEARS;
   if (plan.flex && !cutNeeds) cutNeeds = cutNeedsByYear(plan, needs ?? needsByYear(plan));
   const realReturns = [];
@@ -62,21 +80,22 @@ export function simulatePath(plan, sequence, needs = null, returns = null, cutNe
   for (let t = 0; t < n; t++) {
     const m = sequence.years[t];
     const r = returns ? returns[t] : realPortfolioReturn(m, plan.weights, fee);
-    if (t < 10) realReturns.push(r);
+    if (t >= R && t < R + 10) realReturns.push(r);
+    if (t === R && plan.flex) flexRate = flexLimitAt(plan, needs ? needs[R] : withdrawalAt(plan, plan.retireAge), b);
     if (ruinAge === null && plan.lumps) {
-      for (const l of plan.lumps) if (l.age === plan.retireAge + t) b += l.amount;
+      for (const l of plan.lumps) if (l.age === start + t) b += l.amount;
     }
     if (ruinAge === null) {
-      let need = needs ? needs[t] : withdrawalAt(plan, plan.retireAge + t);
+      let need = needs ? needs[t] : withdrawalAt(plan, start + t);
       // b <= 0 only after a one-off expense took everything: no rule to apply, the path is ruined below
       if (t < flexUntil && b > 0 && need > 0 && need > flexRate * b) {
         need = cutNeeds[t];
         cutYears++;
         cuts[t] = 1;
-        if (firstCutAge === null) firstCutAge = plan.retireAge + t;
+        if (firstCutAge === null) firstCutAge = start + t;
       }
       if (need > b) {
-        ruinAge = plan.retireAge + t;
+        ruinAge = start + t;
         b = 0;
       } else {
         b = (b - need) * (1 + r);
@@ -107,11 +126,15 @@ export const FLEX_LAST_YEARS = 15;
  * Infinity when flexible spending is off.
  */
 export function flexRateLimit(plan, needs = null) {
-  if (!plan.flex || !(plan.savings > 0)) return Infinity;
-  const first = needs ? needs[0] : withdrawalAt(plan, plan.retireAge);
+  return flexLimitAt(plan, needs ? needs[retireIndex(plan)] : withdrawalAt(plan, plan.retireAge), plan.savings);
+}
+
+/** Guardrail for a path that reaches retirement with `balance` and first withdraws `first`. */
+export function flexLimitAt(plan, first, balance) {
+  if (!plan.flex || !(balance > 0)) return Infinity;
   const base = first > 0 ? first : plan.spending / (1 - (plan.taxRate ?? 0));
   if (!(base > 0)) return Infinity;
-  return (1 + plan.flex.trigger) * (base / plan.savings);
+  return (1 + plan.flex.trigger) * (base / balance);
 }
 
 /**
@@ -129,7 +152,8 @@ export function cutNeedsByYear(plan, needs = needsByYear(plan)) {
 /** Withdrawal needed in each year of the plan (same for every path). */
 export function needsByYear(plan) {
   const out = new Float64Array(plan.years);
-  for (let t = 0; t < plan.years; t++) out[t] = withdrawalAt(plan, plan.retireAge + t);
+  const start = startAgeOf(plan);
+  for (let t = 0; t < plan.years; t++) out[t] = withdrawalAt(plan, start + t);
   return out;
 }
 
@@ -162,16 +186,19 @@ export function simulateAll(plan, sequences) {
 export function successRateOf(plan, sequences) {
   const needs = needsByYear(plan);
   const cutNeeds = plan.flex ? cutNeedsByYear(plan, needs) : null;
-  const flexRate = flexRateLimit(plan, needs);
   const flexUntil = plan.years - FLEX_LAST_YEARS;
+  const start = startAgeOf(plan);
+  const R = retireIndex(plan);
   const lumpAt = new Map();
-  for (const l of plan.lumps ?? []) lumpAt.set(l.age - plan.retireAge, (lumpAt.get(l.age - plan.retireAge) ?? 0) + l.amount);
+  for (const l of plan.lumps ?? []) lumpAt.set(l.age - start, (lumpAt.get(l.age - start) ?? 0) + l.amount);
   let ok = 0;
   for (const s of sequences) {
     const r = returnsFor(s, plan);
     let b = plan.savings;
     let ruined = false;
+    let flexRate = Infinity;
     for (let t = 0; t < plan.years; t++) {
+      if (t === R && plan.flex) flexRate = flexLimitAt(plan, needs[R], b);
       if (lumpAt.size) b += lumpAt.get(t) ?? 0;
       const need = t < flexUntil && b > 0 && needs[t] > 0 && needs[t] > flexRate * b ? cutNeeds[t] : needs[t];
       if (need > b) { ruined = true; break; }

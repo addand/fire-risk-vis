@@ -5,7 +5,7 @@
  * Scenario shapes:
  *  { kind: 'normal' }
  *  { kind: 'replay', fromYear, length, offset? }   force a historical stretch onto the first years (or from year `offset`)
- *  { kind: 'worst', length } / { kind: 'best', length }  worst/best stock window in the data
+ *  { kind: 'worst', length, offset? } / { kind: 'best', length, offset? }  worst/best stock window in the data
  *  { kind: 'volatility', factor }          r' = mean + factor * (r - mean) for stocks
  */
 
@@ -50,9 +50,9 @@ export function applyScenario(sequences, scenario, marketYears) {
       return overlay(sequences, marketYears.slice(start, start + scenario.length), scenario.offset ?? 0);
     }
     case 'worst':
-      return overlay(sequences, extremeWindow(marketYears, scenario.length, -1));
+      return overlay(sequences, extremeWindow(marketYears, scenario.length, -1), scenario.offset ?? 0);
     case 'best':
-      return overlay(sequences, extremeWindow(marketYears, scenario.length, +1));
+      return overlay(sequences, extremeWindow(marketYears, scenario.length, +1), scenario.offset ?? 0);
     case 'volatility': {
       const mean = marketYears.reduce((s, m) => s + m.stock, 0) / marketYears.length;
       return sequences.map((s) => ({

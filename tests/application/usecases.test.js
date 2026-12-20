@@ -116,9 +116,11 @@ describe('Taiwan persona (the site landing state)', async () => {
     expect(b.lpMonthly).toBeGreaterThan(0);
   });
 
-  it('simulates from retirement to the plan-end age', () => {
+  it('simulates from today to the plan-end age, saving until retirement', () => {
     const r = runSimulation(tw, inp);
-    expect(r.plan.years).toBe(INITIAL_INPUTS.planEndAge - INITIAL_INPUTS.retireAge);
+    expect(r.plan.years).toBe(INITIAL_INPUTS.planEndAge - INITIAL_INPUTS.currentAge);
+    expect(r.retireIndex).toBe(INITIAL_INPUTS.retireAge - INITIAL_INPUTS.currentAge);
+    expect(r.failureCurve[0].age).toBe(INITIAL_INPUTS.retireAge);
     expect(r.longevity.outliveShare).toBeLessThanOrEqual(1 - r.successRate + 1e-12);
   });
 

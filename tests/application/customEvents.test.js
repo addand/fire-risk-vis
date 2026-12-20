@@ -1,3 +1,4 @@
+import { RETIRE_TODAY_TW } from '../fixtures.js';
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { INITIAL_INPUTS, DEFAULT_INPUTS, planFromInputs, cleanEvents } from '../../src/application/inputs.js';
@@ -100,7 +101,7 @@ describe('custom events (自訂收入與支出)', () => {
 
 describe('V7 flexible-spending layer', () => {
   it('counts, at each age, the share of paths on reduced spending', () => {
-    const inp = { ...INITIAL_INPUTS, flexEnabled: true };
+    const inp = { ...RETIRE_TODAY_TW, flexEnabled: true };
     const r = runSimulation(tw, inp);
     const F = r.flex;
     expect(F.byAge).toHaveLength(r.plan.years);
@@ -113,7 +114,7 @@ describe('V7 flexible-spending layer', () => {
   });
 
   it('V7 rows carry the withdrawal of a reduced year, except in the last 15 years', () => {
-    const inp = { ...INITIAL_INPUTS, flexEnabled: true };
+    const inp = { ...RETIRE_TODAY_TW, flexEnabled: true };
     const rows = cashflowTable(inp).rows;
     const first = rows[0];
     expect(first.cutWithdrawal).toBeCloseTo(first.withdrawal - inp.spending * 0.1, 6);

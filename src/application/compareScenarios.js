@@ -1,4 +1,4 @@
-import { simulateAll } from '../domain/simulate.js';
+import { simulateAll, retireIndex, startAgeOf } from '../domain/simulate.js';
 import { successRate, terminalSummary } from '../domain/statistics.js';
 import { planFromInputs } from './inputs.js';
 import { buildSequences } from './buildSequences.js';
@@ -55,11 +55,16 @@ export function scenariosFor(datasetId, inputs = {}) {
 /** Use case: terminal balance point + interval and success rate per scenario. */
 export function compareScenarios(dataset, inputs, scenarios = US_SCENARIOS) {
   const normal = buildSequences(dataset, inputs);
-  const horizon = planFromInputs(inputs).years;
+  const basePlan = planFromInputs(inputs);
+  const horizon = basePlan.years;
+  const R = retireIndex(basePlan);
   const placed = scenarios
     .map((s) => {
-      if (s.scenario.atAge === undefined) return s;
-      const offset = s.scenario.atAge - inputs.retireAge;
+      // a historical stretch lands on the first retirement years, where it hurts most
+      if (s.scenario.atAge === undefined) {
+        return ['replay', 'best', 'worst'].includes(s.scenario.kind) ? { ...s, scenario: { offset: R, ...s.scenario } } : s;
+      }
+      const offset = s.scenario.atAge - startAgeOf(basePlan);
       // a crash "at 75" only makes sense if 75 falls inside the plan
       if (offset < 0 || offset >= horizon) return null;
       return { ...s, scenario: { ...s.scenario, offset } };
