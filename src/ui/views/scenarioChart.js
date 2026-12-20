@@ -13,6 +13,7 @@ import { showTooltip, hideTooltip } from '../tooltip.js';
 export function createScenarioChart(root) {
   return {
     update(vm) {
+      if (root.offsetParent === null) return;
       const groups = vm.scenarios.groups ?? [{ id: 'base', label: null, rows: vm.scenarios.rows }];
       const rowH = 30;
       const headH = 22;
@@ -24,9 +25,10 @@ export function createScenarioChart(root) {
       }
       const margin = { top: 24, right: 20, bottom: 34, left: 200 };
       const { svg, width, hintEl } = card(root, {
-        eyebrow: vm.titles?.v5.eyebrow ?? '',
+        eyebrow: vm.titles?.v5.eyebrow ?? 'V5　壓力測試',
         title: vm.titles?.v5.title ?? 'V5　壓力測試：不同市場情境下的期末資產',
-        hint: '條件式結果：假設真的遇到這個情境，不是發生機率，也不算進頁首的成功率。左邊：成功率比「一般」少了幾個百分點（越長越傷）。右邊：期末資產，點 = 中位數，粗段 = 中間 50%，細段 = 中間 90%；超出右邊範圍的用箭頭標示。同一組內依影響排序；不同組的情境發生機會不同，不要直接互比。',
+        hint: '左圖 = 相對基準的成功率跌幅（啞鈴）；右圖 = 期末資產中位數與 50%／90% 區間。',
+        details: '條件式結果：假設真的遇到這個情境，不是發生機率，也不算進頁首成功率。右圖點 = 中位數、粗段 = 中間 50%、細段 = 中間 90%，超出軸範圍以箭頭標示。同一組內依影響排序。',
         height: margin.top + margin.bottom + yPos,
       });
       if (vm.scenarios.conclusion?.length) {

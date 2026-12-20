@@ -20,6 +20,7 @@ export function createOrderExperiment(root) {
   let last = null;
   function draw() {
     const vm = last;
+    if (!vm || root.offsetParent === null) return;
     const ex = vm.explore?.experiment;
     if (!ex) {
       card(root, { eyebrow: 'V10　同樣的報酬，不同的順序', title: '目前的規劃年數比資料還長，沒有完整的歷史區間可以做這個實驗', hint: '' });
@@ -28,9 +29,10 @@ export function createOrderExperiment(root) {
     if (start === null || !ex.byStart.has(start)) start = ex.defaultStart;
     const e = ex.byStart.get(start);
     const { svg, width, hintEl } = card(root, {
-      eyebrow: 'V10　同樣的報酬，不同的順序',
+      eyebrow: 'V10　報酬順序對照實驗',
       title: e.text,
-      hint: `取一段真實的 ${e.years} 年歷史報酬（預設是頭 10 年最差的那段），只改變年份的順序，總報酬完全一樣。切到「不提領」可以看到四條線終點相同：順序只在每年有提領時才有影響。`,
+      hint: `同一段 ${e.years} 年真實報酬只換順序；切到「不提領」可驗證四條線終點完全重合。`,
+      details: '取同一段真實歷史年度報酬，分別以原始順序、倒序、最差年份放前面、最差年份放後面重演。數學上乘法具交換律，不提領時終點必相同；每年提領時，早期大跌會造成不可逆的本金耗損。',
       height: 280,
     });
     const ctl = document.createElement('div');
