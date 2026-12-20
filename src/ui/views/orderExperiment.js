@@ -3,21 +3,22 @@ import { card, COLORS, MARGIN, ageAxis, segmented, markStale } from './common.js
 import { showTooltip, hideTooltip } from '../tooltip.js';
 
 const STYLE = {
-  original: { color: COLORS.ink, width: 2 },
-  reversed: { color: COLORS.axis, width: 1.75, dash: '5 3' },
-  worstFirst: { color: COLORS.ruin, width: 2 },
-  worstLast: { color: COLORS.blue, width: 2 },
+  steady: { color: COLORS.goal, width: 2, dash: '6 4' },
+  original: { color: COLORS.ink, width: 1.75 },
+  worstFirst: { color: COLORS.ruin, width: 2.5 },
+  worstLast: { color: COLORS.blue, width: 2.2 },
 };
 
 /**
- * V10: same returns, different order. One historical window replayed in four
- * orders; with withdrawals the order changes the ending, without
- * withdrawals it can't (multiplication commutes).
+ * Return-order experiment: compare a naive fixed-CAGR FIRE calculator (`steady`)
+ * against early vs late market crashes at intuitive real annualized return
+ * levels (悲觀 4% / 中性 6% / 樂觀 8%), preserving recent real market volatility.
  */
 export function createOrderExperiment(root) {
   let withdraw = true;
-  let start = null;
+  let preset = null;
   let last = null;
+
   function draw() {
     const vm = last;
     if (!vm || root.offsetParent === null) return;
@@ -26,59 +27,67 @@ export function createOrderExperiment(root) {
       card(root, { eyebrow: '報酬順序對照實驗', title: '目前的規劃年數比資料還長，沒有完整的歷史區間可以做這個實驗', hint: '' });
       return;
     }
-    if (start === null || !ex.byStart.has(start)) start = ex.defaultStart;
-    const e = ex.byStart.get(start);
-    const mult = ((1 + e.annualized) ** e.years).toFixed(1);
+    if (preset === null || !ex.byPreset.has(preset)) preset = ex.defaultPreset;
+    const e = ex.byPreset.get(preset);
+    const rateLabel = `${(e.annualized * 100).toFixed(1).replace(/\.0$/, '')}%`;
+    const steadyEnd = e.orders.find((o) => o.id === 'steady')?.noWithdrawals.end ?? 0;
+
     const { svg, width, hintEl } = card(root, {
-      eyebrow: '報酬順序對照實驗',
+      eyebrow: '報酬順序對照實驗（為什麼固定年化計算機會騙人？）',
       title: e.text,
-      hint: `從 ${e.retireAge} 歲預估存款 ${vm.compact(e.savings)} 開始（已含前段存錢與複利），往後再滾 ${e.years} 年（年化 ${(e.annualized * 100).toFixed(1)}% ≈ 複利 ${mult} 倍）；切到「不提領」可驗證四條線終點完全重合。`,
-      details: '取同一段真實歷史年度報酬，分別以原始順序、倒序、最差年份放前面、最差年份放後面重演。數學上乘法具交換律，不提領時終點必相同；每年提領時，早期大跌會造成不可逆的本金耗損。若數字很大，通常是因為目前選用「照過去 50 年（偏樂觀）」歷史高報酬；切到「機構保守預估」可看較保守的結果。',
-      height: 280,
+      hint: `四條線的平均年化報酬都是 ${rateLabel}（已扣通膨），只差有沒有股災波動與跌在什麼時候；切到「不提領」四條線終點會重合在 ${vm.compact(steadyEnd)}。`,
+      details: `保留最近 ${e.years} 年真實市場（${e.startYear}–${e.startYear + e.years - 1}）的漲跌形狀與股災幅度，只把整體平均年化報酬平移成 4%／6%／8%（實質購買力）。紫色虛線是一般簡易 FIRE 計算機常用的「每年固定賺 ${rateLabel}」平滑假設，與橘紅線「早遇股災」直接對照，說明為何不能只看平均報酬。`,
+      height: 290,
     });
+
     const ctl = document.createElement('div');
-    ctl.className = 'view-option';
-    ctl.append(segmented([[true, '每年提領'], [false, '不提領']], withdraw, (v) => { withdraw = v; draw(); }, '是否提領'));
-    const sel = document.createElement('select');
-    sel.setAttribute('aria-label', '取用歷史段落');
-    const orderedYears = [...ex.startYears].sort((a, b) => b - a);
-    const latest = orderedYears[0];
-    for (const y of orderedYears) {
-      const o = document.createElement('option');
-      o.value = y;
-      const tags = [];
-      if (y === latest) tags.push(`最近完整 ${e.years} 年`);
-      if (y === ex.defaultStart) tags.push('頭 10 年最差');
-      o.textContent = `${y}–${y + e.years - 1}${tags.length ? `（${tags.join('・')}）` : ''}`;
-      o.selected = y === start;
-      sel.append(o);
-    }
-    sel.addEventListener('change', () => { start = Number(sel.value); draw(); });
-    const note = document.createElement('span');
-    note.className = 'order-span-note';
-    note.textContent = `（退休共 ${e.years} 年，最新一段為 ${latest}–${latest + e.years - 1}）`;
-    ctl.append(' 取用歷史段落：', sel, note);
+    ctl.className = 'view-toolbar';
+    ctl.append(
+      segmented(
+        ex.presets.map((p) => [p.id, p.label]),
+        preset,
+        (v) => { preset = v; draw(); },
+        '平均年化報酬假設',
+      ),
+      segmented(
+        [[true, '每年提領'], [false, '不提領（對照組）']],
+        withdraw,
+        (v) => { withdraw = v; draw(); },
+        '是否提領',
+      ),
+    );
     hintEl.after(ctl);
 
     const W = width();
     svg.attr('width', W);
     const iw = W - MARGIN.left - MARGIN.right;
-    const ih = 280 - MARGIN.top - MARGIN.bottom - 30;
+    const ih = 290 - MARGIN.top - MARGIN.bottom - 34;
     const g = svg.append('g').attr('transform', `translate(${MARGIN.left},${MARGIN.top})`);
     const key = withdraw ? 'withWithdrawals' : 'noWithdrawals';
     const x = d3.scaleLinear().domain([e.retireAge, e.retireAge + e.years]).range([0, iw]);
-    const y = d3.scaleLinear().domain([0, d3.max(e.orders, (o) => d3.max(o[key].balances))]).nice().range([ih, 0]);
+    const y = d3.scaleLinear().domain([0, d3.max(e.orders, (o) => d3.max(o[key].balances)) || 1]).nice().range([ih, 0]);
     g.append('g').attr('class', 'grid').call(d3.axisLeft(y).ticks(5).tickSize(-iw).tickFormat(''));
+
     const line = d3.line().x((_, i) => x(e.retireAge + i)).y((v) => y(v));
-    for (const o of e.orders) {
+    // Draw steady & original first, then worstLast and worstFirst on top for clarity
+    const drawOrder = ['original', 'steady', 'worstLast', 'worstFirst'];
+    const ordered = drawOrder.map((id) => e.orders.find((o) => o.id === id)).filter(Boolean);
+
+    for (const o of ordered) {
       const st = STYLE[o.id];
-      const tipHtml = `<strong>${o.label}</strong><br>起點（${e.retireAge} 歲）：${vm.money(e.savings)}<br>頭 10 年年化 ${(o.early * 100).toFixed(1)}%<br>${o[key].ruinAge !== null ? `${o[key].ruinAge} 歲用完` : `${e.retireAge + e.years} 歲剩 ${vm.money(o[key].end)}`}`;
+      const tipHtml =
+        `<strong>${o.label}</strong><br>` +
+        `起點（${e.retireAge} 歲）：${vm.money(e.savings)}<br>` +
+        `頭 10 年年化 ${(o.early * 100).toFixed(1)}%<br>` +
+        `${o[key].ruinAge !== null ? `${o[key].ruinAge} 歲就用完` : `${e.retireAge + e.years} 歲剩 ${vm.money(o[key].end)}`}`;
+
       g.append('path').datum(o[key].balances)
         .attr('d', line)
         .attr('fill', 'none')
         .attr('stroke', st.color)
         .attr('stroke-width', st.width)
         .attr('stroke-dasharray', st.dash ?? null);
+
       g.append('path').datum(o[key].balances)
         .attr('d', line)
         .attr('fill', 'none')
@@ -88,29 +97,47 @@ export function createOrderExperiment(root) {
         .on('mouseenter', (ev) => showTooltip(ev, tipHtml))
         .on('mousemove', (ev) => showTooltip(ev, tipHtml))
         .on('mouseleave', hideTooltip);
+
+      if (o[key].ruinAge !== null) {
+        const cross = d3.symbol().type(d3.symbolCross).size(75);
+        g.append('path')
+          .attr('d', cross)
+          .attr('transform', `translate(${x(o[key].ruinAge)},${y(0)}) rotate(45)`)
+          .attr('fill', st.color)
+          .attr('stroke', '#fff')
+          .attr('stroke-width', 1);
+      }
     }
-    // Starting point annotation so users immediately see the retirement-day starting balance
+
+    // Starting-balance annotation
     g.append('circle').attr('cx', x(e.retireAge)).attr('cy', y(e.savings)).attr('r', 4).attr('fill', COLORS.ink).attr('stroke', '#fff').attr('stroke-width', 1.5);
     g.append('text').attr('x', x(e.retireAge) + 6).attr('y', Math.max(12, y(e.savings) - 6)).attr('font-size', 10.5).attr('fill', COLORS.quiet)
       .text(`起點 ${vm.compact(e.savings)}`);
+
     ageAxis(g, x, ih);
     g.append('g').attr('class', 'axis').call(d3.axisLeft(y).ticks(5).tickFormat(vm.compact));
-    // legend wraps onto more lines on a narrow screen
-    const legend = svg.append('g').attr('transform', `translate(${MARGIN.left},${280 - 18})`).attr('font-size', 11);
+
+    // Wrapping legend
+    const legend = svg.append('g').attr('transform', `translate(${MARGIN.left},${290 - 20})`).attr('font-size', 11);
     let lx = 0;
     let ly = 0;
-    for (const o of e.orders) {
+    for (const o of ordered) {
       const st = STYLE[o.id];
       const item = legend.append('g');
-      item.append('line').attr('x1', 0).attr('x2', 16).attr('y1', -4).attr('y2', -4).attr('stroke', st.color).attr('stroke-width', st.width).attr('stroke-dasharray', st.dash ?? null);
-      const t = item.append('text').attr('x', 20).attr('y', 0).attr('fill', COLORS.ink).text(o.label.replace(/（.*）/, ''));
-      const w = 20 + (t.node().getComputedTextLength?.() ?? 80);
+      item.append('line').attr('x1', 0).attr('x2', 16).attr('y1', -4).attr('y2', -4)
+        .attr('stroke', st.color).attr('stroke-width', st.width).attr('stroke-dasharray', st.dash ?? null);
+      const shortName = o.id === 'steady'
+        ? `一般計算機（每年固定 ${rateLabel}）`
+        : o.label.replace(/（.*）/, '');
+      const t = item.append('text').attr('x', 20).attr('y', 0).attr('fill', COLORS.ink).text(shortName);
+      const w = 20 + (t.node()?.getComputedTextLength?.() ?? 90);
       if (lx > 0 && lx + w > W - MARGIN.left - 8) { lx = 0; ly += 16; }
       item.attr('transform', `translate(${lx},${ly})`);
       lx += w + 14;
     }
-    if (ly > 0) svg.attr('height', 280 + ly);
+    if (ly > 0) svg.attr('height', 290 + ly);
   }
+
   return {
     update(vm) {
       last = vm;

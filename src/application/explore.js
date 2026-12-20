@@ -191,14 +191,14 @@ export function sensitivity(dataset, inputs) {
 }
 
 /**
- * Same returns, different order (V10). Takes one historical window and
- * replays it in four orders, with and without withdrawals. Without
- * withdrawals the order cannot change where the portfolio ends, because
- * multiplication commutes; with withdrawals it does.
- * The window is the historical one with the weakest first 10 years, so the
- * effect is visible; `startYear` picks another.
+ * Same returns, different order (V10). Takes one historical window (optionally
+ * geometrically recentered to `targetAnnualized`, preserving its real crash and
+ * boom shape) and replays it in different orders alongside a flat `steady`
+ * baseline (what a naive fixed-CAGR FIRE calculator assumes). Without
+ * withdrawals all orders—including `steady`—end at the exact same balance
+ * because multiplication commutes; with withdrawals, early crashes hurt far more.
  */
-export function sequenceExperiment(dataset, original, { startYear = null, basis = null } = {}) {
+export function sequenceExperiment(dataset, original, { startYear = null, basis = null, targetAnnualized = null } = {}) {
   // retirement only: with saving years, start on the retirement day with the median balance
   const inputs = savingYears(original) > 0
     ? { ...original, currentAge: original.retireAge, monthlySave: 0, savings: basis ?? original.savings }
@@ -211,18 +211,25 @@ export function sequenceExperiment(dataset, original, { startYear = null, basis 
   const early = (r) => annualized(r.slice(0, Math.min(10, r.length)));
   let window = startYear !== null ? windows.find((w) => w.startYear === startYear) : null;
   if (!window) window = windows.reduce((a, b) => (early(returnsOf(b)) < early(returnsOf(a)) ? b : a));
-  const r = returnsOf(window);
+  let r = returnsOf(window);
+  if (targetAnnualized !== null && Number.isFinite(targetAnnualized)) {
+    const g = annualized(r);
+    const ratio = (1 + targetAnnualized) / (1 + g);
+    r = r.map((v) => Math.max(-0.95, (1 + v) * ratio - 1));
+  }
+  const cagr = annualized(r);
   const worst = r.indexOf(Math.min(...r));
   const moved = (to) => {
     const rest = r.filter((_, i) => i !== worst);
     rest.splice(to, 0, r[worst]);
     return rest;
   };
+  const pctTag = `${(cagr * 100).toFixed(1).replace(/\.0$/, '')}%`;
   const orders = [
-    { id: 'original', label: `原本順序（${window.startYear}–${window.startYear + years - 1}）`, returns: r },
-    { id: 'reversed', label: '整段反過來', returns: [...r].reverse() },
-    { id: 'worstFirst', label: `最差一年（${window.years[worst].year}）放第 1 年`, returns: moved(0) },
-    { id: 'worstLast', label: '最差一年放最後一年', returns: moved(r.length - 1) },
+    { id: 'original', label: `真實波動順序（${window.startYear}–${window.startYear + years - 1} 形狀）`, returns: r },
+    { id: 'steady', label: `一般計算機（每年固定 ${pctTag}）`, returns: Array(r.length).fill(cagr) },
+    { id: 'worstFirst', label: '早遇股災（最差一年放第 1 年）', returns: moved(0) },
+    { id: 'worstLast', label: '晚遇股災（最差一年放最後一年）', returns: moved(r.length - 1) },
   ];
   const needs = needsByYear(plan);
   const zero = new Float64Array(years);
@@ -237,7 +244,7 @@ export function sequenceExperiment(dataset, original, { startYear = null, basis 
     retireAge: plan.retireAge,
     savings: plan.savings,
     startYears: windows.map((w) => w.startYear),
-    annualized: annualized(r),
+    annualized: cagr,
     orders: orders.map((o) => ({
       id: o.id,
       label: o.label,
@@ -248,11 +255,29 @@ export function sequenceExperiment(dataset, original, { startYear = null, basis 
   };
 }
 
-/** The experiment for every historical window, keyed by start year (each run is tiny). */
+export const ORDER_PRESETS = [
+  { id: 'pessimistic', label: '悲觀 4%', rate: 0.04 },
+  { id: 'neutral', label: '中性 6%', rate: 0.06 },
+  { id: 'optimistic', label: '樂觀 8%', rate: 0.08 },
+];
+
+/**
+ * Intuitive return-order experiment presets (悲觀 4% / 中性 6% / 樂觀 8%,
+ * real after-inflation) using the most recent full historical window's real
+ * crash/volatility shape so users can compare a naive steady calculator against
+ * early vs late market crashes at familiar annualized return levels.
+ */
 export function sequenceExperiments(dataset, inputs, { basis = null } = {}) {
-  const first = sequenceExperiment(dataset, inputs, { basis });
-  if (!first) return null;
-  const byStart = new Map();
-  for (const y of first.startYears) byStart.set(y, y === first.startYear ? first : sequenceExperiment(dataset, inputs, { startYear: y, basis }));
-  return { defaultStart: first.startYear, startYears: first.startYears, byStart };
+  const probe = sequenceExperiment(dataset, inputs, { basis });
+  if (!probe) return null;
+  const latestStart = Math.max(...probe.startYears);
+  const byPreset = new Map();
+  for (const p of ORDER_PRESETS) {
+    byPreset.set(p.id, {
+      ...sequenceExperiment(dataset, inputs, { startYear: latestStart, basis, targetAnnualized: p.rate }),
+      presetId: p.id,
+      presetLabel: p.label,
+    });
+  }
+  return { presets: ORDER_PRESETS, defaultPreset: 'neutral', byPreset };
 }

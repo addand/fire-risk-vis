@@ -131,16 +131,17 @@ export function tornadoVM(sens) {
   };
 }
 
-/** V10: same returns, different order. */
+/** Return-order experiment: intuitive 4%/6%/8% presets vs naive fixed-rate calculator. */
 export function experimentVM(exps, { money, compact = money }) {
   if (!exps) return null;
   const describe = (e) => {
-    const end = (o) => (o.withWithdrawals.ruinAge !== null ? `${o.withWithdrawals.ruinAge} 歲用完` : `剩 ${compact(o.withWithdrawals.end)}`);
-    const orig = e.orders[0];
+    const fate = (o) => (o.withWithdrawals.ruinAge !== null ? `${o.withWithdrawals.ruinAge} 歲就用完` : `最後剩 ${compact(o.withWithdrawals.end)}`);
+    const steady = e.orders.find((o) => o.id === 'steady') ?? e.orders[0];
     const first = e.orders.find((o) => o.id === 'worstFirst');
     const last = e.orders.find((o) => o.id === 'worstLast');
-    return `從 ${e.retireAge} 歲存款 ${compact(e.savings)} 出發，跑同一段 ${e.years} 年報酬（年化 ${pct(e.annualized)}）：最差一年放第 1 年，${first.withWithdrawals.ruinAge !== null ? `${first.withWithdrawals.ruinAge} 歲就用完錢` : `最後剩 ${compact(first.withWithdrawals.end)}`}；放最後一年，${end(last)}（原本順序：${end(orig)}）。不提領時，四種順序最後都是 ${compact(orig.noWithdrawals.end)}。`;
+    const rate = `${(e.annualized * 100).toFixed(1).replace(/\.0$/, '')}%`;
+    return `從 ${e.retireAge} 歲存款 ${compact(e.savings)} 出發、同樣平均年賺 ${rate}（扣通膨）：一般固定年化計算機${fate(steady)}；但若早遇股災（最差放第 1 年）${fate(first)}，晚遇股災${fate(last)}。`;
   };
-  const byStart = new Map([...exps.byStart].map(([k, e]) => [k, { ...e, text: describe(e) }]));
-  return { startYears: exps.startYears, defaultStart: exps.defaultStart, byStart };
+  const byPreset = new Map([...exps.byPreset].map(([k, e]) => [k, { ...e, text: describe(e) }]));
+  return { presets: exps.presets, defaultPreset: exps.defaultPreset, byPreset };
 }
