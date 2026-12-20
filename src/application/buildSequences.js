@@ -2,7 +2,7 @@ import { historicalSequences, blockBootstrapSequences } from '../domain/sequence
 import { studentTSequences } from '../domain/parametric.js';
 import { applyScenario } from '../domain/scenarios.js';
 import { recenterReturns } from '../domain/returnAssumptions.js';
-import { applyWithholding, US_WITHHOLDING_RATE } from '../domain/withholding.js';
+import { applyWithholding, withholdingDrag, US_WITHHOLDING_RATE } from '../domain/withholding.js';
 import { horizonYears } from './inputs.js';
 import { forwardTargets, weightsFromInputs, stockKeys, foreignKeys, assetsFor, WITHHELD_YIELDS } from './assets.js';
 
@@ -16,6 +16,16 @@ export function marketYearsFor(dataset, inputs) {
   const years = inputs.returnMode === 'forward' ? recenterReturns(dataset.years, forwardTargets({ ...inputs, datasetId: dataset.id })) : dataset.years;
   const withheld = dataset.netOfWithholding ? null : WITHHELD_YIELDS[dataset.id];
   return withheld ? applyWithholding(years, withheld, US_WITHHOLDING_RATE) : years;
+}
+
+/**
+ * What US withholding costs on average, per asset, as a fraction of the
+ * holding each year (e.g. { usStock: 0.009, usBond: 0.017 }); null when the
+ * dataset has no withheld assets. For the method notes.
+ */
+export function withholdingCost(dataset) {
+  const withheld = WITHHELD_YIELDS[dataset.id];
+  return withheld ? { rate: US_WITHHOLDING_RATE, byAsset: withholdingDrag(dataset.years, withheld, US_WITHHOLDING_RATE) } : null;
 }
 
 /** The average income yields of the withheld assets: generated years carry them for the overseas income. */

@@ -19,6 +19,7 @@ import {
 } from './presenters/chartViewModels.js';
 import { presentWhatIfs, feasibilityVM, tornadoVM, experimentVM } from './presenters/explorePresenter.js';
 import { savingsPlanVM, savingsExploreVM, forwardSourcesVM } from './presenters/savingsPresenter.js';
+import { methodNotesVM } from './presenters/methodNotes.js';
 import { computeMainData, computeExploreData } from './simulationEngine.js';
 
 /**
@@ -106,6 +107,12 @@ export function createController(repository, initial = {}, { useWorker = true } 
   const exploreListeners = new Set();
   const statusListeners = new Set();
   const workerClient = useWorker ? createWorkerClient() : null;
+  // the method notes depend only on the dataset: build them once per dataset
+  const notesCache = new Map();
+  const notesFor = (dataset) => {
+    if (!notesCache.has(dataset)) notesCache.set(dataset, dataset.id === 'tw' ? methodNotesVM(dataset) : null);
+    return notesCache.get(dataset);
+  };
 
   function emitStatus(busy) {
     statusListeners.forEach((fn) => fn(busy));
@@ -195,6 +202,7 @@ export function createController(repository, initial = {}, { useWorker = true } 
         required: required?.monthly ?? null,
       },
       basis,
+      methodNotes: notesFor(dataset),
       explore: null, // filled in a second step so the main charts show first
     };
     vm.sequenceRisk.hint = sequenceHint(vm.sequenceRisk.stats, inp.source !== 'historical' ? '模擬路徑' : '歷史循環');

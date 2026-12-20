@@ -24,6 +24,7 @@ import { createFeasibilityMap } from './ui/views/feasibilityMap.js';
 import { createTornado } from './ui/views/tornado.js';
 import { createOrderExperiment } from './ui/views/orderExperiment.js';
 import { createSavingsPlan } from './ui/views/savingsPlan.js';
+import { createMethodNotes } from './ui/views/methodNotes.js';
 import { planSnapshot, presentPins } from './adapters/presenters/explorePresenter.js';
 
 const repo = createFetchMarketDataRepository();
@@ -40,6 +41,7 @@ const views = [
   createScenarioChart(document.getElementById('v5')),
   createSequenceRisk(document.getElementById('v6'), highlight),
   createCashflowChart(document.getElementById('v7')),
+  createMethodNotes(document.getElementById('method')),
 ];
 const exploreViews = [
   createSavingsPlan(document.getElementById('v11'), controller),
@@ -242,7 +244,7 @@ function renderFooter(el, vm) {
     <p class="disclaimer"><strong>本網站是資訊視覺化課程的研究原型，不構成投資、保險或退休規劃建議。</strong>結果是依你輸入的假設算出的模擬，不保證未來報酬；重大決定請諮詢合格專業人士。</p>
     <p>資料：${data}</p>
     ${rules ? `<p>制度假設：${rules}</p>` : ''}
-    <p>前瞻報酬假設參考 J.P. Morgan 2027 LTCMA 與 Vanguard 2026 展望（台股採長期股票實質共識 5%）。</p>`;
+    <p>前瞻報酬假設參考 J.P. Morgan 2027 LTCMA 與 Vanguard 2026 展望（台股採長期股票實質共識 5%）。資料出處與公式的白話說明見「5. 方法與來源」分頁。</p>`;
 }
 
 // Redraw whenever the views container changes width (viewport resize, pane toggle, scrollbar)
