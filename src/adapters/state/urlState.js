@@ -1,4 +1,4 @@
-import { REF_YEAR } from '../../application/inputs.js';
+import { REF_YEAR, INITIAL_INPUTS } from '../../application/inputs.js';
 
 /**
  * Adapter: serialise inputs to / from the URL hash so a plan can be shared
@@ -122,7 +122,8 @@ export function decodeHash(hash) {
   return out;
 }
 
-export function encodeHash(inputs, defaults) {
+/** The link for these inputs: only the fields that differ from `defaults` (the landing state). */
+export function encodeHash(inputs, defaults = INITIAL_INPUTS) {
   const params = new URLSearchParams();
   for (const [k, [field]] of Object.entries(KEYS)) {
     const v = inputs[field];

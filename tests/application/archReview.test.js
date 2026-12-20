@@ -73,7 +73,7 @@ describe('controller', () => {
     await first;
     await second;
     expect(seen).toEqual(['us/us']);
-  });
+  }, 30_000); // two full simulations run inline (no Worker in Node)
   it('an old #data=us link opens the Taiwan site (the US data is no longer offered)', () => {
     const c = createController(repo(), decodeHash('#data=us'));
     expect(c.inputs.datasetId).toBe('tw');

@@ -1,9 +1,11 @@
 /**
- * Web Worker running Monte Carlo simulations and exploration grids off the
- * UI main thread so sliders, dragging, brushing, and HOPs animation stay 60 FPS.
+ * Web Worker running the simulation use cases off the UI main thread so
+ * sliders, dragging, brushing, and HOPs animation stay smooth.
+ * The page sends each dataset once; later messages only carry the inputs.
  */
-import { computeMainData, computeExploreData } from './simulationEngine.js';
+import { analysePlan, explorePlan } from '../application/index.js';
 
+const USE_CASES = { main: analysePlan, explore: explorePlan };
 const datasetCache = new Map();
 
 self.onmessage = (event) => {
@@ -12,16 +14,8 @@ self.onmessage = (event) => {
     if (dataset) datasetCache.set(datasetId, dataset);
     const ds = datasetCache.get(datasetId);
     if (!ds) throw new Error(`Worker missing dataset: ${datasetId}`);
-    const payload =
-      kind === 'main'
-        ? computeMainData(ds, inputs)
-        : computeExploreData(ds, inputs, meta);
-    self.postMessage({ id, ok: true, payload });
+    self.postMessage({ id, ok: true, payload: USE_CASES[kind](ds, inputs, meta) });
   } catch (err) {
-    self.postMessage({
-      id,
-      ok: false,
-      error: { message: err?.message ?? String(err), stack: err?.stack ?? '' },
-    });
+    self.postMessage({ id, ok: false, error: { message: err?.message ?? String(err), stack: err?.stack ?? '' } });
   }
 };

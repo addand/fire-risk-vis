@@ -32,6 +32,10 @@
               <span class="ws-tab-title">4. 現金流與原理</span>
               <span class="ws-tab-sub">收支拆解・順序實驗</span>
             </button>
+            <button type="button" role="tab" class="ws-tab" data-tab="method" aria-selected="false">
+              <span class="ws-tab-title">5. 方法與來源</span>
+              <span class="ws-tab-sub">資料出處・白話說明</span>
+            </button>
             <button type="button" role="tab" class="ws-tab ws-tab-all" data-tab="all" aria-selected="false">
               <span class="ws-tab-title">全部展開</span>
               <span class="ws-tab-sub">12 圖完整檢視</span>
@@ -74,6 +78,10 @@
         <div class="tab-pane" data-pane="cashflow" role="tabpanel" hidden>
           <section class="card" id="v7"></section>
           <section class="card" id="v10"></section>
+        </div>
+
+        <div class="tab-pane" data-pane="method" role="tabpanel" hidden>
+          <section class="card method-notes" id="method"></section>
         </div>
 
         <footer class="foot" id="foot"></footer>

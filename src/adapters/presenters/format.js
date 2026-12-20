@@ -31,3 +31,9 @@ export function compactMoneyForStep(currency, step) {
 }
 
 export const pct = (v, digits = 1) => `${(v * 100).toFixed(digits)}%`;
+
+/** Zero money in words that read naturally in each currency (「0 元」, 「$0」). */
+export const zeroMoney = (currency) => (currency === 'TWD' ? '0 元' : '$0');
+
+/** The money unit next to an input field. */
+export const moneyUnit = (currency) => (currency === 'TWD' ? '元' : 'US$');

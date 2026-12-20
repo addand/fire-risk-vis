@@ -5,6 +5,7 @@ import { realReturn } from '../domain/returnAssumptions.js';
 import { planFromInputs, horizonYears, savingYears, currentAgeOf } from './inputs.js';
 import { buildSequences, marketYearsFor } from './buildSequences.js';
 import { stockKeys } from './assets.js';
+import { marketFor } from './markets.js';
 import { findMaxWithdrawal } from './findMaxWithdrawal.js';
 
 /**
@@ -34,16 +35,10 @@ function earliestRetireAge(inputs) {
   return savingYears(inputs) > 0 ? currentAgeOf(inputs) : 30;
 }
 
-// Round monthly steps in each currency, about the same share of a typical budget:
-// NT$10,000 less / NT$30,000 more in Taiwan mode, $300 less / $1,000 more in US mode.
-const WHAT_IF_STEPS = {
-  tw: { less: 10_000, more: 30_000, save: 10_000, lessText: '1 萬', moreText: '3 萬', saveText: '1 萬' },
-  us: { less: 300, more: 1_000, save: 300, lessText: '$300', moreText: '$1,000', saveText: '$300' },
-};
-
 /** The three one-click variants (each is an input patch, so it can be applied as is). */
 export function whatIfPatches(inputs) {
-  const step = WHAT_IF_STEPS[inputs.datasetId] ?? WHAT_IF_STEPS.tw;
+  // round monthly steps in this currency (markets.js)
+  const step = marketFor(inputs).steps;
   const out = [];
   if (inputs.planEndAge - (inputs.retireAge + 5) >= MIN_YEARS) {
     const later = atRetireAge(inputs, inputs.retireAge + 5);
