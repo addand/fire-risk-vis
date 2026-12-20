@@ -1,17 +1,39 @@
+import { createIconArray } from './common.js';
+
 /**
- * V0: conclusion, historical-vs-forward table, the headline sentences, then
- * the one-click variants and pinned plans (A/B/C) when they are ready.
- * `actions` = { apply(patch), pin(), unpin(i), pins: pinned-plans table | null, canPin }
+ * V0: Goal-aware conclusion with a 10×10 natural-frequency Icon Array,
+ * historical-vs-forward table, one-click what-ifs, and pinned comparison.
+ * Method notes are cleanly tucked into a collapsible details drawer to avoid
+ * visual text-wall fatigue.
  */
 export function renderSummary(root, vm, actions = null) {
   root.innerHTML = '';
+
+  const hero = document.createElement('div');
+  hero.className = 'v0-hero';
+
+  // Visual natural-frequency 10×10 Icon Array
+  const failOutOf100 = Math.round((1 - vm.successRate) * 100);
+  const tolOutOf100 = Math.round((1 - vm.inputs.target) * 100);
+  const waffleWrap = document.createElement('div');
+  waffleWrap.className = 'v0-waffle';
+  waffleWrap.append(createIconArray({ failOutOf100, targetFailOutOf100: tolOutOf100, cell: 9, gap: 2 }));
+  const cap = document.createElement('div');
+  cap.className = 'v0-waffle-cap';
+  const met = vm.successRate >= vm.inputs.target;
+  cap.innerHTML =
+    `<strong class="${met ? 'tone-goal' : 'tone-ruin'}">${100 - failOutOf100} / 100 撐過全期</strong>` +
+    `<span>${failOutOf100} 個錢先用完（容許上限 ${tolOutOf100}）</span>`;
+  waffleWrap.append(cap);
+
+  const textCol = document.createElement('div');
+  textCol.className = 'v0-text';
   const cmp = vm.summary.compare;
   if (cmp) {
     const lead = document.createElement('p');
     lead.className = 'lead';
     lead.textContent = cmp.conclusion;
-    root.append(lead);
-    root.append(compareTable(cmp));
+    textCol.append(lead);
   }
   for (const line of vm.summary.lines) {
     const p = document.createElement('p');
@@ -21,25 +43,33 @@ export function renderSummary(root, vm, actions = null) {
       node.textContent = seg.text;
       p.append(node);
     }
-    root.append(p);
+    textCol.append(p);
   }
+
+  hero.append(waffleWrap, textCol);
+  root.append(hero);
+
+  if (cmp) root.append(compareTable(cmp));
+
+  // Tuck all methodological & tax notes into one clean expandable drawer
+  const notes = document.createElement('details');
+  notes.className = 'caveat-box';
+  const sum = document.createElement('summary');
+  sum.textContent = vm.summary.compare && vm.summary.why ? `${vm.summary.why}（展開方法對照與限制）` : '展開計算假設、模型對照與稅務提醒';
+  notes.append(sum);
   for (const text of [vm.explore?.forwardSources?.text, vm.summary.method, vm.summary.overseas]) {
     if (!text) continue;
     const p = document.createElement('p');
     p.className = 'method-note';
     p.textContent = text;
-    root.append(p);
+    notes.append(p);
   }
-  // the method notes are folded under one plain question, so V0 reads conclusion → numbers → buttons
-  const notes = document.createElement('details');
-  notes.className = 'caveat-box';
-  const sum = document.createElement('summary');
-  sum.textContent = vm.summary.compare && vm.summary.why ? vm.summary.why : '這些數字怎麼算、有哪些限制';
   const c = document.createElement('p');
   c.className = 'caveat';
   c.textContent = vm.summary.caveat;
-  notes.append(sum, c);
+  notes.append(c);
   root.append(notes);
+
   if (actions) root.append(explorePart(vm, actions));
 }
 
@@ -85,11 +115,11 @@ function explorePart(vm, actions) {
   pin.textContent = '釘選目前方案';
   pin.disabled = !actions.canPin;
   pin.addEventListener('click', actions.pin);
-  pinRow.append(pin, actions.canPin ? ' 先釘選，再調整設定，就能並排比較（最多 3 個）。' : ' 已釘選 3 個方案。');
+  pinRow.append(pin, actions.canPin ? ' 先釘選，再調整設定並排比較（最多 3 個）。' : ' 已釘選 3 個方案。');
   const share = document.createElement('button');
   share.type = 'button';
   share.className = 'seg share';
-  share.textContent = '複製這個方案的連結';
+  share.textContent = '複製方案連結';
   share.addEventListener('click', () => copyLink(share));
   pinRow.append(' ', share);
   box.append(pinRow);
@@ -179,7 +209,6 @@ function compareTable(cmp) {
   return t;
 }
 
-/** The page address already holds every setting (#…), so the link reopens this plan. */
 async function copyLink(btn) {
   const url = window.location.href;
   let ok = false;
@@ -187,7 +216,6 @@ async function copyLink(btn) {
     await navigator.clipboard.writeText(url);
     ok = true;
   } catch {
-    // older browsers or no permission: fall back to a hidden text field
     const ta = document.createElement('textarea');
     ta.value = url;
     ta.setAttribute('readonly', '');

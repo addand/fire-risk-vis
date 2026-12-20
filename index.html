@@ -14,19 +14,70 @@
     </nav>
     <div class="app">
       <aside class="panel" id="panel" aria-label="設定"></aside>
-      <main class="views">
-        <header class="card v0" id="v0" aria-live="polite"></header>
-        <section class="card savings-plan" id="v11"></section>
-        <section class="card" id="v1"></section>
-        <section class="card" id="v2"></section>
-        <section class="card" id="v3"></section>
-        <section class="card" id="v4"></section>
-        <section class="card" id="v8"></section>
-        <section class="card" id="v9"></section>
-        <section class="card" id="v5"></section>
-        <section class="card" id="v6"></section>
-        <section class="card" id="v10"></section>
-        <section class="card" id="v7"></section>
+      <main class="views" id="views">
+        <div class="workspace-sticky">
+          <div class="kpi-bar" id="kpi-bar" aria-live="polite"></div>
+          <nav class="workspace-tabs" id="workspace-tabs" role="tablist" aria-label="分析工作區">
+            <button type="button" role="tab" class="ws-tab" data-tab="overview" aria-selected="true">
+              <span class="ws-tab-title">1. 總覽與行動</span>
+              <span class="ws-tab-sub">結論・存錢計畫</span>
+            </button>
+            <button type="button" role="tab" class="ws-tab" data-tab="diagnose" aria-selected="false">
+              <span class="ws-tab-title">2. 風險診斷台</span>
+              <span class="ws-tab-sub">V1–V3・V6 同屏連動</span>
+            </button>
+            <button type="button" role="tab" class="ws-tab" data-tab="tradeoff" aria-selected="false">
+              <span class="ws-tab-title">3. 權衡與壓力</span>
+              <span class="ws-tab-sub">等值線・敏感度・股災</span>
+            </button>
+            <button type="button" role="tab" class="ws-tab" data-tab="cashflow" aria-selected="false">
+              <span class="ws-tab-title">4. 現金流與原理</span>
+              <span class="ws-tab-sub">收支拆解・順序實驗</span>
+            </button>
+            <button type="button" role="tab" class="ws-tab ws-tab-all" data-tab="all" aria-selected="false">
+              <span class="ws-tab-title">全部展開</span>
+              <span class="ws-tab-sub">12 圖完整檢視</span>
+            </button>
+          </nav>
+        </div>
+
+        <div class="tab-pane active" data-pane="overview" role="tabpanel">
+          <header class="card v0" id="v0" aria-live="polite"></header>
+          <section class="card savings-plan" id="v11"></section>
+        </div>
+
+        <div class="tab-pane" data-pane="diagnose" role="tabpanel" hidden>
+          <div class="cmv-bar" id="cmv-bar">
+            <div class="cmv-bar-info">
+              <span class="cmv-badge">同屏連動工作台</span>
+              <span class="cmv-status" id="cmv-status">在右下角 V6 左右拖曳刷選「頭 10 年報酬」，左上 V1、右上 V2 與左下 V3 會即時同步顯示該群路徑。</span>
+            </div>
+            <button type="button" class="seg cmv-clear" id="cmv-clear" hidden>清除選取</button>
+          </div>
+          <div class="cmv-grid">
+            <section class="card" id="v1"></section>
+            <section class="card" id="v2"></section>
+            <section class="card" id="v3"></section>
+            <section class="card" id="v6"></section>
+          </div>
+        </div>
+
+        <div class="tab-pane" data-pane="tradeoff" role="tabpanel" hidden>
+          <div class="tradeoff-top">
+            <section class="card" id="v8"></section>
+            <section class="card" id="v4"></section>
+          </div>
+          <div class="tradeoff-bottom">
+            <section class="card" id="v9"></section>
+            <section class="card" id="v5"></section>
+          </div>
+        </div>
+
+        <div class="tab-pane" data-pane="cashflow" role="tabpanel" hidden>
+          <section class="card" id="v7"></section>
+          <section class="card" id="v10"></section>
+        </div>
+
         <footer class="foot" id="foot"></footer>
       </main>
     </div>

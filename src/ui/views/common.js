@@ -1,4 +1,5 @@
 import * as d3 from 'd3';
+import { helpBadge } from '../tooltip.js';
 
 export const COLORS = {
   ink: '#1f2328',
@@ -16,31 +17,113 @@ export const COLORS = {
 
 export const MARGIN = { top: 16, right: 24, bottom: 36, left: 64 };
 
-/** Card scaffolding: title, one-line reading hint, svg. */
-export function card(root, { title, hint, height = 260, eyebrow = '' }) {
+/**
+ * Card scaffolding: eyebrow, title (with optional "?" details badge so hints
+ * stay one crisp line), short reading hint, and chart stage (SVG + optional Canvas).
+ */
+export function card(root, { title, hint = '', details = '', height = 260, eyebrow = '', hybridCanvas = false }) {
   root.innerHTML = '';
+  const head = document.createElement('div');
+  head.className = 'card-head';
   if (eyebrow) {
     const e = document.createElement('div');
     e.className = 'eyebrow';
     e.textContent = eyebrow;
-    root.append(e);
+    head.append(e);
   }
+  const titleRow = document.createElement('div');
+  titleRow.className = 'card-title-row';
   const h = document.createElement('h3');
   h.textContent = title;
+  titleRow.append(h);
+  if (details) titleRow.append(helpBadge(details));
+  head.append(titleRow);
   const p = document.createElement('p');
   p.className = 'hint';
   p.textContent = hint;
-  root.append(h, p);
-  const width = () => Math.max(280, root.clientWidth - 32);
-  const svg = d3.select(root).append('svg').attr('height', height).attr('role', 'img').attr('aria-label', title);
-  return { svg, width, height, hintEl: p };
+  root.append(head, p);
+
+  const width = () => Math.max(260, root.clientWidth - 32);
+  let canvas = null;
+  let stage = root;
+  if (hybridCanvas) {
+    stage = document.createElement('div');
+    stage.className = 'chart-stage';
+    stage.style.height = `${height}px`;
+    canvas = document.createElement('canvas');
+    canvas.className = 'chart-canvas';
+    stage.append(canvas);
+    root.append(stage);
+  }
+  const svg = d3.select(stage).append('svg')
+    .attr('class', hybridCanvas ? 'chart-svg-overlay' : null)
+    .attr('height', height)
+    .attr('role', 'img')
+    .attr('aria-label', title);
+  return { svg, canvas, stage, width, height, hintEl: p, headEl: head };
+}
+
+/** Configure a Retina/HiDPI canvas aligned to exact CSS pixel dimensions. */
+export function sizeHiDpiCanvas(canvas, w, h) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.style.width = `${w}px`;
+  canvas.style.height = `${h}px`;
+  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return ctx;
+}
+
+/**
+ * 10×10 natural-frequency Icon Array (Waffle): out of 100 simulated futures,
+ * `failOutOf100` run out of money (orange) vs survivors (blue). A subtle purple
+ * bracket marks the user's allowable failure threshold.
+ */
+export function createIconArray({ failOutOf100, targetFailOutOf100 = 5, cell = 9, gap = 2 }) {
+  const cols = 10;
+  const rows = 10;
+  const size = cols * cell + (cols - 1) * gap;
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('width', String(size));
+  svg.setAttribute('height', String(size));
+  svg.setAttribute('viewBox', `0 0 ${size} ${size}`);
+  svg.setAttribute('class', 'icon-array');
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', `100 個模擬未來中，約 ${failOutOf100} 個錢先用完，${100 - failOutOf100} 個撐過全期`);
+  const ruined = Math.max(0, Math.min(100, Math.round(failOutOf100)));
+  const tol = Math.max(0, Math.min(100, Math.round(targetFailOutOf100)));
+  for (let i = 0; i < 100; i++) {
+    const r = Math.floor(i / cols);
+    const c = i % cols;
+    const rect = document.createElementNS(ns, 'rect');
+    rect.setAttribute('x', String(c * (cell + gap)));
+    rect.setAttribute('y', String(r * (cell + gap)));
+    rect.setAttribute('width', String(cell));
+    rect.setAttribute('height', String(cell));
+    rect.setAttribute('rx', '2');
+    const isFail = i < ruined;
+    rect.setAttribute('fill', isFail ? COLORS.ruin : COLORS.blueLight);
+    if (!isFail && i < tol) {
+      rect.setAttribute('stroke', COLORS.goal);
+      rect.setAttribute('stroke-width', '1');
+    } else if (isFail && i >= tol) {
+      rect.setAttribute('fill', '#c2410c');
+    }
+    svg.append(rect);
+  }
+  return svg;
 }
 
 export function ageAxis(g, x, innerH) {
   g.append('g')
     .attr('class', 'axis')
     .attr('transform', `translate(0,${innerH})`)
-    .call(d3.axisBottom(x).ticks(8).tickFormat((d) => `${d}`))
+    .call(d3.axisBottom(x).ticks(7).tickFormat((d) => `${d}`))
     .call((s) => s.append('text').attr('x', x.range()[1]).attr('y', 30).attr('fill', COLORS.quiet).attr('text-anchor', 'end').text('年齡'));
 }
 
@@ -126,8 +209,6 @@ export function markStale(root, stale) {
 /**
  * Axis-break mark (≈) where a percentage axis does not start at 0, so a
  * steep-looking slope is not read as a bigger change than it is.
- * vertical: mark at the bottom of a y axis at (0, ih); otherwise at the left
- * end of an x axis at (0, y0).
  */
 export function axisBreak(g, { vertical = true, at, label = '' }) {
   const m = g.append('g').attr('class', 'axis-break').attr('pointer-events', 'none');

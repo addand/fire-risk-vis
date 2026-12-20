@@ -19,7 +19,10 @@ describe('forward-looking returns come from published forecasts', () => {
     expect(US_BREAKEVEN_INFLATION.value).toBe(2.14);
     expect(realFromNominal(7.5)).toBe(5.2); // J.P. Morgan 2027 US large cap
     expect(realFromNominal(4.5)).toBe(2.3); // Vanguard 2026 US equities, midpoint of 4–5%
-    expect(sourcePatch(FORWARD_SOURCES[0])).toEqual({ fwdCashPct: 0, fwdUsStockPct: 5.2, fwdStockPct: 4.9, fwdBondPct: 2.4 });
+    expect(sourcePatch(FORWARD_SOURCES[0])).toEqual({ fwdCashPct: 0, fwdUsStockPct: 5.2, fwdStockPct: 5, fwdBondPct: 2.4 });
+  });
+  it('Taiwan stocks use the long-run equity consensus (5% real) under every preset', () => {
+    for (const p of FORWARD_PRESETS) expect(p.patch.fwdStockPct).toBe(5);
   });
   it('defaults to the average of the two institutions, and recognises each preset', () => {
     expect(matchingPreset(INITIAL_INPUTS).id).toBe('avg');
@@ -28,9 +31,10 @@ describe('forward-looking returns come from published forecasts', () => {
   });
   it('says where every number comes from', () => {
     const lines = sourceLines();
-    expect(lines).toHaveLength(2);
+    expect(lines).toHaveLength(3);
     expect(lines[0]).toContain('7.5% → 實質 5.2%');
-    expect(lines[1]).toContain('代替台股');
+    expect(lines.join()).not.toContain('代替');
+    expect(lines[2]).toContain('Dimson');
     for (const s of FORWARD_SOURCES) expect(s.url).toMatch(/^https:\/\//);
   });
   it('the optimistic source needs less saving than the conservative one', () => {

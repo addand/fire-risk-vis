@@ -1,6 +1,7 @@
 /**
- * Composition root: the only place that knows every layer. It wires the
- * data adapter into the controller and the controller into the D3 views.
+ * Composition root: wires the data adapter, Web Worker controller, sticky KPI
+ * ribbon, task-driven workspace tabs (including the 2×2 simultaneous CMV
+ * Risk Diagnosis Workbench), and D3 + Canvas hybrid views.
  */
 import './ui/styles.css';
 import { createFetchMarketDataRepository } from './adapters/data/fetchMarketDataRepository.js';
@@ -9,6 +10,7 @@ import { decodeHash, encodeHash } from './adapters/state/urlState.js';
 import { INITIAL_INPUTS } from './application/inputs.js';
 import { renderPanel } from './ui/controls/panel.js';
 import { createHighlight } from './ui/highlight.js';
+import { createIconArray } from './ui/views/common.js';
 import { renderSummary } from './ui/views/summaryView.js';
 import { createFanChart } from './ui/views/fanChart.js';
 import { createTailLens } from './ui/views/tailLens.js';
@@ -28,11 +30,12 @@ const controller = createController(repo, decodeHash(location.hash));
 const highlight = createHighlight();
 
 const panel = renderPanel(document.getElementById('panel'), controller);
+const fanView = createFanChart(document.getElementById('v1'), highlight, controller);
 const views = [
-  createFanChart(document.getElementById('v1'), highlight),
+  fanView,
   createTailLens(document.getElementById('v2'), highlight),
   createFailureCurve(document.getElementById('v3'), controller, highlight),
-  createWithdrawalCurve(document.getElementById('v4')),
+  createWithdrawalCurve(document.getElementById('v4'), controller),
   createScenarioChart(document.getElementById('v5')),
   createSequenceRisk(document.getElementById('v6'), highlight),
   createCashflowChart(document.getElementById('v7')),
@@ -44,7 +47,132 @@ const exploreViews = [
   createOrderExperiment(document.getElementById('v10')),
 ];
 
-// pinned plans (A/B/C) live only in this page, not in the link
+// Workspace tab management
+let activeTab = 'overview';
+let lastVm = null;
+let workerBusy = false;
+
+const tabButtons = Array.from(document.querySelectorAll('#workspace-tabs .ws-tab'));
+const tabPanes = Array.from(document.querySelectorAll('.tab-pane'));
+
+function setTab(tab) {
+  activeTab = tab;
+  tabButtons.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
+  tabPanes.forEach((p) => {
+    const show = tab === 'all' || p.dataset.pane === tab;
+    p.hidden = !show;
+    p.classList.toggle('active', show);
+  });
+  if (tab !== 'diagnose' && tab !== 'all') fanView.stopHops();
+  if (lastVm && !lastVm.error) {
+    // Redraw newly visible charts at their actual layout width on next frame
+    requestAnimationFrame(() => {
+      if (!lastVm || lastVm.error) return;
+      views.forEach((v) => v.update(lastVm));
+      exploreViews.forEach((v) => v.update(lastVm));
+    });
+  }
+}
+
+tabButtons.forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
+
+// CMV linked selection status bar (in the 2×2 Risk Diagnosis Workbench)
+const cmvStatus = document.getElementById('cmv-status');
+const cmvClear = document.getElementById('cmv-clear');
+const cmvBar = document.getElementById('cmv-bar');
+const DEFAULT_CMV_MSG = '在右下角 V6 左右拖曳刷選「頭 10 年報酬」，左上 V1、右上 V2 與左下 V3 會即時同步顯示該群路徑；也可在 V1 拖曳紫色退休線、在 V3 拖曳紫色上限線。';
+
+function updateCmvBar(pathId = null) {
+  const grp = highlight.group;
+  if (grp) {
+    cmvBar.classList.add('has-selection');
+    cmvStatus.textContent = `已連動篩選：${grp.label}`;
+    cmvClear.hidden = false;
+  } else if (pathId !== null && lastVm?.fan?.paths?.[pathId]) {
+    const p = lastVm.fan.paths[pathId];
+    cmvBar.classList.add('has-selection');
+    cmvStatus.textContent = `單一路徑連動：${p.startYear ? `${p.startYear} 年退休` : `路徑 #${p.id + 1}`}（${p.ruinAge ? `${p.ruinAge} 歲耗盡` : '撐過全期'}）`;
+    cmvClear.hidden = false;
+  } else {
+    cmvBar.classList.remove('has-selection');
+    cmvStatus.textContent = DEFAULT_CMV_MSG;
+    cmvClear.hidden = true;
+  }
+}
+highlight.onGroup(() => updateCmvBar());
+highlight.on((id) => updateCmvBar(id));
+cmvClear?.addEventListener('click', () => {
+  highlight.setGroup(null);
+  highlight.set(null);
+});
+
+// Sticky KPI Strip (always visible across tabs)
+function renderKpiBar(vm) {
+  const bar = document.getElementById('kpi-bar');
+  if (!bar || !vm) return;
+  const failOutOf100 = Math.round((1 - vm.successRate) * 100);
+  const tolOutOf100 = Math.round((1 - vm.inputs.target) * 100);
+  const met = vm.successRate >= vm.inputs.target;
+  const req = vm.snapshot.required;
+  const maxMonth = vm.snapshot.maxSpending / 12;
+  const ruinAge = vm.snapshot.medianRuinAge;
+  const modeLabel = vm.inputs.returnMode === 'forward' ? '前瞻報酬' : '歷史報酬';
+
+  bar.innerHTML = '';
+  const iconWrap = document.createElement('div');
+  iconWrap.className = 'kpi-icon';
+  iconWrap.append(createIconArray({ failOutOf100, targetFailOutOf100: tolOutOf100, cell: 3.6, gap: 1 }));
+  bar.append(iconWrap);
+
+  const items = [
+    {
+      label: `成功率（目標 ${Math.round(vm.inputs.target * 100)}%）`,
+      value: `${(vm.successRate * 100).toFixed(1)}%`,
+      tone: met ? 'goal' : 'ruin',
+    },
+    ...(req !== null
+      ? [{ label: '達標每月要存', value: vm.money(req), tone: req <= vm.inputs.monthlySave ? 'goal' : 'ruin' }]
+      : []),
+    { label: '達標每月最多花', value: vm.money(maxMonth), tone: null },
+    {
+      label: '若耗盡・中位年齡',
+      value: ruinAge === null ? '全數撐過' : `${Number.isInteger(ruinAge) ? ruinAge : ruinAge.toFixed(1)} 歲`,
+      tone: ruinAge === null ? 'goal' : null,
+    },
+  ];
+
+  const metrics = document.createElement('div');
+  metrics.className = 'kpi-metrics';
+  for (const it of items) {
+    const box = document.createElement('div');
+    box.className = 'kpi-item';
+    const sm = document.createElement('small');
+    sm.textContent = it.label;
+    const st = document.createElement('strong');
+    if (it.tone) st.className = `tone-${it.tone}`;
+    st.textContent = it.value;
+    box.append(sm, st);
+    metrics.append(box);
+  }
+  bar.append(metrics);
+
+  const badge = document.createElement('span');
+  badge.className = `kpi-mode${workerBusy ? ' busy' : ''}`;
+  badge.textContent = workerBusy ? '運算中…' : `${modeLabel}・${vm.inputs.retireAge}歲退`;
+  bar.append(badge);
+}
+
+controller.subscribeStatus(({ busy }) => {
+  workerBusy = busy;
+  const badge = document.querySelector('#kpi-bar .kpi-mode');
+  if (badge && lastVm) {
+    badge.classList.toggle('busy', busy);
+    const modeLabel = lastVm.inputs.returnMode === 'forward' ? '前瞻報酬' : '歷史報酬';
+    badge.textContent = busy ? '運算中…' : `${modeLabel}・${lastVm.inputs.retireAge}歲退`;
+  }
+});
+
+// Pinned plans (A/B/C) live only in this page, not in the link
 const pins = [];
 const MAX_PINS = 3;
 function summaryActions(vm) {
@@ -60,7 +188,6 @@ function renderV0(vm) {
   renderSummary(document.getElementById('v0'), vm, summaryActions(vm));
 }
 
-let lastVm = null;
 controller.subscribe((vm) => {
   lastVm = vm;
   if (vm.error) {
@@ -73,39 +200,51 @@ controller.subscribe((vm) => {
   }
   history.replaceState(null, '', encodeHash(vm.inputs, INITIAL_INPUTS) || location.pathname + location.search);
   panel.sync(vm);
+  renderKpiBar(vm);
   renderV0(vm);
-  highlight.setGroup(null, { silent: true }); // a new run has new paths, so an old V6 selection no longer applies
+  highlight.setGroup(null, { silent: true });
+  updateCmvBar(null);
   views.forEach((v) => v.update(vm));
   exploreViews.forEach((v) => v.update(vm));
   renderFooter(document.getElementById('foot'), vm);
 });
 
-/** Disclaimer, data and assumption sources with their dates (kept visible, not fine print). */
 function renderFooter(el, vm) {
   const data =
     vm.dataset.id === 'tw'
-      ? `${vm.dataset.name} ${vm.dataset.firstYear}–${vm.dataset.lastYear}：美股、美債為 Robert J. Shiller ie_data.xls（S&P 綜合指數含息、十年期公債）乘上中央銀行新臺幣對美元匯率（12 月平均）換成新台幣，不避險，股息與利息先扣 30% 美國預扣稅；台股為證交所加權指數與報酬指數；定存為中央銀行一年期存款利率；通膨為主計總處 CPI。`
+      ? `${vm.dataset.name} ${vm.dataset.firstYear}–${vm.dataset.lastYear}：美股、美債為 Robert J. Shiller ie_data.xls 乘上央行新臺幣匯率（不避險，股息利息先扣 30% 美國預扣稅）；台股為證交所加權指數與報酬指數；定存為央行一年期存款利率；通膨為主計總處 CPI。`
       : `${vm.dataset.name} ${vm.dataset.firstYear}–${vm.dataset.lastYear}（Robert J. Shiller, ie_data.xls）；現金假設實質報酬 0%。`;
   const rules =
     vm.dataset.id === 'tw'
-      ? '勞保、國保、勞退與健保保費依 2026 年現行規定，只算申請金額，不考慮修法；生命表為內政部 114 年簡易生命表；老年醫療加成與長照金額是估計值。美國遺產稅（非美國人持有美國註冊資產超過 6 萬美元的部分）、海外所得最低稅負與二代健保補充保費沒有算進去。'
+      ? '勞保、國保、勞退與健保保費依 2026 年現行規定；生命表為內政部 114 年簡易生命表；老年醫療加成與長照金額是估計值。美國遺產稅、海外所得最低稅負與二代健保補充保費未計入。'
       : '';
   el.innerHTML = `
-    <p class="disclaimer"><strong>本網站是資訊視覺化課程的研究原型，不構成投資、保險或退休規劃建議。</strong>結果是依你輸入的假設算出的模擬，不保證未來報酬；重大決定請諮詢合格的專業人士。</p>
+    <p class="disclaimer"><strong>本網站是資訊視覺化課程的研究原型，不構成投資、保險或退休規劃建議。</strong>結果是依你輸入的假設算出的模擬，不保證未來報酬；重大決定請諮詢合格專業人士。</p>
     <p>資料：${data}</p>
     ${rules ? `<p>制度假設：${rules}</p>` : ''}
-    <p>前瞻報酬假設參考 J.P. Morgan 2027 年長期資本市場假設、2025 年底的公債殖利率與存款利率、2025 年 CPI；資料與假設最後檢查於 2026 年 12 月。完整來源見<a href="./learn.html">方法與資料</a>。</p>`;
+    <p>前瞻報酬假設參考 J.P. Morgan 2027 LTCMA 與 Vanguard 2026 展望；完整方法與 15 篇參考文獻見<a href="./learn.html">方法與資料</a>。</p>`;
 }
 
-// Redraw at the new width when a phone turns or the window is resized (same results, no new simulation).
-let lastWidth = window.innerWidth;
+// Redraw whenever the views container changes width (viewport resize, pane toggle, scrollbar)
+let lastViewsW = 0;
 let resizeTimer = null;
-window.addEventListener('resize', () => {
-  if (window.innerWidth === lastWidth) return; // mobile browsers fire resize when the address bar hides
-  lastWidth = window.innerWidth;
+const scheduleRedraw = () => {
+  const w = document.getElementById('views')?.clientWidth ?? window.innerWidth;
+  if (w === lastViewsW) return;
+  lastViewsW = w;
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => { if (lastVm && !lastVm.error) { views.forEach((v) => v.update(lastVm)); exploreViews.forEach((v) => v.update(lastVm)); } }, 150);
-});
+  resizeTimer = setTimeout(() => {
+    if (lastVm && !lastVm.error) {
+      views.forEach((v) => v.update(lastVm));
+      exploreViews.forEach((v) => v.update(lastVm));
+    }
+  }, 120);
+};
+if (typeof ResizeObserver !== 'undefined') {
+  new ResizeObserver(scheduleRedraw).observe(document.getElementById('views'));
+} else {
+  window.addEventListener('resize', scheduleRedraw);
+}
 
 controller.subscribeExplore((vm) => {
   if (vm !== lastVm) return;

@@ -22,16 +22,18 @@ const CUT = '#e07b39';
 export function createCashflowChart(root) {
   return {
     update(vm) {
+      if (root.offsetParent === null) return;
       const c = vm.cashflow;
       const rows = c.rows;
       const F = c.flex;
-      const flexHint = F
-        ? `彈性支出開著：上方橘色長條是每個年齡有多少比例的模擬路徑需要少花，少花那一年基本支出少 ${c.money(F.cutAmount)}（${F.cutPct}%），提領額降到橘色虛線；${F.lastCutAge + 1} 歲以後（最後 15 年）不打折。`
-        : '開啟左側「彈性支出」後，這裡會畫出每個年齡有多少比例的情境需要少花、少花之後提領多少。';
+      const flexDetails = F
+        ? `彈性支出開著：上方橘條是各年齡需要少花的路徑比例，少花那年基本支出少 ${c.money(F.cutAmount)}（${F.cutPct}%），提領降至橘色虛線；${F.lastCutAge + 1} 歲起不打折。`
+        : '開啟左側「彈性支出」後，上方會顯示各年齡觸發護欄少花的路徑比例與降幅。';
       const { svg, width, height } = card(root, {
-        eyebrow: vm.titles?.v7.eyebrow ?? '',
+        eyebrow: vm.titles?.v7.eyebrow ?? 'V7　每年現金流拆解',
         title: vm.titles?.v7.title ?? 'V7　每年的錢從哪裡來：支出、年金與從資產提領',
-        hint: `今天的購買力。每個年齡兩根柱：左邊是當年需要的錢（基本支出、保費、醫療加成、長照、自訂支出），右邊綠色是年金與自訂收入；黑線 = 需要從投資組合提領的金額（需要 − 收入，不低於 0）。一次收入／支出標在上方。${flexHint}`,
+        hint: '左柱 = 當年支出需求、右綠柱 = 年金與收入、黑線 = 實際需從投資組合提領的金額。',
+        details: `以今天購買力計。左柱含基本支出、保費、醫療加成、長照與自訂支出；右綠柱為勞保、國保、勞退與自訂收入；黑線 = 需要 − 收入（不低於 0）；一次收支標在上方。${flexDetails}`,
         height: F ? 330 : 280,
       });
       const W = width();
@@ -49,11 +51,13 @@ export function createCashflowChart(root) {
       let ly = 0;
       items.forEach((it) => {
         const mark = it.kind === 'box' ? 14 : 20;
-        const wItem = mark + it.label.length * 11 + 14;
-        if (lx > 0 && lx + wItem > iw) { lx = 0; ly += 15; }
-        if (it.kind === 'box') lg.append('rect').attr('x', lx).attr('y', ly).attr('width', 10).attr('height', 10).attr('fill', it.color);
-        else lg.append('line').attr('x1', lx).attr('x2', lx + 16).attr('y1', ly + 5).attr('y2', ly + 5).attr('stroke', it.color).attr('stroke-width', 2).attr('stroke-dasharray', it.kind === 'dash' ? '5 3' : null);
-        lg.append('text').attr('x', lx + mark).attr('y', ly + 9).attr('fill', COLORS.ink).text(it.label);
+        const itemG = lg.append('g');
+        if (it.kind === 'box') itemG.append('rect').attr('x', 0).attr('y', 0).attr('width', 10).attr('height', 10).attr('fill', it.color);
+        else itemG.append('line').attr('x1', 0).attr('x2', 16).attr('y1', 5).attr('y2', 5).attr('stroke', it.color).attr('stroke-width', 2).attr('stroke-dasharray', it.kind === 'dash' ? '5 3' : null);
+        const t = itemG.append('text').attr('x', mark).attr('y', 9).attr('fill', COLORS.ink).text(it.label);
+        const wItem = mark + (t.node()?.getComputedTextLength?.() ?? it.label.length * 11) + 14;
+        if (lx > 0 && lx + wItem > iw) { lx = 0; ly += 16; }
+        itemG.attr('transform', `translate(${lx},${ly})`);
         lx += wItem;
       });
       const legendH = 22 + ly;

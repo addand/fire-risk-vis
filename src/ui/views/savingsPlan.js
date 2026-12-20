@@ -17,6 +17,7 @@ const el = (tag, cls, text) => {
 export function createSavingsPlan(root, controller) {
   return {
     update(vm) {
+      if (root.offsetParent === null) return;
       const s = vm.savings;
       root.innerHTML = '';
       root.append(el('div', 'eyebrow', 'V11　從現在開始的存錢計畫'), el('h3', null, s.title));
@@ -85,7 +86,7 @@ function milestones(root, m, vm) {
   const g = svg.append('g').attr('transform', `translate(${MARGIN.left},${MARGIN.top})`);
   const x = d3.scaleLinear().domain([vm.inputs.currentAge, vm.inputs.retireAge]).range([0, iw]);
   const yMax = d3.max([...bands.map((b) => b.p75), ...m.rows.map((r) => r.required), vm.inputs.savings]) || 1;
-  const y = d3.scaleLinear().domain([0, yMax * 1.05]).nice().range([ih, 0]);
+  const y = d3.scaleLinear().domain([0, yMax * 1.14]).nice().range([ih, 0]);
   g.append('g').attr('class', 'grid').call(d3.axisLeft(y).ticks(5).tickSize(-iw).tickFormat(''));
   g.append('path').datum(bands).attr('fill', COLORS.blueMid).attr('opacity', 0.6)
     .attr('d', d3.area().x((d) => x(d.age)).y0((d) => y(d.p25)).y1((d) => y(d.p75)));
