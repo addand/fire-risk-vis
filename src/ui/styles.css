@@ -154,27 +154,39 @@ body { margin: 0; }
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  min-height: 42px;
   background: #fff;
   border: 1px solid var(--line);
   border-left: 4px solid var(--blue);
   border-radius: 9px;
-  padding: 8px 14px;
+  padding: 7px 14px;
   font-size: 12.5px;
 }
 .cmv-bar.has-selection { border-left-color: var(--goal); background: #faf8ff; }
-.cmv-bar-info { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cmv-bar-info { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
 .cmv-badge {
-  background: var(--blueLight);
+  background: #d6e4f3;
   color: var(--blue);
   font-weight: 700;
   font-size: 11px;
   padding: 2px 8px;
   border-radius: 999px;
   white-space: nowrap;
+  flex: none;
 }
 .cmv-bar.has-selection .cmv-badge { background: var(--goal); color: #fff; }
-.cmv-status { color: var(--ink); line-height: 1.4; }
+.cmv-status {
+  color: var(--ink);
+  line-height: 1.4;
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .cmv-clear { flex: none; font-size: 12px; padding: 3px 10px; }
+/* Keep layout box reserved so hovering charts never shifts the 2×2 grid vertically */
+.cmv-clear[hidden] { display: inline-block; visibility: hidden; pointer-events: none; }
 
 .cmv-grid {
   display: grid;

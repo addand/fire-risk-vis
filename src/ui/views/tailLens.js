@@ -105,7 +105,8 @@ export function createTailLens(root, highlight) {
       .attr('d', (d) => d3.line()(d.pts))
       .attr('fill', 'none')
       .attr('stroke', (d) => (d.ruinAge === null ? COLORS.quiet : COLORS.ruin))
-      .attr('stroke-linejoin', 'round');
+      .attr('stroke-linejoin', 'round')
+      .attr('pointer-events', 'none');
 
     const cross = d3.symbol().type(d3.symbolCross).size(65);
     crosses = layer.selectAll('path.x').data(data.filter((d) => d.ruinAge !== null)).join('path')
@@ -113,7 +114,8 @@ export function createTailLens(root, highlight) {
       .attr('d', cross)
       .attr('transform', (d) => `translate(${x(d.ruinAge)},${y(0)}) rotate(45)`)
       .attr('fill', COLORS.ruin)
-      .attr('stroke', '#fff').attr('stroke-width', 0.75);
+      .attr('stroke', '#fff').attr('stroke-width', 0.75)
+      .attr('pointer-events', 'none');
 
     layer.selectAll('path.hit').data(data).join('path')
       .attr('class', 'hit')
@@ -125,7 +127,10 @@ export function createTailLens(root, highlight) {
         showTooltip(e, `<strong>${d.label}</strong><br>${d.ruinAge !== null ? `${d.ruinAge} 歲耗盡` : `期末資產 ${vm.money(d.terminal)}`}`);
       })
       .on('mousemove', (e, d) => showTooltip(e, `<strong>${d.label}</strong><br>${d.ruinAge !== null ? `${d.ruinAge} 歲耗盡` : `期末資產 ${vm.money(d.terminal)}`}`))
-      .on('mouseleave', () => { highlight.set(null); hideTooltip(); });
+      .on('mouseleave', (_, d) => {
+        if (highlighted === d.pathIndex) highlight.set(null);
+        hideTooltip();
+      });
 
     if (t.worst) {
       const w = data.find((d) => d.isWorst);
@@ -134,23 +139,24 @@ export function createTailLens(root, highlight) {
       const ret = t.worst.firstDecadeReturn;
       const retTxt = ret === null || Number.isNaN(ret) ? '' : `｜頭10年 ${(ret * 100).toFixed(1)}%`;
       const text = `最差：${t.worst.label} → ${fate}${retTxt}`;
-      const label = g.append('text').attr('font-size', 11.5).attr('font-weight', 700).attr('fill', COLORS.ink).text(text);
+      const label = g.append('text').attr('font-size', 11.5).attr('font-weight', 700).attr('fill', COLORS.ink).attr('pointer-events', 'none').text(text);
       const tw = label.node()?.getComputedTextLength?.() ?? 180;
       const lx = Math.max(4, Math.min(iw - tw - 4, ex - tw / 2));
       const ly = Math.max(28, Math.min(ey, y(y.domain()[1] * 0.25)) - 22);
       g.insert('line', () => label.node())
         .attr('x1', ex).attr('y1', ey).attr('x2', ex).attr('y2', ly + 4)
-        .attr('stroke', COLORS.ink).attr('stroke-width', 1);
+        .attr('stroke', COLORS.ink).attr('stroke-width', 1)
+        .attr('pointer-events', 'none');
       label
         .attr('x', lx).attr('y', ly)
         .attr('paint-order', 'stroke').attr('stroke', '#fff').attr('stroke-width', 4);
     }
 
-    g.append('text').attr('x', 4).attr('y', 12).attr('font-size', 10.5).attr('fill', COLORS.quiet)
+    g.append('text').attr('x', 4).attr('y', 12).attr('font-size', 10.5).attr('fill', COLORS.quiet).attr('pointer-events', 'none')
       .text(`最差 ${t.tail.length} 條（共 ${t.pathCount.toLocaleString('en-US')} 條，耗盡 ${t.failedCount.toLocaleString('en-US')} 條）${bandsCut ? '・上方已裁切' : ''}`);
 
     groupNote = g.append('text').attr('x', iw - 2).attr('y', 12).attr('text-anchor', 'end')
-      .attr('font-size', 11).attr('font-weight', 600).attr('fill', COLORS.goal);
+      .attr('font-size', 11).attr('font-weight', 600).attr('fill', COLORS.goal).attr('pointer-events', 'none');
 
     restyle();
     ageAxis(g, x, ih);

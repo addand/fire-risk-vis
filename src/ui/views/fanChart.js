@@ -201,6 +201,7 @@ export function createFanChart(root, highlight, controller = null) {
         .attr('x', 6).attr('y', hopsPlaying ? 40 : 16)
         .attr('font-size', 11.5).attr('font-weight', 600).attr('fill', COLORS.goal)
         .attr('paint-order', 'stroke').attr('stroke', '#fff').attr('stroke-width', 3)
+        .attr('pointer-events', 'none')
         .text(group.label);
     }
 
@@ -212,12 +213,14 @@ export function createFanChart(root, highlight, controller = null) {
         .attr('d', d3.line()(pts))
         .attr('fill', 'none')
         .attr('stroke', p.ruinAge ? COLORS.ruin : COLORS.ink)
-        .attr('stroke-width', 2.4);
+        .attr('stroke-width', 2.4)
+        .attr('pointer-events', 'none');
       hlLayer.append('text')
         .attr('x', 6).attr('y', group ? 56 : hopsPlaying ? 40 : 18)
         .attr('font-size', 11.5).attr('font-weight', 700)
         .attr('fill', p.ruinAge ? COLORS.ruin : COLORS.ink)
         .attr('paint-order', 'stroke').attr('stroke', '#fff').attr('stroke-width', 3.5)
+        .attr('pointer-events', 'none')
         .text(
           (picked && picked.id === highlighted
             ? `最接近 ${picked.age} 歲 ${picked.key.toUpperCase()} 的真實路徑`
