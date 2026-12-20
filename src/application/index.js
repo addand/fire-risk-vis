@@ -7,5 +7,6 @@ export { compareScenarios, US_SCENARIOS, TW_SCENARIOS, UPLIFT_SCENARIOS, scenari
 export { cashflowTable } from './cashflowTable.js';
 export { whatIfs, whatIfPatches, feasibilityGrid, sensitivity, sequenceExperiment, sequenceExperiments, shiftStockReturns, atRetireAge } from './explore.js';
 export { sanitizeInputs } from './validateInputs.js';
-export { findRequiredSaving, compareAllocations, allocationCandidates, savingMilestones, milestoneAges, savingLevers } from './savingsPlan.js';
+export { findRequiredSaving, compareForwardSources, compareAllocations, allocationCandidates, savingMilestones, milestoneAges, savingLevers } from './savingsPlan.js';
+export { FORWARD_SOURCES, FORWARD_PRESETS, matchingPreset, sourcePatch, sourceLines, realFromNominal, US_BREAKEVEN_INFLATION, NTD_CASH } from './forwardAssumptions.js';
 export { ASSET_SETS, TEMPLATES, assetsFor, allocationOf, weightsFromInputs, stockKeys, stockShare, forwardTargets, mixText, matchingTemplate, PCT_FIELDS, WITHHELD_YIELDS } from './assets.js';

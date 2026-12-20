@@ -23,7 +23,7 @@ export function renderSummary(root, vm, actions = null) {
     }
     root.append(p);
   }
-  for (const text of [vm.summary.method, vm.summary.overseas]) {
+  for (const text of [vm.explore?.forwardSources?.text, vm.summary.method, vm.summary.overseas]) {
     if (!text) continue;
     const p = document.createElement('p');
     p.className = 'method-note';

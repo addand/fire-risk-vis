@@ -1,6 +1,7 @@
 import { pct } from './format.js';
 import { RISK_PROFILES, allowedFailuresPer100 } from '../../domain/riskProfiles.js';
 import { assetsFor } from '../../application/assets.js';
+import { sourceLines, matchingPreset, US_BREAKEVEN_INFLATION } from '../../application/forwardAssumptions.js';
 
 /**
  * Presenter for V0: turns a simulation report and the max-withdrawal answer
@@ -295,7 +296,11 @@ export function presentSummary({ report, maxWithdrawal, inputs, dataset, money, 
       ? ` 台灣資料：2003 年前沒有官方報酬指數，股利以 2003 年後平均（每年約 ${((dataset.assumedDividendYield ?? 0) * 100).toFixed(1)}%）補上；1995 年前債券以一年期存款利率代替。`
       : '';
   const fwdList = assetsFor(multi ? 'tw' : 'us').map((a) => `${a.label} ${inputs[a.fwd]}%`).join('、');
-  const fwdNote = ` 前瞻報酬（${fwdList}，實質${multi ? '、新台幣' : ''}）：保留每一年的漲跌形狀與資產之間的相關性，只把各資產的長期平均實質報酬平移到這些數字${multi ? '；美國預扣稅另外扣' : ''}。`;
+  const preset = multi ? matchingPreset(inputs) : null;
+  const fwdBasis = multi
+    ? ` 依據：${preset ? `目前用「${preset.label}」。` : '目前是自訂數字。'}${sourceLines().join('。')}。美元名目報酬扣掉美國 10 年期損益兩平通膨率 ${US_BREAKEVEN_INFLATION.value}%（${US_BREAKEVEN_INFLATION.source}，${US_BREAKEVEN_INFLATION.asOf}）換成實質，長期匯率依購買力平價調整；機構預測只看未來 10–15 年，比退休規劃短。`
+    : '';
+  const fwdNote = ` 前瞻報酬（${fwdList}，實質${multi ? '、新台幣' : ''}）：保留每一年的漲跌形狀與資產之間的相關性，只把各資產的長期平均實質報酬平移到這些數字${multi ? '；美國預扣稅另外扣' : ''}。${fwdBasis}`;
   return {
     lines,
     compare,

@@ -2,6 +2,26 @@ import { successRateOf } from '../domain/simulate.js';
 import { planFromInputs, savingYears, currentAgeOf } from './inputs.js';
 import { buildSequences } from './buildSequences.js';
 import { assetsFor, TEMPLATES, matchingTemplate, mixText, stockShare } from './assets.js';
+import { FORWARD_SOURCES, sourcePatch } from './forwardAssumptions.js';
+
+/**
+ * The same plan under each institution's forward-looking returns (V0): how
+ * much the answer depends on whose forecast is used.
+ */
+export function compareForwardSources(dataset, inputs, target) {
+  if (dataset.id !== 'tw') return null;
+  return FORWARD_SOURCES.map((s) => {
+    const inp = { ...inputs, returnMode: 'forward', ...sourcePatch(s) };
+    const seqs = buildSequences(dataset, inp);
+    return {
+      id: s.id,
+      label: s.label,
+      tone: s.tone,
+      successRate: successRateOf(planFromInputs(inp), seqs),
+      required: findRequiredSaving(dataset, inp, target, { sequences: seqs }),
+    };
+  });
+}
 
 /**
  * Use cases for the saving years: how much to save each month from today,

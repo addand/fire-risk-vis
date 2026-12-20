@@ -2,6 +2,7 @@ import { helpBadge } from '../tooltip.js';
 import { RISK_PROFILES } from '../../domain/riskProfiles.js';
 import { EVENT_TYPES, MAX_EVENTS, cleanEvents } from '../../application/inputs.js';
 import { TEMPLATES, matchingTemplate, mixText } from '../../application/assets.js';
+import { FORWARD_PRESETS, matchingPreset, US_BREAKEVEN_INFLATION, NTD_CASH } from '../../application/forwardAssumptions.js';
 
 /**
  * Settings panel. It reads values from the view model and writes changes
@@ -128,10 +129,19 @@ export function renderPanel(root, controller) {
     help: '過去不代表未來。歷史：照資料期間的真實報酬。前瞻：保留每年的漲跌形狀、股災、匯率起伏與資產之間的相關性，只把各資產的長期平均實質報酬（新台幣）平移到下方數字。1975–2025 台股實質年化約 11.5%、美股換成台幣約 9.3%，都明顯高於一般對未來的預期。',
     options: [['historical', '歷史'], ['forward', '前瞻']],
   }));
-  addTo(fwdOnly, data, numberField(controller, { key: 'fwdUsStockPct', label: '美股未來實質報酬', step: 0.5, min: -5, max: 15, unit: '%/年', help: '新台幣計、扣掉台灣通膨的長期年化報酬，未扣美國預扣稅（模型另外扣）。預設 4.5%：美股估值比全球其他市場高，取比台股假設低一點；長期匯率假設不升不貶（以實質計）。這是假設，不是預測，請依自己的看法調整。' }));
-  addTo(fwdOnly, data, numberField(controller, { key: 'fwdStockPct', label: '台股未來實質報酬', step: 0.5, min: -5, max: 15, unit: '%/年', help: '預設 5%：大型機構對全球股票的長期假設（名目約 7%）扣掉約 2% 通膨。1975–2025 台股實質年化約 11.5%，包含經濟高成長期，不宜直接當成未來。' }));
-  addTo(fwdOnly, data, numberField(controller, { key: 'fwdBondPct', label: '美債未來實質報酬', step: 0.5, min: -5, max: 10, unit: '%/年', help: '債券未來報酬最好的估計是現在的殖利率：美國十年期公債 2025 年底約 4.1%，扣掉美國通膨約 2.5% 後實質約 1.5%；換成新台幣、長期匯率不升不貶時大致相同。未扣美國預扣稅（模型另外扣）。' }));
-  addTo(fwdOnly, data, numberField(controller, { key: 'fwdCashPct', label: '定存未來實質報酬', step: 0.5, min: -5, max: 10, unit: '%/年', help: '一年期定存 1.7% 扣掉通膨，實質約 0%。' }));
+  const presetBtns = FORWARD_PRESETS.map((p) =>
+    h('button', { type: 'button', class: 'risk tpl', onclick: () => controller.update(p.patch) },
+      h('strong', {}, p.label), h('span', {}, `${p.tone}：美股 ${p.patch.fwdUsStockPct}／台股 ${p.patch.fwdStockPct}／美債 ${p.patch.fwdBondPct}`)),
+  );
+  const presetRow = h('div', { class: 'field' },
+    h('span', { class: 'label' }, '依據', helpBadge(`前瞻報酬取自投資機構公布的長期資本市場假設（未來 10–15 年、美元名目），扣掉${US_BREAKEVEN_INFLATION.label} ${US_BREAKEVEN_INFLATION.value}%（${US_BREAKEVEN_INFLATION.source}，${US_BREAKEVEN_INFLATION.asOf}）換成實質；長期匯率假設依兩國通膨差調整（購買力平價），所以實質美元報酬 ≈ 實質新台幣報酬。兩家都沒有公布台股的數字，分別用「新興市場股票」與「美國以外股票」代替。預設取兩家平均，不讓單一機構的看法決定答案。完整數字見頁首說明與「方法與資料」第五節。`)),
+    h('div', { class: 'risks tpls' }, ...presetBtns));
+  data.append(presetRow); fwdOnly.push(presetRow);
+  syncs.push((inp) => { const p = matchingPreset(inp); presetBtns.forEach((b, i) => b.setAttribute('aria-pressed', String(FORWARD_PRESETS[i] === p))); });
+  addTo(fwdOnly, data, numberField(controller, { key: 'fwdUsStockPct', label: '美股未來實質報酬', step: 0.5, min: -5, max: 15, unit: '%/年', help: '實質、新台幣、未扣美國預扣稅（模型另外扣）。J.P. Morgan 2027 美國大型股 7.5% → 實質 5.2%；Vanguard 2026 美國股票 4–5% → 實質約 2.3%。兩家差很多，因為對美股高估值會不會回落看法不同。' }));
+  addTo(fwdOnly, data, numberField(controller, { key: 'fwdStockPct', label: '台股未來實質報酬', step: 0.5, min: -5, max: 15, unit: '%/年', help: '兩家都沒有公布台股：J.P. Morgan 用新興市場股票 7.1% → 實質 4.9%；Vanguard 用美國以外股票約 6% → 實質 3.8%。1975–2025 台股實質年化約 11.5%，包含經濟高成長期，不宜直接當成未來。' }));
+  addTo(fwdOnly, data, numberField(controller, { key: 'fwdBondPct', label: '美債未來實質報酬', step: 0.5, min: -5, max: 10, unit: '%/年', help: 'J.P. Morgan 2027 美國中期公債 4.6% → 實質 2.4%；Vanguard 2026 高品質美國債券約 4% → 實質 1.8%。債券的長期報酬接近現在的殖利率，是最有根據的一項。未扣美國預扣稅（模型另外扣）。' }));
+  addTo(fwdOnly, data, numberField(controller, { key: 'fwdCashPct', label: '定存未來實質報酬', step: 0.5, min: -5, max: 10, unit: '%/年', help: `${NTD_CASH.note}。` }));
 
   const goal = section('目標', '所有圖上的門檻線與頁首結論句都依這裡計算。');
   const riskBtns = Object.values(RISK_PROFILES).map((p) =>

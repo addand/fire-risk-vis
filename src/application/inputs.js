@@ -1,4 +1,5 @@
 import { weightsFromInputs, TEMPLATES } from './assets.js';
+import { FORWARD_PRESETS } from './forwardAssumptions.js';
 import { laborInsuranceAnnual } from '../domain/cashflows.js';
 import {
   laborInsuranceStatutoryAge,
@@ -98,10 +99,8 @@ export const TAIWAN_OVERRIDES = Object.freeze({
   planEndAge: 95,
   source: 'mc',
   ...TEMPLATES[0].mix, // 全球市值型：美股 60／台股 20／美債 15／定存 5
-  fwdStockPct: 5,
-  fwdUsStockPct: 4.5,
-  fwdBondPct: 1.5,
-  fwdCashPct: 0,
+  // forward-looking real returns: the average of J.P. Morgan 2027 and Vanguard 2026 (forwardAssumptions.js)
+  ...FORWARD_PRESETS[0].patch,
   liYears: 30,
   npEnabled: true,
   lpBalance: 3_000_000,

@@ -127,3 +127,22 @@ function milestonesVM(rows, { inputs, money, compact }) {
     compact,
   };
 }
+
+/**
+ * V0 line: the monthly saving under each institution's forecast, e.g.
+ * 「照機構的前瞻報酬：J.P. Morgan 2027（偏樂觀）每月要存 NT$180,000；Vanguard 2026（偏保守）NT$310,000。」
+ */
+export function forwardSourcesVM(rows, { money, inputs }) {
+  if (!rows?.length) return null;
+  const saving = inputs.retireAge > inputs.currentAge;
+  const parts = rows.map((r) => {
+    const what = saving && r.required
+      ? r.required.reachable ? `每月要存 ${money(r.required.monthly)}` : '只靠存錢達不到目標'
+      : `成功率 ${pct(r.successRate, 0)}`;
+    return `${r.label}（${r.tone}）${what}`;
+  });
+  return {
+    text: `換成不同機構的前瞻報酬：${parts.join('；')}。差距就是「未來報酬」這個假設的不確定性，數字來源見下方說明。`,
+    rows,
+  };
+}

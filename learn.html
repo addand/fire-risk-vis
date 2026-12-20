@@ -311,6 +311,19 @@
         <h3 class="group">公式三：前瞻報酬</h3>
         <p class="formula">(1 + 調整後實質報酬ₜ) = (1 + 歷史實質報酬ₜ) × (1 + 你設定的長期報酬) ÷ (1 + 歷史幾何平均)</p>
         <p>每一年漲跌的形狀、股災、匯率與資產之間的相關性都保留，只把長期平均搬到你設定的數字。1975–2025 年台股實質年化約 11.5%、美股換成新台幣約 9.3%，都包含不太可能重演的高成長期。</p>
+        <p>「你設定的長期報酬」預設取自兩家投資機構公布的長期資本市場假設，不是網站自己猜的數字：</p>
+        <div class="table-wrap">
+          <table class="data">
+            <thead><tr><th>來源</th><th>美股</th><th>台股（代替）</th><th>美債</th></tr></thead>
+            <tbody>
+              <tr><td><a href="https://am.jpmorgan.com/us/en/asset-management/institutional/about-us/media/press-releases/jp-morgan-releases-2027-long-term-capital-market-assumptions/" target="_blank" rel="noopener">J.P. Morgan 2027 LTCMA</a><br><small>2026-09-30，未來 10–15 年</small></td><td>美國大型股 7.5% → 5.2%</td><td>新興市場股票 7.1% → 4.9%</td><td>美國中期公債 4.6% → 2.4%</td></tr>
+              <tr><td><a href="https://corporate.vanguard.com/content/dam/corp/research/pdf/isg_vemo_2026.pdf" target="_blank" rel="noopener">Vanguard 2026 展望</a><br><small>2025 年 12 月，未來 10 年</small></td><td>美國股票 4–5%（取 4.5%）→ 2.3%</td><td>美國以外股票約 6% → 3.8%</td><td>高品質美國債券約 4% → 1.8%</td></tr>
+              <tr><td>預設：兩家平均</td><td>3.8%</td><td>4.4%</td><td>2.1%</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>箭頭左邊是機構公布的美元名目報酬，右邊是網站用的實質報酬：實質 = (1 + 名目) ÷ (1 + 2.14%) − 1，2.14% 是美國 10 年期損益兩平通膨率（<a href="https://fred.stlouisfed.org/series/T10YIE" target="_blank" rel="noopener">FRED T10YIE</a>，2026-12-18），也就是市場預期的未來 10 年通膨。長期匯率假設依兩國通膨差調整（購買力平價），所以實質美元報酬約等於實質新台幣報酬。台幣定存：一年期定存 1.70% 扣掉 2025 年 CPI 1.66%，約 0%。</p>
+        <p>限制：兩家都沒有公布台股，只能用新興市場或美國以外股票代替；機構預測只看未來 10–15 年，退休規劃卻有 50 年；兩家的美股差了將近 3 個百分點。所以頁首會分別列出照兩家的數字各要每月存多少，差距就是「未來報酬」這個假設的不確定性。</p>
 
         <h3 class="group">兩種模擬方法：資料只有 51 年，怎麼產生 2,000 種未來？</h3>
         <p>先講清楚一件事：<b>Monte Carlo 不會變出新的資訊</b>。不管抽幾次，用的都是這 51 年的資料；差別只在「怎麼重新組合」，以及「要不要假設資料以外的形狀」。兩種方法都可以模擬比 51 年更長的規劃（例如 25 歲到 100 歲）。</p>

@@ -19,6 +19,7 @@ import {
   sequenceExperiments,
   findRequiredSaving,
   compareAllocations,
+  compareForwardSources,
   savingMilestones,
   savingLevers,
 } from '../application/index.js';
@@ -36,7 +37,7 @@ import {
   cashflowVM,
 } from './presenters/chartViewModels.js';
 import { presentWhatIfs, feasibilityVM, tornadoVM, experimentVM } from './presenters/explorePresenter.js';
-import { savingsPlanVM, savingsExploreVM } from './presenters/savingsPresenter.js';
+import { savingsPlanVM, savingsExploreVM, forwardSourcesVM } from './presenters/savingsPresenter.js';
 
 /**
  * A link from before the saving years (`save` without `cur`) meant the money on the
@@ -176,6 +177,7 @@ export function createController(repository, initial = {}) {
       : null;
     return {
       savingsPlan: plan,
+      forwardSources: safely('forwardSources', () => forwardSourcesVM(compareForwardSources(dataset, inp, inp.target), { money, inputs: inp })),
       whatIfs: safely('whatIfs', () => presentWhatIfs(whatIfs(dataset, inp), { base: { successRate: vm.snapshot.successRate }, inputs: inp, money, target: inp.target })),
       feasibility: safely('feasibility', () => feasibilityVM(feasibilityGrid(dataset, inp, { include: [vm.snapshot.maxSpending] }), { target: inp.target, money, currency: vm.dataset.currency })),
       tornado: safely('tornado', () => tornadoVM(sensitivity(dataset, inp))),
