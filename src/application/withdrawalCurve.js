@@ -51,7 +51,7 @@ export function withdrawalCurve(
       spending,
       successRate: s,
       interval:
-        inputs.source === 'mc' ? wilsonInterval(Math.round(s * sequences.length), sequences.length) : null,
+        inputs.source !== 'historical' ? wilsonInterval(Math.round(s * sequences.length), sequences.length) : null,
     });
   }
   return points;

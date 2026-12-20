@@ -1,6 +1,8 @@
 import { helpBadge } from '../tooltip.js';
 import { RISK_PROFILES } from '../../domain/riskProfiles.js';
 import { EVENT_TYPES, MAX_EVENTS, cleanEvents } from '../../application/inputs.js';
+import { TEMPLATES, matchingTemplate, mixText } from '../../application/assets.js';
+import { FORWARD_PRESETS, matchingPreset, US_BREAKEVEN_INFLATION, NTD_CASH } from '../../application/forwardAssumptions.js';
 
 /**
  * Settings panel. It reads values from the view model and writes changes
@@ -100,7 +102,7 @@ export function renderPanel(root, controller) {
     toggle.setAttribute('aria-expanded', String(open));
     toggle.textContent = open ? '收起設定' : '調整設定';
   });
-  root.append(h('h1', {}, '退休資金風險'), h('p', { class: 'sub' }, '從現在起每月要存多少、股債怎麼配，才能照計畫退休？'), toggle, body);
+  root.append(h('h1', {}, '退休資金風險'), h('p', { class: 'sub' }, '從現在起每月要存多少、美股、台股、美債怎麼配，才能照計畫退休？'), toggle, body);
 
   // rows that only make sense with Taiwan data / forward-looking returns
   const twOnly = [];
@@ -115,23 +117,31 @@ export function renderPanel(root, controller) {
 
   const data = section('資料與模擬');
   add(data, segmented(controller, {
-    key: 'datasetId', label: '市場資料',
-    help: '台灣：1975 年起的加權指數（含股利）、十年期公債／一年期存款與主計總處 CPI（新台幣），並套用勞保、國保、勞退、健保規則與 114 年生命表。美國：Shiller 1871 年起的 S&P 500、10 年期公債與 CPI（美元），可對照原站。',
-    options: [['tw', '台灣'], ['us', '美國']],
-  }));
-  add(data, segmented(controller, {
     key: 'source', label: '模擬方式',
-    help: '歷史循環：每個起始年跑一次真實歷史（Bengen 1994 的作法），台灣只有約 10–20 個循環。Monte Carlo：以 5 年為一區塊重抽歷史年份（區塊拔靴），產生 2,000 條路徑（固定亂數種子）。',
-    options: [['historical', '歷史循環'], ['mc', 'Monte Carlo']],
+    help: '資料是台灣投資人看到的報酬（新台幣）：美股、美債的美元報酬乘上匯率變動，台股含股利，定存用一年期存款利率，1975–2025 共 51 年。區塊拔靴（預設）：以 5 年為一區塊、整年一起重抽真實年份（同一年的美股、台股、美債、匯率與通膨一起抽，保留它們之間的關係），產生 2,000 條路徑（固定亂數種子），可以模擬比 51 年更長的規劃。t 分布：用歷史估出各資產的平均、波動與相關性，以多變量 Student-t 分布每年獨立抽樣，會出現歷史上沒有的極端年份。頁首會用另一種方法對照。歷史循環：每個起始年跑一次真實歷史（Bengen 1994 的作法），規劃越長循環越少。',
+    options: [['mc', '區塊拔靴'], ['student', 't 分布'], ['historical', '歷史循環']],
   }));
+  const tRow = numberField(controller, { key: 'tDf', label: 't 分布自由度', step: 1, min: 3, max: 30, help: '越小尾巴越厚（極端年份越常出現）。5 是金融報酬常用的量級；30 接近常態分布。' });
+  add(data, tRow);
+  syncs.push((inp) => { tRow.row.hidden = inp.source !== 'student'; });
   add(data, segmented(controller, {
     key: 'returnMode', label: '報酬假設',
-    help: '過去不代表未來。歷史：照資料期間的真實報酬。前瞻：保留每年的漲跌形狀、股災與股債相關性，只把各資產的長期平均實質報酬平移到下方數字。台灣 1975–2025 股票實質年化約 11.5%、債券約 3.3%，都明顯高於現在的殖利率所能提供的水準。',
+    help: '過去不代表未來。歷史：照資料期間的真實報酬。前瞻：保留每年的漲跌形狀、股災、匯率起伏與資產之間的相關性，只把各資產的長期平均實質報酬（新台幣）平移到下方數字。1975–2025 台股實質年化約 11.5%、美股換成台幣約 9.3%，都明顯高於一般對未來的預期。',
     options: [['historical', '歷史'], ['forward', '前瞻']],
   }));
-  addTo(fwdOnly, data, numberField(controller, { key: 'fwdStockPct', label: '股票未來實質報酬', step: 0.5, min: -5, max: 15, unit: '%/年', help: '預設 5%：大型機構的長期資本市場假設（如 J.P. Morgan 2027 LTCMA 全球股票約 7.5% 名目）扣掉約 2% 通膨後約 5.5%，保守取 5%；這是全球股票的假設，不是對台股的預測，請依自己的看法調整。' }));
-  addTo(fwdOnly, data, numberField(controller, { key: 'fwdBondPct', label: '債券未來實質報酬', step: 0.5, min: -5, max: 10, unit: '%/年', help: '債券未來報酬最好的估計是現在的殖利率。台灣十年期公債 2025 年底約 1.45%，2025 年 CPI 年增 1.66%，實質約 0%。美國模式預設 2%（約為 10 年期抗通膨公債殖利率的量級）。' }));
-  addTo(fwdOnly, data, numberField(controller, { key: 'fwdCashPct', label: '現金未來實質報酬', step: 0.5, min: -5, max: 10, unit: '%/年', help: '一年期定存 1.7% 扣掉通膨，實質約 0%。' }));
+  const presetBtns = FORWARD_PRESETS.map((p) =>
+    h('button', { type: 'button', class: 'risk tpl', onclick: () => controller.update(p.patch) },
+      h('strong', {}, p.label), h('span', {}, `${p.tone}：美股 ${p.patch.fwdUsStockPct}／台股 ${p.patch.fwdStockPct}／美債 ${p.patch.fwdBondPct}`)),
+  );
+  const presetRow = h('div', { class: 'field' },
+    h('span', { class: 'label' }, '依據', helpBadge(`前瞻報酬取自投資機構公布的長期資本市場假設（未來 10–15 年、美元名目），扣掉${US_BREAKEVEN_INFLATION.label} ${US_BREAKEVEN_INFLATION.value}%（${US_BREAKEVEN_INFLATION.source}，${US_BREAKEVEN_INFLATION.asOf}）換成實質；長期匯率假設依兩國通膨差調整（購買力平價），所以實質美元報酬 ≈ 實質新台幣報酬。兩家都沒有公布台股的數字，分別用「新興市場股票」與「美國以外股票」代替。預設取兩家平均，不讓單一機構的看法決定答案。完整數字見頁首說明與「方法與資料」第五節。`)),
+    h('div', { class: 'risks tpls' }, ...presetBtns));
+  data.append(presetRow); fwdOnly.push(presetRow);
+  syncs.push((inp) => { const p = matchingPreset(inp); presetBtns.forEach((b, i) => b.setAttribute('aria-pressed', String(FORWARD_PRESETS[i] === p))); });
+  addTo(fwdOnly, data, numberField(controller, { key: 'fwdUsStockPct', label: '美股未來實質報酬', step: 0.5, min: -5, max: 15, unit: '%/年', help: '實質、新台幣、未扣美國預扣稅（模型另外扣）。J.P. Morgan 2027 美國大型股 7.5% → 實質 5.2%；Vanguard 2026 美國股票 4–5% → 實質約 2.3%。兩家差很多，因為對美股高估值會不會回落看法不同。' }));
+  addTo(fwdOnly, data, numberField(controller, { key: 'fwdStockPct', label: '台股未來實質報酬', step: 0.5, min: -5, max: 15, unit: '%/年', help: '兩家都沒有公布台股：J.P. Morgan 用新興市場股票 7.1% → 實質 4.9%；Vanguard 用美國以外股票約 6% → 實質 3.8%。1975–2025 台股實質年化約 11.5%，包含經濟高成長期，不宜直接當成未來。' }));
+  addTo(fwdOnly, data, numberField(controller, { key: 'fwdBondPct', label: '美債未來實質報酬', step: 0.5, min: -5, max: 10, unit: '%/年', help: 'J.P. Morgan 2027 美國中期公債 4.6% → 實質 2.4%；Vanguard 2026 高品質美國債券約 4% → 實質 1.8%。債券的長期報酬接近現在的殖利率，是最有根據的一項。未扣美國預扣稅（模型另外扣）。' }));
+  addTo(fwdOnly, data, numberField(controller, { key: 'fwdCashPct', label: '定存未來實質報酬', step: 0.5, min: -5, max: 10, unit: '%/年', help: `${NTD_CASH.note}。` }));
 
   const goal = section('目標', '所有圖上的門檻線與頁首結論句都依這裡計算。');
   const riskBtns = Object.values(RISK_PROFILES).map((p) =>
@@ -165,16 +175,26 @@ export function renderPanel(root, controller) {
   addTo(twOnly, basics, segmented(controller, { key: 'sex', label: '生命表', help: '用內政部 114 年簡易生命表估計活到各年齡的機率，算「錢比人先走」。女性平均餘命較長，比較保守。', options: [['female', '女性'], ['male', '男性']] }));
   const endHint = derived(basics, twOnly);
 
-  const port = group('投資組合與費用', null, (vm) => {
+  const port = group('資產配置與費用', '存錢期與退休後都用這個配置，每年年初再平衡回這個比例。比例加起來不是 100% 時按比例換算。', (vm) => {
     const i = vm.inputs;
-    return `股 ${i.stockPct}／債 ${i.bondPct}／現金 ${i.cashPct}，費用 ${i.feePct}%${i.taxPct ? `，稅 ${i.taxPct}%` : ''}`;
+    const t = matchingTemplate(i);
+    return `${t ? `${t.label}：` : ''}${mixText(i)}，費用 ${i.feePct}%${i.taxPct ? `，稅 ${i.taxPct}%` : ''}`;
   });
+  const tplBtns = TEMPLATES.map((t) =>
+    h('button', { type: 'button', class: 'risk tpl', title: `${mixText({ datasetId: 'tw', ...t.mix })}：${t.note}`, onclick: () => controller.update(t.mix) },
+      h('strong', {}, t.label), h('span', {}, mixText({ datasetId: 'tw', ...t.mix }, '/'))),
+  );
+  port.append(h('div', { class: 'field' },
+    h('span', { class: 'label' }, '範本', helpBadge('按一下套用，再用下面的欄位微調。範本只是常見配置的例子，不是建議；「存錢計畫」卡片會比較你的組合和這幾個範本各要每月存多少。')),
+    h('div', { class: 'risks tpls' }, ...tplBtns)));
+  syncs.push((inp) => { const t = matchingTemplate(inp); tplBtns.forEach((b, i) => b.setAttribute('aria-pressed', String(TEMPLATES[i] === t))); });
   const portFields = [
-    { key: 'stockPct', label: '股票', step: 5, min: 0, max: 100, unit: '%', help: '存錢期與退休後都用這個比例，每年年初再平衡。「存錢計畫」卡片會畫出不同股票比例各要每月存多少。' },
-    { key: 'bondPct', label: '債券', step: 5, min: 0, max: 100, unit: '%' },
-    { key: 'cashPct', label: '現金', step: 5, min: 0, max: 100, unit: '%', help: '台灣：一年期存款利率。美國：假設實質報酬 0%（名目報酬 = 通膨）。' },
-    { key: 'taxPct', label: '平均稅率', step: 1, min: 0, max: 40, unit: '%', help: '實際提領 = 支出 ÷ (1 − 稅率)。' },
-    { key: 'feePct', label: '投資費用', step: 0.05, min: 0, max: 2, unit: '%/年' },
+    { key: 'usStockPct', label: '美股', step: 5, min: 0, max: 100, unit: '%', help: '透過複委託買美國註冊的指數 ETF（例如 VOO、VT），以新台幣計、不避險：報酬 = 美元報酬 × 匯率變動。股息先被美國預扣 30%。歷史資料用 S&P 綜合指數含息。注意：非美國人持有美國註冊資產，身故時超過 6 萬美元的部分可能要課美國遺產稅，本模型沒有算進去。' },
+    { key: 'twStockPct', label: '台股', step: 5, min: 0, max: 100, unit: '%', help: '加權指數含股利（例如 0050、006208）。2003 年前股利是估計值。' },
+    { key: 'usBondPct', label: '美債', step: 5, min: 0, max: 100, unit: '%', help: '美國十年期公債（例如透過複委託買美債 ETF），以新台幣計、不避險；利息先被美國預扣 30%。' },
+    { key: 'cashPct', label: '台幣定存', step: 5, min: 0, max: 100, unit: '%', help: '一年期定存利率（上一年底的牌告利率）。' },
+    { key: 'taxPct', label: '平均稅率', step: 1, min: 0, max: 40, unit: '%', help: '實際提領 = 支出 ÷ (1 − 稅率)。美國預扣稅已經在報酬裡扣掉，不用算在這裡。' },
+    { key: 'feePct', label: '投資費用', step: 0.05, min: 0, max: 2, unit: '%/年', help: '整個組合每年的平均費用（ETF 內扣費用、複委託手續費等）。' },
   ];
   for (const f of portFields) add(port, numberField(controller, f));
   add(port, segmented(controller, { key: 'display', label: '金額顯示', help: '實質 = 以今天的購買力表示。', options: [['real', '實質'], ['nominal', '名目']] }));

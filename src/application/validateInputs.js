@@ -1,5 +1,6 @@
 import { cleanEvents } from './inputs.js';
 import { RISK_PROFILES } from '../domain/riskProfiles.js';
+import { assetsFor, PCT_FIELDS } from './assets.js';
 
 /**
  * One place that keeps inputs inside the ranges the model can handle, so a
@@ -15,16 +16,16 @@ const RANGES = {
   monthlyIncome: [0, 1e9],
   spending: [0, 1e10],
   retireAge: [20, 80, true],
-  stockPct: [0, 100],
-  bondPct: [0, 100],
-  cashPct: [0, 100],
+  ...Object.fromEntries(PCT_FIELDS.map((k) => [k, [0, 100]])),
   taxPct: [0, 40],
   feePct: [0, 2],
   target: [0.5, 1],
   mcPaths: [100, 10000, true],
   blockLength: [1, 20, true],
+  tDf: [3, 30, true],
   seed: [0, 2 ** 31 - 1, true],
   fwdStockPct: [-5, 15],
+  fwdUsStockPct: [-5, 15],
   fwdBondPct: [-5, 10],
   fwdCashPct: [-5, 10],
   pensionMonthly: [0, 1e9],
@@ -48,7 +49,7 @@ const RANGES = {
 };
 const CHOICES = {
   datasetId: ['tw', 'us'],
-  source: ['historical', 'mc'],
+  source: ['historical', 'mc', 'student'],
   display: ['real', 'nominal'],
   returnMode: ['historical', 'forward'],
   sex: ['female', 'male'],
@@ -83,10 +84,9 @@ export function sanitizeInputs(inp, fallback) {
   for (const key of FLAGS) out[key] = !!inp[key];
 
   // the asset mix needs something to hold
-  if (!(out.stockPct + out.bondPct + out.cashPct > 0)) {
-    out.stockPct = fallback.stockPct;
-    out.bondPct = fallback.bondPct;
-    out.cashPct = fallback.cashPct;
+  const pcts = assetsFor(out.datasetId).map((a) => a.pct);
+  if (!(pcts.reduce((s, k) => s + out[k], 0) > 0)) {
+    for (const k of pcts) out[k] = fallback[k];
   }
   // today comes before (or on) the retirement day
   if (out.currentAge > out.retireAge) out.currentAge = out.retireAge;

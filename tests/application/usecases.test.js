@@ -86,8 +86,8 @@ describe('compareScenarios', () => {
 });
 
 describe('Taiwan dataset', () => {
-  const tw = JSON.parse(readFileSync(new URL('../../public/data/tw_annual.json', import.meta.url)));
-  const twInputs = { ...DEFAULT_INPUTS, datasetId: 'tw', savings: 30_000_000, spending: 1_200_000, source: 'historical' };
+  const tw = JSON.parse(readFileSync(new URL('../../public/data/tw_investor_annual.json', import.meta.url)));
+  const twInputs = { ...DEFAULT_INPUTS, datasetId: 'tw', usStockPct: 60, twStockPct: 20, usBondPct: 15, cashPct: 5, savings: 30_000_000, spending: 1_200_000, source: 'historical' };
 
   it('covers 1975 onward with about 22 thirty-year cycles', () => {
     expect(tw.firstYear).toBe(1975);
@@ -105,7 +105,7 @@ describe('Taiwan dataset', () => {
 describe('Taiwan persona (the site landing state)', async () => {
   const { INITIAL_INPUTS, taiwanBenefits } = await import('../../src/application/inputs.js');
   const { cashflowTable } = await import('../../src/application/cashflowTable.js');
-  const tw = JSON.parse(readFileSync(new URL('../../public/data/tw_annual.json', import.meta.url)));
+  const tw = JSON.parse(readFileSync(new URL('../../public/data/tw_investor_annual.json', import.meta.url)));
   const inp = { ...INITIAL_INPUTS, mcPaths: 400 };
 
   it('derives 勞保、國保、勞退 from years and salary', () => {

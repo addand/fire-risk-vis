@@ -16,7 +16,7 @@ npm run dev        # http://localhost:5173
 npm test           # Vitest：domain / application / adapters 單元測試
 npm run build      # 輸出 dist/
 npm run data:us    # 由 data-raw/ie_data.xls 重新產生 public/data/us_shiller_annual.json
-npm run data:tw    # 由 data-raw/tw/ 重新產生 public/data/tw_annual.json
+npm run data:tw    # 由 data-raw/tw/、data-raw/tw-fx/ 與 Shiller 重新產生 tw_annual.json 與 tw_investor_annual.json
 ```
 
 推到 `main` 後，GitHub Actions 會跑測試、建置並部署到 GitHub Pages（repo 需公開，或帳號支援私人 repo 的 Pages；Settings → Pages → Source 選 GitHub Actions）。
@@ -28,7 +28,10 @@ npm run data:tw    # 由 data-raw/tw/ 重新產生 public/data/tw_annual.json
 ```
 src/
   domain/          純函式，不碰 DOM／D3／fetch
-    portfolio.js     組合報酬、再平衡、年化報酬
+    portfolio.js     組合報酬（任意資產鍵值）、再平衡、年化報酬
+    withholding.js   美國股利預扣 30%（複委託）
+    parametric.js    多變量 Student-t 參數化 Monte Carlo（Cholesky）
+    overseasIncome.js 海外所得（配息＋平均成本法已實現利得），最低稅負制提醒
     cashflows.js     年金收入、保費、老年支出加成（醫療＋長照）、稅
     taiwanBenefits.js 勞保（A/B 式、法定請領年齡、一次金）、國保、勞退月退、健保／國保保費
     lifeTable.js     114 年簡易生命表：存活機率、平均餘命、「只剩 5% 在世」的年齡
@@ -41,6 +44,7 @@ src/
     rng.js           固定種子亂數（每位受試者看到同一份 MC 結果）
   application/     Use cases（只依賴 domain 與 ports）
     inputs.js          使用者輸入 → domain Plan；預設值
+    assets.js          各資料集的資產（台灣：美股／台股／美債／台幣定存）、範本組合
     buildSequences.js  建立報酬序列（同一組序列供多個 use case 共用）
     runSimulation.js   主要模擬報告（V0–V3、V6）
     findMaxWithdrawal.js  二分搜尋：達到目標成功率的最高支出（T4）
@@ -93,6 +97,19 @@ V11「從現在開始的存錢計畫」：每月要存多少（換算每天、�
   - 現金：一年期存款牌告利率（上一年底）。
   - 通膨：主計總處 CPI 12 月對 12 月。
   - 壓力情境：1990 泡沫破裂、2000 網路泡沫、2008 金融海嘯重演、最佳 3 年、波動 ×1.5。
+
+## 台灣投資人的資產（網站只提供這個資料集）
+
+`public/data/tw_investor_annual.json`（`scripts/preprocess_tw_investor.py`），1975–2025，全部是新台幣名目報酬、12 月對 12 月：
+
+- 美股、美債：Shiller 的 S&P 綜合指數含息與十年期公債（月資料取 12 月），乘上中央銀行新臺幣對美元匯率（`data-raw/tw-fx/`，12 月平均）的變動，不避險：新台幣報酬 = (1 + 美元報酬)(1 + 匯率變動) − 1。1979 年前新台幣釘住美元。
+- 台股、台幣定存、通膨：沿用 `tw_annual.json`。
+- 美國預扣 30%：模型在報酬上扣 30% × 殖利率 × (1 + 匯率變動)（美股用 Shiller 股利 ÷ 年初價格，美債用年初十年期殖利率），在前瞻報酬平移之後才扣。
+- 配置：四個比例＋範本（全球市值型、台股為主、美股美債 60/40、保守收息）。V11 比較你的組合與各範本每月要存多少。舊連結的 `stock`／`bond` 換成美股:台股 = 3:1 與美債；`data=us` 忽略。美國資料只留在測試裡（4% 法則驗收）。
+- 前瞻報酬：預設取 J.P. Morgan 2027 LTCMA 與 Vanguard 2026 展望的平均（`src/application/forwardAssumptions.js`），美元名目扣美國 10 年期損益兩平通膨 2.14%（FRED T10YIE）換成實質；台股沒有機構數字，用新興市場／美國以外股票代替。頁首列出照兩家各要每月存多少。
+- 模擬方法：區塊拔靴（預設）、多變量 Student-t（自由度 `tDf`，預設 5）、歷史循環。頁首用另一種方法跑同樣的計畫對照。
+- 海外所得：每條路徑以平均成本法追蹤美股、美債成本，配息加已實現利得達 100 萬（今天的購買力）的路徑比例與超過 750 萬的比例寫在頁首；不扣這筆稅。美國遺產稅、二代健保補充保費沒算。
+- V5 加「新台幣大升值：1986–87 匯率」（只套匯率，美國資產在退休頭兩年共少 27.5%），波動 ×1.5 同時作用在美股與台股，「最佳 3 年」依你的組合挑。
 
 ## 台灣在地化（預設開啟）
 

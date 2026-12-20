@@ -1,5 +1,7 @@
 import { pct } from './format.js';
 import { RISK_PROFILES, allowedFailuresPer100 } from '../../domain/riskProfiles.js';
+import { assetsFor } from '../../application/assets.js';
+import { sourceLines, matchingPreset, US_BREAKEVEN_INFLATION } from '../../application/forwardAssumptions.js';
 
 /**
  * Presenter for V0: turns a simulation report and the max-withdrawal answer
@@ -12,7 +14,7 @@ import { RISK_PROFILES, allowedFailuresPer100 } from '../../domain/riskProfiles.
  * 「126 個歷史循環中，4 個在退休期間耗盡（3.2%），最早 64 歲、中位 66 歲。」
  */
 export function naturalFrequencySentence(report, inputs) {
-  const unit = inputs.source === 'mc' ? '模擬路徑' : '歷史循環';
+  const unit = inputs.source !== 'historical' ? '模擬路徑' : '歷史循環';
   const n = report.pathCount.toLocaleString('en-US');
   const failed = report.paths ? report.paths.filter((p) => p.ruinAge !== null).length : report.failures.length;
   if (failed === 0) return `${n} 個${unit}都撐過退休後的 ${report.plan.years - (report.retireIndex ?? 0)} 年。`;
@@ -92,22 +94,29 @@ function comparisonConclusion(cols, inputs, money) {
   return `${now}，用${MODE_LABEL[good.mode]}達到 ${goal} 的目標，用${MODE_LABEL[bad.mode]}只有 ${pct(bad.report.successRate, 0)}。兩種假設差很多，別只看比較樂觀的那一個。`;
 }
 
-/** Annualized real stock return over the whole dataset. */
-export function realStockCagr(dataset) {
+/** Annualized real return of one asset (default: stock) over the whole dataset. */
+export function realStockCagr(dataset, key = 'stock') {
   let g = 1;
-  for (const m of dataset.years) g *= (1 + m.stock) / (1 + m.inflation);
+  for (const m of dataset.years) g *= (1 + m[key]) / (1 + m.inflation);
   return g ** (1 / dataset.years.length) - 1;
 }
 
 /**
  * One sentence that explains the gap between the two columns, shown as the
- * label of the folded notes, e.g. 「台股 1975–2025 年實質年化約 11.5%，前瞻假設只用 5%。」
+ * label of the folded notes, e.g.
+ * 「美股（換成台幣）1975–2025 年實質年化約 9.3%、台股約 11.5%；前瞻假設只用 4.5% 和 5%。」
  */
 export function whyTheyDiffer(dataset, inputs) {
+  const era = `${dataset.firstYear}–${dataset.lastYear} 年`;
+  if (dataset.id === 'tw' && dataset.years[0]?.usStock !== undefined) {
+    const us = realStockCagr(dataset, 'usStock');
+    const tw = realStockCagr(dataset, 'twStock');
+    return `為什麼兩欄差這麼多？美股（換成新台幣）${era}的實質年化報酬約 ${(us * 100).toFixed(1)}%、台股約 ${(tw * 100).toFixed(1)}%（包含 1980 年代的高成長與泡沫）；前瞻假設只用 ${inputs.fwdUsStockPct}% 和 ${inputs.fwdStockPct}%。`;
+  }
   const hist = realStockCagr(dataset);
   const what = dataset.id === 'tw' ? '台股' : '美股';
-  const era = dataset.id === 'tw' ? '，包含 1980 年代的高成長與泡沫' : '';
-  return `為什麼兩欄差這麼多？${what} ${dataset.firstYear}–${dataset.lastYear} 年的股票實質年化報酬約 ${(hist * 100).toFixed(1)}%${era}；前瞻假設只用 ${inputs.fwdStockPct}%。`;
+  const extra = dataset.id === 'tw' ? '，包含 1980 年代的高成長與泡沫' : '';
+  return `為什麼兩欄差這麼多？${what} ${era}的股票實質年化報酬約 ${(hist * 100).toFixed(1)}%${extra}；前瞻假設只用 ${inputs.fwdStockPct}%。`;
 }
 
 /** Model-uncertainty note: resampled paths are not independent histories. */
@@ -117,7 +126,44 @@ function independentNote(dataset, years, n) {
   return ` 資料只有 ${total} 年，完整的 ${years} 年歷史區段只有 ${windows} 段且彼此高度重疊，所以 ${n.toLocaleString('en-US')} 條路徑不等於 ${n.toLocaleString('en-US')} 段獨立的歷史；成功率的誤差區間只反映抽樣誤差，不含報酬假設與抽樣方法的不確定。`;
 }
 
-export function presentSummary({ report, maxWithdrawal, inputs, dataset, money, otherMaxW = null, otherReport = null, flexAlt = null, required = null, otherRequired = null }) {
+/** Names of the ways to make return paths. */
+export const METHOD_LABEL = Object.freeze({
+  mc: '區塊拔靴（重抽真實年份）',
+  student: '多變量 Student-t（依歷史的平均、波動與相關性抽樣）',
+  historical: '歷史循環',
+});
+
+/**
+ * The same plan under the other simulation method, so the answer's
+ * dependence on the method is visible, e.g.
+ * 「換一種模擬方法對照：多變量 Student-t 下成功率 84%（目前 87%），每月要存 5.6 萬。」
+ */
+export function methodSentence(alt, { report, required, money }) {
+  if (!alt) return null;
+  const diff = alt.successRate - report.successRate;
+  const saveText = alt.required && required
+    ? `，達到目標每月要存 ${alt.required.reachable ? money(alt.required.monthly) : '（只靠存錢達不到）'}（目前方法 ${required.reachable ? money(required.monthly) : '達不到'}）`
+    : '';
+  const gap = Math.abs(diff) < 0.02 ? '兩種方法差不多，結論不太受模擬方法影響。' : diff < 0
+    ? '這個方法會抽到歷史上沒發生過的更極端年份，所以比較悲觀。'
+    : '這個方法每年獨立抽樣，連續好幾年的大空頭比歷史少，所以比較樂觀。';
+  return `換一種模擬方法對照：用${METHOD_LABEL[alt.source]}，成功率 ${pct(alt.successRate, 0)}（目前 ${pct(report.successRate, 0)}）${saveText}。${gap}`;
+}
+
+/**
+ * 最低稅負制 warning from the overseas income of US assets (複委託).
+ */
+export function overseasSentence(o, money) {
+  if (!o) return null;
+  if (o.reportShare === 0) return `海外所得：美股、美債的配息加上賣出的已實現利得，${'每一條'}路徑每年都低於 ${money(o.threshold)}，不用併入最低稅負制。`;
+  const first = o.medianFirstAge !== null ? `，通常從 ${o.medianFirstAge} 歲開始` : '';
+  const tax = o.deductionShare > 0
+    ? `；其中 ${pct(o.deductionShare, 0)} 有一年超過 ${money(o.deduction)}，可能要繳最低稅負（超過部分的 20%，模型沒有扣這筆稅）`
+    : `，但沒有一條超過 ${money(o.deduction)} 的基本免稅額，多半不用多繳稅`;
+  return `海外所得：${pct(o.reportShare, 0)} 的路徑有一年美股、美債的配息加已實現利得達到 ${money(o.threshold)}，要申報最低稅負${first}${tax}。（以平均成本法估計，門檻假設跟著物價調整。）`;
+}
+
+export function presentSummary({ report, maxWithdrawal, inputs, dataset, money, otherMaxW = null, otherReport = null, flexAlt = null, required = null, otherRequired = null, methodAlt = null }) {
   const startAge = report.startAge ?? report.plan.retireAge;
   const endAge = startAge + report.plan.years;
   const accumulating = !!report.accumulating;
@@ -179,7 +225,7 @@ export function presentSummary({ report, maxWithdrawal, inputs, dataset, money, 
   }
 
   // then the current setting, in natural-frequency wording (same as naturalFrequencySentence), with the key numbers emphasised
-  const unit = inputs.source === 'mc' ? '模擬路徑' : '歷史循環';
+  const unit = inputs.source !== 'historical' ? '模擬路徑' : '歷史循環';
   const nText = report.pathCount.toLocaleString('en-US');
   const failedCount = Math.round(failed * report.pathCount);
   const first =
@@ -238,13 +284,30 @@ export function presentSummary({ report, maxWithdrawal, inputs, dataset, money, 
   }
   const n = report.pathCount;
   const caveat =
-    inputs.source === 'mc'
+    inputs.source === 'student'
+      ? `參數化 Monte Carlo：從 ${dataset.firstYear}–${dataset.lastYear} 年資料估計各資產實質報酬（取對數）的平均、波動與相關係數，以自由度 ${inputs.tDf} 的多變量 Student-t 分布每年獨立抽樣 ${n} 條路徑（固定亂數種子）。t 分布的尾巴比常態分布厚，可以抽到比歷史更極端的年份；但每年互相獨立，不會出現歷史上連續幾年的大空頭或回升，尾巴有多厚（自由度）是假設。100 種情境中，${profile?.label ?? '目標'}最多容許 ${allowedFailuresPer100(inputs.target)} 種用完錢。`
+      : inputs.source === 'mc'
       ? `Monte Carlo：從 ${dataset.firstYear}–${dataset.lastYear} 年資料以 ${inputs.blockLength} 年區塊重抽 ${n} 條路徑（固定亂數種子）。100 種情境中，${profile?.label ?? '目標'}最多容許 ${allowedFailuresPer100(inputs.target)} 種用完錢。${independentNote(dataset, report.plan.years, n)}`
       : `歷史循環：${n} 個彼此高度重疊的 ${report.plan.years} 年區段（${dataset.firstYear}–${dataset.lastYear}），真正獨立的只有約 ${Math.max(1, Math.floor(dataset.years.length / report.plan.years))} 段，結果不是未來預測。`;
-  const twNote =
-    dataset.id === 'tw'
+  const multi = dataset.id === 'tw' && dataset.years[0]?.usStock !== undefined;
+  const twNote = multi
+    ? ` 台灣投資人資料：美股（S&P 綜合指數含息）與美債（美國十年期公債）以美元報酬乘上新台幣對美元匯率的變動換成新台幣，不避險；美股股息與美債利息先扣 30% 美國預扣稅（複委託買美國註冊 ETF）。台股 2003 年前沒有官方報酬指數，股利以 2003 年後平均（每年約 ${((dataset.assumedDividendYield ?? 0) * 100).toFixed(1)}%）補上；1979 年前新台幣釘住美元，那幾年的匯率風險被低估。`
+    : dataset.id === 'tw'
       ? ` 台灣資料：2003 年前沒有官方報酬指數，股利以 2003 年後平均（每年約 ${((dataset.assumedDividendYield ?? 0) * 100).toFixed(1)}%）補上；1995 年前債券以一年期存款利率代替。`
       : '';
-  const fwdNote = ` 前瞻報酬（股 ${inputs.fwdStockPct}%、債 ${inputs.fwdBondPct}%、現金 ${inputs.fwdCashPct}%，實質）：保留每一年的漲跌形狀與股債相關性，只把各資產的長期平均實質報酬平移到這些數字。`;
-  return { lines, compare, caveat: caveat + twNote + fwdNote, why: whyTheyDiffer(dataset, inputs), frequency: naturalFrequencySentence(report, inputs) };
+  const fwdList = assetsFor(multi ? 'tw' : 'us').map((a) => `${a.label} ${inputs[a.fwd]}%`).join('、');
+  const preset = multi ? matchingPreset(inputs) : null;
+  const fwdBasis = multi
+    ? ` 依據：${preset ? `目前用「${preset.label}」。` : '目前是自訂數字。'}${sourceLines().join('。')}。美元名目報酬扣掉美國 10 年期損益兩平通膨率 ${US_BREAKEVEN_INFLATION.value}%（${US_BREAKEVEN_INFLATION.source}，${US_BREAKEVEN_INFLATION.asOf}）換成實質，長期匯率依購買力平價調整；機構預測只看未來 10–15 年，比退休規劃短。`
+    : '';
+  const fwdNote = ` 前瞻報酬（${fwdList}，實質${multi ? '、新台幣' : ''}）：保留每一年的漲跌形狀與資產之間的相關性，只把各資產的長期平均實質報酬平移到這些數字${multi ? '；美國預扣稅另外扣' : ''}。${fwdBasis}`;
+  return {
+    lines,
+    compare,
+    caveat: caveat + twNote + fwdNote,
+    why: whyTheyDiffer(dataset, inputs),
+    frequency: naturalFrequencySentence(report, inputs),
+    method: methodSentence(methodAlt, { report, required, money }),
+    overseas: overseasSentence(report.overseas, money),
+  };
 }

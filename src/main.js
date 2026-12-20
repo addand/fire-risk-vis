@@ -84,11 +84,11 @@ controller.subscribe((vm) => {
 function renderFooter(el, vm) {
   const data =
     vm.dataset.id === 'tw'
-      ? `${vm.dataset.name} ${vm.dataset.firstYear}–${vm.dataset.lastYear}（證交所加權指數與報酬指數、中央銀行利率、主計總處 CPI）；現金 = 一年期存款利率。`
+      ? `${vm.dataset.name} ${vm.dataset.firstYear}–${vm.dataset.lastYear}：美股、美債為 Robert J. Shiller ie_data.xls（S&P 綜合指數含息、十年期公債）乘上中央銀行新臺幣對美元匯率（12 月平均）換成新台幣，不避險，股息與利息先扣 30% 美國預扣稅；台股為證交所加權指數與報酬指數；定存為中央銀行一年期存款利率；通膨為主計總處 CPI。`
       : `${vm.dataset.name} ${vm.dataset.firstYear}–${vm.dataset.lastYear}（Robert J. Shiller, ie_data.xls）；現金假設實質報酬 0%。`;
   const rules =
     vm.dataset.id === 'tw'
-      ? '勞保、國保、勞退與健保保費依 2026 年現行規定，只算申請金額，不考慮修法；生命表為內政部 114 年簡易生命表；老年醫療加成與長照金額是估計值。'
+      ? '勞保、國保、勞退與健保保費依 2026 年現行規定，只算申請金額，不考慮修法；生命表為內政部 114 年簡易生命表；老年醫療加成與長照金額是估計值。美國遺產稅（非美國人持有美國註冊資產超過 6 萬美元的部分）、海外所得最低稅負與二代健保補充保費沒有算進去。'
       : '';
   el.innerHTML = `
     <p class="disclaimer"><strong>本網站是資訊視覺化課程的研究原型，不構成投資、保險或退休規劃建議。</strong>結果是依你輸入的假設算出的模擬，不保證未來報酬；重大決定請諮詢合格的專業人士。</p>

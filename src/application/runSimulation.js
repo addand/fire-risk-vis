@@ -15,6 +15,8 @@ import {
 import { planFromInputs, firstIncomeAge } from './inputs.js';
 import { survival, ageWhenSurvivalBelow } from '../domain/lifeTable.js';
 import { buildSequences } from './buildSequences.js';
+import { WITHHELD_YIELDS } from './assets.js';
+import { overseasIncomeByYear, OVERSEAS_REPORT_THRESHOLD, BASIC_DEDUCTION } from '../domain/overseasIncome.js';
 
 /**
  * Use case: run the full simulation for the current inputs and summarise it.
@@ -50,7 +52,7 @@ export function runSimulation(dataset, inputs, sequences = buildSequences(datase
     pathCount: paths.length,
     successRate: success,
     successInterval:
-      inputs.source === 'mc'
+      inputs.source !== 'historical'
         ? wilsonInterval(Math.round(success * paths.length), paths.length)
         : null,
     bands: balanceBands(paths, startAge, inputs.display ?? 'real'),
@@ -68,6 +70,7 @@ export function runSimulation(dataset, inputs, sequences = buildSequences(datase
     incomeAge,
     longevity: inputs.datasetId === 'tw' ? longevityStats(paths, plan, inputs.sex) : null,
     flex: plan.flex ? flexStats(paths, plan) : null,
+    overseas: WITHHELD_YIELDS[dataset.id] ? overseasStats(paths, plan, sequences, WITHHELD_YIELDS[dataset.id]) : null,
     failedBeforeIncomeShare:
       incomeAge === null || failed.length === 0
         ? null
@@ -130,6 +133,43 @@ export function flexStats(paths, plan) {
     cutAmount: plan.spending * plan.flex.cut,
     lastCutAge: startAgeOf(plan) + plan.years - FLEX_LAST_YEARS - 1,
     byAge: counts.map((c, t) => ({ age: plan.retireAge + t, share: paths.length ? c / paths.length : 0 })),
+  };
+}
+
+/**
+ * 最低稅負制 warning: how often a path has a year whose overseas income (US
+ * dividends + realized gains on US assets) reaches 100 萬 (must be reported) or
+ * 750 萬 (the basic deduction; above it the 20% basic tax can apply).
+ */
+export function overseasStats(paths, plan, sequences, yieldFields) {
+  if (!Object.keys(yieldFields).some((k) => (plan.weights[k] ?? 0) > 0)) return null;
+  const start = startAgeOf(plan);
+  let report = 0;
+  let deduction = 0;
+  const firstAges = [];
+  const peaks = [];
+  paths.forEach((p, i) => {
+    const inc = overseasIncomeByYear(plan, sequences[i], p, yieldFields);
+    let peak = 0;
+    let first = null;
+    let over = false;
+    for (let t = 0; t < inc.length; t++) {
+      if (inc[t] > peak) peak = inc[t];
+      if (first === null && inc[t] >= OVERSEAS_REPORT_THRESHOLD) first = start + t;
+      if (inc[t] >= BASIC_DEDUCTION) over = true;
+    }
+    peaks.push(peak);
+    if (first !== null) { report++; firstAges.push(first); }
+    if (over) deduction++;
+  });
+  firstAges.sort((a, b) => a - b);
+  return {
+    reportShare: report / paths.length,
+    deductionShare: deduction / paths.length,
+    medianFirstAge: firstAges.length ? firstAges[Math.floor((firstAges.length - 1) / 2)] : null,
+    medianPeak: quantile(peaks, 0.5),
+    threshold: OVERSEAS_REPORT_THRESHOLD,
+    deduction: BASIC_DEDUCTION,
   };
 }
 

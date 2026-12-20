@@ -18,7 +18,7 @@ import { realReturn } from '../../src/domain/returnAssumptions.js';
 import { successRateOf } from '../../src/domain/simulate.js';
 import { presentPins, feasibilityVM } from '../../src/adapters/presenters/explorePresenter.js';
 
-const tw = JSON.parse(readFileSync(new URL('../../public/data/tw_annual.json', import.meta.url)));
+const tw = JSON.parse(readFileSync(new URL('../../public/data/tw_investor_annual.json', import.meta.url)));
 const inp = { ...RETIRE_TODAY_TW, mcPaths: 300 };
 
 describe('return-order experiment (review P1)', () => {
@@ -101,9 +101,13 @@ describe('sensitivity', () => {
     expect(f.spending.controllable).toBe(true);
     expect(f.stock.controllable).toBe(false);
   });
-  it('shifts real stock returns by exactly the given amount', () => {
-    const shifted = shiftStockReturns(tw.years, 0.02);
-    shifted.forEach((m, i) => expect(realReturn(m, 'stock') - realReturn(tw.years[i], 'stock')).toBeCloseTo(0.02, 12));
+  it('shifts every stock asset real return by exactly the given amount, and nothing else', () => {
+    const shifted = shiftStockReturns(tw.years, 0.02, ['usStock', 'twStock']);
+    shifted.forEach((m, i) => {
+      expect(realReturn(m, 'usStock') - realReturn(tw.years[i], 'usStock')).toBeCloseTo(0.02, 12);
+      expect(realReturn(m, 'twStock') - realReturn(tw.years[i], 'twStock')).toBeCloseTo(0.02, 12);
+      expect(m.usBond).toBe(tw.years[i].usBond);
+    });
   });
 });
 

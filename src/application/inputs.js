@@ -1,4 +1,5 @@
-import { normalizeWeights } from '../domain/portfolio.js';
+import { weightsFromInputs, TEMPLATES } from './assets.js';
+import { FORWARD_PRESETS } from './forwardAssumptions.js';
 import { laborInsuranceAnnual } from '../domain/cashflows.js';
 import {
   laborInsuranceStatutoryAge,
@@ -32,9 +33,13 @@ export const DEFAULT_INPUTS = Object.freeze({
   spending: 40_000,
   retireAge: 40,
   planEndAge: 70, // 規劃到幾歲；退休年數 = planEndAge − retireAge
-  stockPct: 80,
+  stockPct: 80, // US data: stock / bond / cash
   bondPct: 20,
   cashPct: 0,
+  // Taiwan data (a Taiwan investor, NTD): US stocks and US bonds via 複委託, Taiwan stocks, NTD deposits (cashPct)
+  usStockPct: 0,
+  twStockPct: 0,
+  usBondPct: 0,
   taxPct: 0,
   feePct: 0.3,
   riskProfile: 'balanced',
@@ -42,14 +47,16 @@ export const DEFAULT_INPUTS = Object.freeze({
   checkAge: null, // null = end of retirement
   source: 'historical', // 'historical' | 'mc'
   mcPaths: 2000,
+  tDf: 5, // Student-t degrees of freedom (source 'student'): lower = fatter tails
   blockLength: 5,
   seed: 20261210,
   display: 'real', // 'real' | 'nominal'
   // return assumption: history as it was, or history re-centred on forward-looking real returns
   returnMode: 'historical', // 'historical' | 'forward'
-  fwdStockPct: 5,
-  fwdBondPct: 2,
+  fwdStockPct: 5, // US data: stocks; Taiwan data: Taiwan stocks
+  fwdBondPct: 2, // US data: bonds; Taiwan data: US bonds in NTD
   fwdCashPct: 0,
+  fwdUsStockPct: 4.5, // Taiwan data: US stocks in NTD
   // other retirement income (US: e.g. Social Security; TW: 軍公教退休金、私人年金)
   pensionMonthly: 0,
   pensionClaimAge: 65,
@@ -91,9 +98,9 @@ export const TAIWAN_OVERRIDES = Object.freeze({
   retireAge: 55,
   planEndAge: 95,
   source: 'mc',
-  fwdStockPct: 5,
-  fwdBondPct: 0,
-  fwdCashPct: 0,
+  ...TEMPLATES[0].mix, // 全球市值型：美股 60／台股 20／美債 15／定存 5
+  // forward-looking real returns: the average of J.P. Morgan 2027 and Vanguard 2026 (forwardAssumptions.js)
+  ...FORWARD_PRESETS[0].patch,
   liYears: 30,
   npEnabled: true,
   lpBalance: 3_000_000,
@@ -256,11 +263,7 @@ export function planFromInputs(inp) {
     startAge: currentAgeOf(inp),
     contribution: savingYears(inp) > 0 ? Math.max(0, inp.monthlySave ?? 0) * 12 : 0,
     years,
-    weights: normalizeWeights({
-      stock: inp.stockPct / 100,
-      bond: inp.bondPct / 100,
-      cash: inp.cashPct / 100,
-    }),
+    weights: weightsFromInputs(inp),
     taxRate: inp.taxPct / 100,
     fee: inp.feePct / 100,
     incomes,

@@ -4,6 +4,7 @@ import { historicalSequences } from '../domain/sequences.js';
 import { realReturn } from '../domain/returnAssumptions.js';
 import { planFromInputs, horizonYears, savingYears, currentAgeOf } from './inputs.js';
 import { buildSequences, marketYearsFor } from './buildSequences.js';
+import { stockKeys } from './assets.js';
 import { findMaxWithdrawal } from './findMaxWithdrawal.js';
 
 /**
@@ -132,9 +133,13 @@ export function niceStep(x) {
   return [1, 2, 2.5, 5, 10].map((m) => m * p).reduce((a, b) => (Math.abs(b - x) < Math.abs(a - x) ? b : a));
 }
 
-/** Market years with every stock year's real return moved by `dp` (e.g. 0.02). */
-export function shiftStockReturns(marketYears, dp) {
-  return marketYears.map((m) => ({ ...m, stock: (1 + realReturn(m, 'stock') + dp) * (1 + m.inflation) - 1 }));
+/** Market years with every stock asset's real return moved by `dp` (e.g. 0.02) each year. */
+export function shiftStockReturns(marketYears, dp, keys = ['stock']) {
+  return marketYears.map((m) => {
+    const out = { ...m };
+    for (const k of keys) if (m[k] !== undefined) out[k] = (1 + realReturn(m, k) + dp) * (1 + m.inflation) - 1;
+    return out;
+  });
 }
 
 /**
@@ -151,7 +156,8 @@ export function sensitivity(dataset, inputs) {
   };
   const sameSeq = (patch) => rate({ ...inputs, ...patch }, baseSeq);
   const stockShift = (dp) => {
-    const shifted = { ...dataset, years: shiftStockReturns(marketYearsFor(dataset, inputs), dp) };
+    // marketYearsFor already took the withholding off: the shifted years must not lose it twice
+    const shifted = { ...dataset, years: shiftStockReturns(marketYearsFor(dataset, inputs), dp, stockKeys(inputs.datasetId)), netOfWithholding: true };
     return successRateOf(planFromInputs(inputs), buildSequences(shifted, { ...inputs, returnMode: 'historical' }));
   };
   const factors = [

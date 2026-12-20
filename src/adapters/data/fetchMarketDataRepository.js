@@ -3,7 +3,9 @@
  * public/data (served by Vite / GitHub Pages).
  * @implements {import('../../application/ports.js').MarketDataRepository}
  */
-const FILES = { us: 'us_shiller_annual.json', tw: 'tw_annual.json' };
+// tw = a Taiwan investor's menu in NTD (US stocks/bonds unhedged, Taiwan stocks, NTD deposits);
+// tw_annual.json (Taiwan stocks/bonds only) stays as its input and for the learn page
+const FILES = { us: 'us_shiller_annual.json', tw: 'tw_investor_annual.json' };
 
 export function createFetchMarketDataRepository(baseUrl = import.meta.env?.BASE_URL ?? '/', fetchImpl = fetch) {
   const cache = new Map();

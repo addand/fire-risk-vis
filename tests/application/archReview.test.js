@@ -13,7 +13,7 @@ import { presentPins } from '../../src/adapters/presenters/explorePresenter.js';
 import { currencyFormatter } from '../../src/adapters/presenters/format.js';
 import { escapeHtml } from '../../src/ui/tooltip.js';
 
-const read = (id) => JSON.parse(readFileSync(new URL(`../../public/data/${id === 'tw' ? 'tw_annual.json' : 'us_shiller_annual.json'}`, import.meta.url)));
+const read = (id) => JSON.parse(readFileSync(new URL(`../../public/data/${id === 'tw' ? 'tw_investor_annual.json' : 'us_shiller_annual.json'}`, import.meta.url)));
 const tw = read('tw');
 const us = read('us');
 const repo = (wait = {}) => ({ load: async (id) => { if (wait[id]) await wait[id]; return id === 'tw' ? tw : us; } });
@@ -74,13 +74,20 @@ describe('controller', () => {
     await second;
     expect(seen).toEqual(['us/us']);
   });
-  it('a #data=us link starts from the US defaults, without the Taiwan persona', () => {
+  it('an old #data=us link opens the Taiwan site (the US data is no longer offered)', () => {
     const c = createController(repo(), decodeHash('#data=us'));
+    expect(c.inputs.datasetId).toBe('tw');
+    expect(c.inputs.savings).toBe(INITIAL_INPUTS.savings);
+  });
+  it('switching to the US data through the controller still restores the US defaults', () => {
+    const c = createController(repo(), {});
+    c.update({ datasetId: 'us' });
     const plan = planFromInputs(c.inputs);
     expect(c.inputs.savings).toBe(US_OVERRIDES.savings);
     expect(c.inputs.currentAge).toBe(US_OVERRIDES.currentAge);
     expect(plan.incomes.map((i) => i.id)).toEqual([]);
     expect(plan.shocks.map((s) => s.id)).toEqual([]);
+    expect(Object.keys(plan.weights)).toEqual(['stock', 'bond', 'cash']);
   });
   it('clamps values typed into the panel', async () => {
     const c = createController(repo(), {});

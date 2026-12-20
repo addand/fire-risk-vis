@@ -3,7 +3,8 @@ import { REF_YEAR } from '../../application/inputs.js';
 /**
  * Adapter: serialise inputs to / from the URL hash so a plan can be shared
  * and the user study can pin each task's conditions, e.g.
- * #spend=40000&stock=80&goal=95
+ * #spend=40000&us=60&tw=20&ub=15&cash=5&goal=95
+ * The site only offers Taiwan data now; an old `data=us` is ignored.
  */
 const KEYS = {
   spend: ['spending', Number],
@@ -14,8 +15,9 @@ const KEYS = {
   age: ['retireAge', Number],
   end: ['planEndAge', Number],
   yrs: ['years', Number], // older links: converted to planEndAge in decodeHash
-  stock: ['stockPct', Number],
-  bond: ['bondPct', Number],
+  us: ['usStockPct', Number],
+  tw: ['twStockPct', Number],
+  ub: ['usBondPct', Number],
   cash: ['cashPct', Number],
   tax: ['taxPct', Number],
   fee: ['feePct', Number],
@@ -23,10 +25,11 @@ const KEYS = {
   risk: ['riskProfile', String],
   check: ['checkAge', Number],
   src: ['source', String],
-  data: ['datasetId', String],
+  df: ['tDf', Number],
   disp: ['display', String],
   ret: ['returnMode', String],
   fs: ['fwdStockPct', Number],
+  fus: ['fwdUsStockPct', Number],
   fb: ['fwdBondPct', Number],
   fc: ['fwdCashPct', Number],
   pen: ['pensionMonthly', Number],
@@ -94,6 +97,20 @@ export function decodeHash(hash) {
   if (out.currentAge === undefined) {
     if (params.has('save')) out.startAtRetirement = true;
     else if (params.has('born') && Number.isFinite(Number(params.get('born')))) out.currentAge = REF_YEAR - Number(params.get('born'));
+  }
+  // links from before the Taiwan investor's menu: stock/bond meant Taiwan stocks and Taiwan bonds
+  // (or the US data). Those assets are gone, so the stock share goes to the default split of
+  // US and Taiwan stocks and the bond share to US bonds; cash stays cash.
+  if (params.has('stock') || params.has('bond')) {
+    const stock = Number(params.get('stock') ?? 0);
+    const bond = Number(params.get('bond') ?? 0);
+    if (Number.isFinite(stock) && Number.isFinite(bond) && out.usStockPct === undefined && out.twStockPct === undefined) {
+      out.usStockPct = Math.round(stock * 0.75 * 10) / 10;
+      out.twStockPct = Math.round(stock * 0.25 * 10) / 10;
+      if (out.usBondPct === undefined) out.usBondPct = bond;
+      // old links left cash out when it was the old default, 0
+      if (out.cashPct === undefined) out.cashPct = 0;
+    }
   }
   if (out.years !== undefined) {
     if (out.planEndAge === undefined) out.planEndAge = (out.retireAge ?? 40) + out.years;

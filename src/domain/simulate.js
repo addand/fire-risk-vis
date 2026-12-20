@@ -1,4 +1,4 @@
-import { realPortfolioReturn, annualized } from './portfolio.js';
+import { realPortfolioReturn, annualized, weightsKey } from './portfolio.js';
 import { withdrawalAt } from './cashflows.js';
 
 /**
@@ -11,7 +11,7 @@ import { withdrawalAt } from './cashflows.js';
  *   at the start of each year, then the year's return applies.
  * @property {number} [contribution] annual saving before retirement (today's money)
  * @property {number} years        simulated years, startAge .. startAge + years
- * @property {{stock:number,bond:number,cash:number}} weights  fractions, rebalanced yearly
+ * @property {Record<string, number>} weights  fractions per asset (keys of the market years), rebalanced yearly
  * @property {number} [taxRate]    average tax rate on withdrawals
  * @property {number} [fee]        annual investment fee
  * @property {Array<{startAge:number, annual:number}>} [incomes]
@@ -161,7 +161,7 @@ export function needsByYear(plan) {
 // the same sequences are re-simulated many times at different spending levels.
 const returnCache = new WeakMap();
 function returnsFor(sequence, plan) {
-  const key = `${plan.weights.stock}|${plan.weights.bond}|${plan.weights.cash}|${plan.fee ?? 0}|${plan.years}`;
+  const key = `${weightsKey(plan.weights)}|${plan.fee ?? 0}|${plan.years}`;
   let entry = returnCache.get(sequence);
   if (!entry || entry.key !== key) {
     const r = new Float64Array(plan.years);

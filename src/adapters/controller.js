@@ -18,7 +18,8 @@ import {
   sensitivity,
   sequenceExperiments,
   findRequiredSaving,
-  allocationCurve,
+  compareAllocations,
+  compareForwardSources,
   savingMilestones,
   savingLevers,
 } from '../application/index.js';
@@ -36,7 +37,7 @@ import {
   cashflowVM,
 } from './presenters/chartViewModels.js';
 import { presentWhatIfs, feasibilityVM, tornadoVM, experimentVM } from './presenters/explorePresenter.js';
-import { savingsPlanVM, savingsExploreVM } from './presenters/savingsPresenter.js';
+import { savingsPlanVM, savingsExploreVM, forwardSourcesVM } from './presenters/savingsPresenter.js';
 
 /**
  * A link from before the saving years (`save` without `cur`) meant the money on the
@@ -92,6 +93,16 @@ export function createController(repository, initial = {}) {
       : null;
     const benefits = dataset.id === 'tw' ? taiwanBenefits(inputs) : null;
     const flexAlt = inputs.flexEnabled ? null : flexComparison(inputs, sequences);
+    // the same plan under the other way of making paths: block bootstrap is the main method,
+    // the Student-t its comparison (and the other way round when the t is chosen)
+    const altSource = inputs.source === 'student' ? 'mc' : 'student';
+    const altInputs = { ...inputs, source: altSource };
+    const altSequences = buildSequences(dataset, altInputs);
+    const methodAlt = {
+      source: altSource,
+      successRate: runSimulation(dataset, altInputs, altSequences).successRate,
+      required: findRequiredSaving(dataset, altInputs, inputs.target, { sequences: altSequences }),
+    };
 
     const vm = {
       inputs,
@@ -99,7 +110,7 @@ export function createController(repository, initial = {}) {
       money,
       compact: compactMoney(dataset.currency),
       benefits,
-      summary: presentSummary({ report, maxWithdrawal: maxW, inputs, dataset, money, otherMaxW, otherReport, flexAlt, required, otherRequired }),
+      summary: presentSummary({ report, maxWithdrawal: maxW, inputs, dataset, money, otherMaxW, otherReport, flexAlt, required, otherRequired, methodAlt }),
       savings: savingsPlanVM({ report, required, inputs, money }),
       fan: fanChartVM(report, { checkAge: inputs.checkAge, uplift, money, display: inputs.display }),
       tail: tailLensVM(report, { display: inputs.display, money }),
@@ -127,7 +138,7 @@ export function createController(repository, initial = {}) {
       basis,
       explore: null, // filled in a second step so the main charts show first
     };
-    vm.sequenceRisk.hint = sequenceHint(vm.sequenceRisk.stats, inputs.source === 'mc' ? '模擬路徑' : '歷史循環');
+    vm.sequenceRisk.hint = sequenceHint(vm.sequenceRisk.stats, inputs.source !== 'historical' ? '模擬路徑' : '歷史循環');
     vm.titles = chartTitles(vm);
     return vm;
   }
@@ -152,7 +163,7 @@ export function createController(repository, initial = {}) {
       }
     };
     const sequences = vm.savings.active ? buildSequences(dataset, inp) : null;
-    const alloc = vm.savings.active ? safely('allocation', () => allocationCurve(dataset, inp, inp.target, { sequences })) : null;
+    const alloc = vm.savings.active ? safely('allocation', () => compareAllocations(dataset, inp, inp.target, { sequences })) : null;
     const plan = vm.savings.active
       ? safely('savingsPlan', () => savingsExploreVM({
           alloc,
@@ -166,6 +177,7 @@ export function createController(repository, initial = {}) {
       : null;
     return {
       savingsPlan: plan,
+      forwardSources: safely('forwardSources', () => forwardSourcesVM(compareForwardSources(dataset, inp, inp.target), { money, inputs: inp })),
       whatIfs: safely('whatIfs', () => presentWhatIfs(whatIfs(dataset, inp), { base: { successRate: vm.snapshot.successRate }, inputs: inp, money, target: inp.target })),
       feasibility: safely('feasibility', () => feasibilityVM(feasibilityGrid(dataset, inp, { include: [vm.snapshot.maxSpending] }), { target: inp.target, money, currency: vm.dataset.currency })),
       tornado: safely('tornado', () => tornadoVM(sensitivity(dataset, inp))),
