@@ -1,5 +1,5 @@
 import * as d3 from 'd3';
-import { card, COLORS, axisBreak } from './common.js';
+import { card, COLORS, axisBreak, pruneOverlappingTicks } from './common.js';
 import { showTooltip, hideTooltip } from '../tooltip.js';
 
 /**
@@ -23,13 +23,14 @@ export function createScenarioChart(root) {
         if (g.label) { items.push({ kind: 'head', label: g.label, y: yPos }); yPos += headH; }
         for (const r of g.rows) { items.push({ kind: 'row', row: r, y: yPos }); yPos += rowH; }
       }
-      const margin = { top: 24, right: 20, bottom: 34, left: 200 };
+      const marginTop = 24;
+      const marginBottom = 34;
       const { svg, width, hintEl } = card(root, {
         eyebrow: vm.titles?.v5.eyebrow ?? '壓力測試',
         title: vm.titles?.v5.title ?? '不同市場情境下的期末資產',
         hint: '左圖 = 相對基準的成功率跌幅（啞鈴）；右圖 = 期末資產中位數與 50%／90% 區間。',
         details: '條件式結果：假設真的遇到這個情境，不是發生機率，也不算進頁首成功率。右圖點 = 中位數、粗段 = 中間 50%、細段 = 中間 90%，超出軸範圍以箭頭標示。同一組內依影響排序。',
-        height: margin.top + margin.bottom + yPos,
+        height: marginTop + marginBottom + yPos,
       });
       if (vm.scenarios.conclusion?.length) {
         const c = document.createElement('p');
@@ -43,10 +44,14 @@ export function createScenarioChart(root) {
       }
       const W = width();
       svg.attr('width', W);
-      const iw = W - margin.left - margin.right;
-      const gap = 24;
-      const leftW = Math.max(110, Math.min(220, iw * 0.38));
-      const rightW = iw - leftW - gap;
+      const margin = { top: marginTop, right: 26, bottom: marginBottom, left: W < 440 ? 168 : 196 };
+      const iw = Math.max(200, W - margin.left - margin.right);
+      const gap = 30;
+      const leftW = Math.max(96, Math.min(220, Math.round((iw - gap) * 0.44)));
+      const rightW = Math.max(96, iw - leftW - gap);
+      const leftTicks = Math.max(2, Math.min(5, Math.floor(leftW / 46)));
+      const rightTicks = Math.max(2, Math.min(4, Math.floor(rightW / 56)));
+      const compactAxis = (v) => (v === 0 ? '0' : vm.compact(v).replace(/\.0([萬億])/, '$1'));
       const g = svg.append('g').attr('transform', `translate(${margin.left},${margin.top})`);
       const rows = items.filter((i) => i.kind === 'row').map((i) => i.row);
       const base = rows[0];
@@ -59,7 +64,7 @@ export function createScenarioChart(root) {
       const typical = d3.quantile(p95s, 0.5) || 1;
       const capCandidates = rows.map((r) => r.terminal.p95).filter((v) => v <= typical * 3);
       const xMax = Math.max(d3.max(capCandidates) || 1, d3.max(rows, (r) => r.terminal.p50) || 1);
-      const x = d3.scaleLinear().domain([0, xMax]).nice().range([0, rightW]).clamp(true);
+      const x = d3.scaleLinear().domain([0, xMax]).nice(rightTicks).range([0, rightW]).clamp(true);
       const R = g.append('g').attr('transform', `translate(${leftW + gap},0)`);
 
       g.append('text').attr('x', 0).attr('y', -8).attr('font-size', 11).attr('fill', COLORS.quiet).text('成功率（相對「一般」）');
@@ -67,7 +72,7 @@ export function createScenarioChart(root) {
       g.append('line').attr('x1', sx(base.successRate)).attr('x2', sx(base.successRate)).attr('y1', 0).attr('y2', yPos)
         .attr('stroke', COLORS.axis).attr('stroke-dasharray', '3 3');
       R.append('g').attr('class', 'grid').attr('transform', `translate(0,${yPos})`)
-        .call(d3.axisBottom(x).ticks(4).tickSize(-yPos).tickFormat(''));
+        .call(d3.axisBottom(x).ticks(rightTicks).tickSize(-yPos).tickFormat(''));
 
       for (const it of items) {
         if (it.kind === 'head') {
@@ -107,10 +112,13 @@ export function createScenarioChart(root) {
             .text(`P95 ${vm.compact(r.terminal.p95)}`);
         }
       }
-      g.append('g').attr('class', 'axis').attr('transform', `translate(0,${yPos})`)
-        .call(d3.axisBottom(sx).ticks(4).tickFormat(d3.format('.0%')));
+      const leftAxis = g.append('g').attr('class', 'axis').attr('transform', `translate(0,${yPos})`)
+        .call(d3.axisBottom(sx).ticks(leftTicks).tickFormat(d3.format('.0%')));
+      pruneOverlappingTicks(leftAxis, 8);
       if (sx.domain()[0] > 0) axisBreak(g, { vertical: false, at: yPos });
-      R.append('g').attr('class', 'axis').attr('transform', `translate(0,${yPos})`).call(d3.axisBottom(x).ticks(4).tickFormat(vm.compact));
+      const rightAxis = R.append('g').attr('class', 'axis').attr('transform', `translate(0,${yPos})`)
+        .call(d3.axisBottom(x).ticks(rightTicks).tickFormat(compactAxis));
+      pruneOverlappingTicks(rightAxis, 8);
     },
   };
 }
