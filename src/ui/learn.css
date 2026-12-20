@@ -57,3 +57,4 @@ table.data td:first-child { min-width: 9em; font-weight: 600; }
 @media (max-width: 760px) {
   .chart-grid { grid-template-columns: 1fr; }
 }
+.formula { font-family: ui-monospace, Consolas, monospace; font-size: 13px; background: #f4f6f8; border-radius: 6px; padding: 8px 10px; overflow-x: auto; }

@@ -6,8 +6,9 @@ import {
   buildSequences,
   runSimulation,
   findRequiredSaving,
-  allocationCurve,
-  allocationMixes,
+  compareAllocations,
+  allocationCandidates,
+  TEMPLATES,
   savingMilestones,
   milestoneAges,
   savingLevers,
@@ -20,7 +21,7 @@ import { decodeHash, encodeHash } from '../../src/adapters/state/urlState.js';
 import { savingsPlanVM, incomeShareNote } from '../../src/adapters/presenters/savingsPresenter.js';
 import { createRng as rng } from '../../src/domain/rng.js';
 
-const tw = JSON.parse(readFileSync(new URL('../../public/data/tw_annual.json', import.meta.url)));
+const tw = JSON.parse(readFileSync(new URL('../../public/data/tw_investor_annual.json', import.meta.url)));
 const inp = { ...INITIAL_INPUTS, mcPaths: 300 };
 
 /** Market years with a fixed real return for every asset and no inflation. */
@@ -111,20 +112,22 @@ describe('how much to save each month', () => {
   });
 });
 
-describe('stock/bond mix that needs the least saving', () => {
-  it('compares stock shares in 10-point steps and always includes the current one', () => {
-    const mixes = allocationMixes({ stockPct: 75, bondPct: 25, cashPct: 0 });
-    expect(mixes.map((m) => m.stockPct)).toEqual([0, 10, 20, 30, 40, 50, 60, 70, 75, 80, 90, 100]);
-    expect(mixes.find((m) => m.current).bondPct).toBe(25);
-    const withCash = allocationMixes({ stockPct: 60, bondPct: 20, cashPct: 20 });
-    expect(withCash.every((m) => m.cashPct === 20 && Math.abs(m.stockPct + m.bondPct - 80) < 1e-9)).toBe(true);
+describe('asset mix that needs the least saving (templates)', () => {
+  it('lists the templates; a template equal to the current mix is marked, not repeated', () => {
+    const same = allocationCandidates(inp);
+    expect(same.map((m) => m.id)).toEqual(TEMPLATES.map((t) => t.id));
+    expect(same.filter((m) => m.current).map((m) => m.id)).toEqual(['global']);
+    const own = allocationCandidates({ ...inp, usStockPct: 50, twStockPct: 50, usBondPct: 0, cashPct: 0 });
+    expect(own.map((m) => m.id)).toEqual(['current', ...TEMPLATES.map((t) => t.id)]);
+    expect(own[0].mixText).toBe('美股 50／台股 50');
+    expect(own[0].stockShare).toBe(100);
   });
-  it('best is the cheapest mix, and each point matches its own search', () => {
-    const a = allocationCurve(tw, inp, inp.target);
-    expect(a.points.every((p) => p.monthly >= a.best.monthly)).toBe(true);
-    expect(a.current.stockPct).toBe(inp.stockPct);
-    const p = a.points.find((x) => x.stockPct === 40);
-    expect(p.monthly).toBe(findRequiredSaving(tw, { ...inp, stockPct: 40, bondPct: 60 }, inp.target).monthly);
+  it('best is the cheapest mix, and each item matches its own search', () => {
+    const a = compareAllocations(tw, inp, inp.target);
+    expect(a.items.every((p) => !p.reachable || p.monthly >= a.best.monthly)).toBe(true);
+    expect(a.current.id).toBe('global');
+    const t = a.items.find((x) => x.id === 'us6040');
+    expect(t.monthly).toBe(findRequiredSaving(tw, { ...inp, ...TEMPLATES.find((x) => x.id === 'us6040').mix }, inp.target).monthly);
   });
 });
 

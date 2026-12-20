@@ -34,6 +34,9 @@ body { margin: 0; }
 .risk span { color: var(--quiet); font-size: 12px; }
 .risk[aria-pressed="true"] { background: var(--goal); border-color: var(--goal); color: #fff; }
 .risk[aria-pressed="true"] span { color: #fff; }
+.tpls { grid-template-columns: repeat(2, 1fr); }
+.tpl { text-align: left; }
+.tpl span { font-size: 11px; }
 .help { width: 18px; height: 18px; border-radius: 50%; border: 1px solid #8a929c; background: #fff; color: var(--quiet); font-size: 11px; font-weight: 700; padding: 0; cursor: help; line-height: 1; }
 .warn { color: var(--ruin); font-size: 12px; margin: 4px 0; min-height: 0; }
 .views { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
@@ -113,6 +116,7 @@ body { margin: 0; }
 }
 .v0 .caveat-box { margin: 8px 0 4px; }
 .v0 .caveat-box > summary { cursor: pointer; color: var(--ink); font-size: 13px; line-height: 1.5; }
+.v0 .method-note { font-size: 13px; color: var(--quiet); margin-top: 6px; line-height: 1.55; }
 .v0 .caveat-box > summary:hover { text-decoration: underline; }
 .v0 .caveat-box[open] > summary { margin-bottom: 4px; }
 .v0 .pin-row .share { margin-left: 4px; }

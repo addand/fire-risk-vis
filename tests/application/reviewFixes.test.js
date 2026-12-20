@@ -14,15 +14,15 @@ import { presentComparison } from '../../src/adapters/presenters/summaryPresente
 import { incomeAmountAt } from '../../src/domain/cashflows.js';
 import { applyScenario } from '../../src/domain/scenarios.js';
 
-const tw = JSON.parse(readFileSync(new URL('../../public/data/tw_annual.json', import.meta.url)));
+const tw = JSON.parse(readFileSync(new URL('../../public/data/tw_investor_annual.json', import.meta.url)));
 const money = (v) => `NT$${Math.round(v).toLocaleString('en-US')}`;
 
 describe('V4 range follows the answer (review P0)', () => {
-  it('the forward-looking answer (about 1.6%) is on the axis', () => {
+  it('the forward-looking answer (about 2.2%) is on the axis', () => {
     const inp = { ...INITIAL_INPUTS, returnMode: 'forward' };
     const sequences = buildSequences(tw, inp);
     const maxW = findMaxWithdrawal(tw, inp, inp.target, { sequences });
-    expect(maxW.rate).toBeLessThan(0.02); // the old fixed 2%–7% axis could not show it
+    expect(maxW.rate).toBeLessThan(0.025); // close to the low end of the old fixed 2%–7% axis
     const range = curveRange([inp.spending / inp.savings, maxW.rate]);
     const pts = withdrawalCurve(tw, inp, { sequences, ...range });
     expect(pts[0].rate).toBeLessThan(maxW.rate);
@@ -37,15 +37,15 @@ describe('V4 range follows the answer (review P0)', () => {
 });
 
 describe('V6 caption comes from the data (review P0)', () => {
-  it('historical TW default: worst quarter about 25% ruined, not "almost all"', () => {
+  it('historical TW default: worst quarter about 13% ruined, not "almost all"', () => {
     const r = runSimulation(tw, INITIAL_INPUTS);
     const pts = r.paths.map((p, i) => ({ id: i, earlyReturn: p.earlyReturn, ruined: p.ruinAge !== null }));
     const st = sequenceStats(pts);
-    expect(st.worstQuarterRuined).toBeCloseTo(0.25, 3);
-    expect(st.ruined).toBe(135);
+    expect(st.worstQuarterRuined).toBeCloseTo(0.134, 3);
+    expect(st.ruined).toBe(69);
     const hint = sequenceHint(st);
     expect(hint).not.toContain('幾乎');
-    expect(hint).toContain(`耗盡的 135 條中，有 ${st.ruinedWithNegativeStart} 條`);
+    expect(hint).toContain(`耗盡的 69 條中，有 ${st.ruinedWithNegativeStart} 條`);
   });
 });
 
@@ -70,13 +70,13 @@ describe('historical and forward side by side (review P0)', () => {
       other: { mode: 'forward', maxW: findMaxWithdrawal(tw, f, 0.95, { sequences: fs }), report: runSimulation(tw, f, fs) },
     };
   };
-  it('shows monthly answers for both and says neither meets the goal at 100,000/month', () => {
+  it('shows monthly answers for both and says only history meets the goal at 100,000/month', () => {
     const { current, other } = both();
     const c = presentComparison({ current, other, inputs: INITIAL_INPUTS, money, goalLabel: '穩健' });
     expect(c.headers.map((h) => h.label)).toEqual(['歷史報酬', '前瞻報酬']);
-    expect(c.rows[0].cells[0].text).toBe(money(1_130_300 / 12));
-    expect(c.rows[0].cells[1].text).toBe(money(477_900 / 12));
-    expect(c.conclusion).toContain('在兩種報酬假設下都沒有達到 95% 的目標');
+    expect(c.rows[0].cells[0].text).toBe(money(1_275_300 / 12));
+    expect(c.rows[0].cells[1].text).toBe(money(658_900 / 12));
+    expect(c.conclusion).toContain('用歷史報酬達到 95% 的目標');
   });
 });
 

@@ -13,6 +13,7 @@ describe('URL hash state', () => {
     expect(decodeHash('#age=45&yrs=40')).toEqual({ retireAge: 45, planEndAge: 85 });
   });
   it('ignores malformed numbers', () => {
-    expect(decodeHash('#spend=abc&stock=60')).toEqual({ stockPct: 60 });
+    // an old stock share goes 3:1 to US and Taiwan stocks; old links left bond/cash out when 0
+    expect(decodeHash('#spend=abc&stock=60')).toEqual({ usStockPct: 45, twStockPct: 15, usBondPct: 0, cashPct: 0 });
   });
 });

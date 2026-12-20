@@ -8,8 +8,6 @@
  * It keeps history's risk while dropping the assumption that the future will
  * repeat history's average return. Sources are listed in README.md.
  */
-const ASSETS = ['stock', 'bond', 'cash'];
-
 export function realReturn(m, key) {
   return (1 + m[key]) / (1 + m.inflation) - 1;
 }
@@ -23,17 +21,19 @@ export function geometricRealMean(marketYears, key) {
 
 /**
  * @param {object[]} marketYears nominal market years
- * @param {{stock?:number, bond?:number, cash?:number}} targets real geometric means (fractions); missing = keep history
+ * @param {Record<string, number|null|undefined>} targets real geometric mean per asset key
+ *   (fractions), e.g. { stock: 0.05 } or { usStock: 0.045, twStock: 0.05 }; missing/null = keep history
  * @returns {object[]} new market years with nominal returns implied by the shifted real returns
  */
 export function recenterReturns(marketYears, targets) {
   const factor = {};
-  for (const k of ASSETS) {
-    factor[k] = targets[k] === undefined || targets[k] === null ? 1 : (1 + targets[k]) / (1 + geometricRealMean(marketYears, k));
+  for (const [k, t] of Object.entries(targets)) {
+    if (t === undefined || t === null || marketYears[0]?.[k] === undefined) continue;
+    factor[k] = (1 + t) / (1 + geometricRealMean(marketYears, k));
   }
   return marketYears.map((m) => {
     const out = { ...m };
-    for (const k of ASSETS) out[k] = (1 + realReturn(m, k)) * factor[k] * (1 + m.inflation) - 1;
+    for (const k in factor) out[k] = (1 + realReturn(m, k)) * factor[k] * (1 + m.inflation) - 1;
     return out;
   });
 }

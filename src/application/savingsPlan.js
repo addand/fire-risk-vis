@@ -1,10 +1,11 @@
 import { successRateOf } from '../domain/simulate.js';
 import { planFromInputs, savingYears, currentAgeOf } from './inputs.js';
 import { buildSequences } from './buildSequences.js';
+import { assetsFor, TEMPLATES, matchingTemplate, mixText, stockShare } from './assets.js';
 
 /**
  * Use cases for the saving years: how much to save each month from today,
- * which stock/bond mix needs the least saving, and the balance to have at
+ * which asset mix needs the least saving, and the balance to have at
  * each milestone age to stay on track.
  *
  * The success rate does not fall as the monthly saving rises (more money in,
@@ -48,46 +49,48 @@ export function findRequiredSaving(dataset, inputs, target, { sequences = null, 
 }
 
 /**
- * Stock shares to compare, with cash held where it is and bonds taking the
- * rest; the current share is always included.
+ * Mixes to compare (V11): the person's own mix and the ready-made templates
+ * (Taiwan data). A template equal to the current mix is marked current
+ * instead of being listed twice. Each item carries the input patch that
+ * switches to it.
  */
-export function allocationMixes(inputs, stepPct = 10) {
-  const total = inputs.stockPct + inputs.bondPct + inputs.cashPct;
-  const cash = (inputs.cashPct / total) * 100;
-  const room = 100 - cash;
-  const current = (inputs.stockPct / total) * 100;
-  const shares = new Set([Math.round(current * 10) / 10]);
-  for (let s = 0; s <= room + 1e-9; s += stepPct) shares.add(Math.round(s * 10) / 10);
-  return [...shares].sort((a, b) => a - b).map((stock) => ({
-    stockPct: stock,
-    bondPct: Math.round((room - stock) * 10) / 10,
-    cashPct: Math.round(cash * 10) / 10,
-    current: Math.abs(stock - current) < 0.05,
-  }));
+export function allocationCandidates(inputs) {
+  const own = Object.fromEntries(assetsFor(inputs.datasetId).map((a) => [a.pct, Number(inputs[a.pct]) || 0]));
+  const same = matchingTemplate(inputs);
+  const templates = inputs.datasetId === 'tw' ? TEMPLATES : [];
+  const items = [];
+  if (!same) items.push({ id: 'current', label: '你的組合', note: '左側設定的比例', patch: own, current: true });
+  for (const t of templates) items.push({ id: t.id, label: t.label, note: t.note, patch: { ...t.mix }, current: t === same });
+  return items.map((it) => {
+    const inp = { ...inputs, ...it.patch };
+    return { ...it, mixText: mixText(inp), stockShare: stockShare(inp) };
+  });
 }
 
 /**
- * Required monthly saving for each stock share (V11). The same return
- * sequences are used for every mix, so the differences come from the mix alone.
- * `best` is the mix with the smallest saving (the lowest stock share on a tie).
+ * Required monthly saving for each mix (V11). The same return sequences are
+ * used for every mix, so the differences come from the mix alone.
+ * `best` is the mix with the smallest saving (the lower stock share on a tie).
  */
-export function allocationCurve(dataset, inputs, target, { sequences = null, stepPct = 10 } = {}) {
+export function compareAllocations(dataset, inputs, target, { sequences = null } = {}) {
   if (savingYears(inputs) === 0) return null;
   const seqs = sequences ?? buildSequences(dataset, inputs);
-  const points = allocationMixes(inputs, stepPct).map((mix) => {
-    const inp = { ...inputs, ...mix };
+  const items = allocationCandidates(inputs).map((it) => {
+    const inp = { ...inputs, ...it.patch };
     const req = findRequiredSaving(dataset, inp, target, { sequences: seqs });
     return {
-      ...mix,
+      ...it,
       monthly: req.monthly,
       reachable: req.reachable,
       // success rate if the planned monthly saving stays the same
       successRate: successRateOf(planFromInputs(inp), seqs),
     };
   });
-  const ok = points.filter((p) => p.reachable);
-  const best = ok.length ? ok.reduce((a, b) => (b.monthly < a.monthly ? b : a)) : null;
-  return { points, best, current: points.find((p) => p.current) ?? null };
+  const ok = items.filter((p) => p.reachable);
+  const best = ok.length
+    ? ok.reduce((a, b) => (b.monthly < a.monthly || (b.monthly === a.monthly && b.stockShare < a.stockShare) ? b : a))
+    : null;
+  return { items, best, current: items.find((p) => p.current) ?? null };
 }
 
 /**
@@ -161,7 +164,7 @@ const LEVER_STEPS = {
 /**
  * What lowers the monthly saving most: retiring a year later, spending a
  * round amount less each month in retirement, or the cheapest mix from the
- * allocation curve. Each lever is an input patch, so it can be applied.
+ * mix comparison. Each lever is an input patch, so it can be applied.
  */
 export function savingLevers(dataset, inputs, target, { sequences = null, base = null, best = null } = {}) {
   if (savingYears(inputs) === 0) return [];
@@ -177,12 +180,10 @@ export function savingLevers(dataset, inputs, target, { sequences = null, base =
     levers.push({ id: 'spendLess', label: `退休後每月少花 ${step.lessText}`, patch: { spending: inputs.spending - step.less * 12 } });
   }
   if (best && !best.current) {
-    levers.push({ id: 'mix', label: `股債比改成 ${fmtPct(best.stockPct)}／${fmtPct(best.bondPct)}`, patch: { stockPct: best.stockPct, bondPct: best.bondPct, cashPct: best.cashPct } });
+    levers.push({ id: 'mix', label: `改用「${best.label}」（${best.mixText}）`, patch: best.patch });
   }
   return levers.map((l) => {
     const r = findRequiredSaving(dataset, { ...inputs, ...l.patch }, target, { sequences: seqs });
     return { ...l, monthly: r.monthly, reachable: r.reachable, saves: now.monthly - r.monthly };
   });
 }
-
-const fmtPct = (v) => String(Math.round(v * 10) / 10);

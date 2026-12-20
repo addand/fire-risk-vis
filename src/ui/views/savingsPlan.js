@@ -4,7 +4,7 @@ import { showTooltip, hideTooltip } from '../tooltip.js';
 
 /**
  * V11: the saving plan from today. The monthly answer and its breakdown come
- * with the main charts; the levers, the stock/bond curve and the milestone
+ * with the main charts; the levers, the mix comparison and the milestone
  * safety line follow in the second computation step.
  */
 const el = (tag, cls, text) => {
@@ -43,11 +43,11 @@ export function createSavingsPlan(root, controller) {
       const ex = vm.explore?.savingsPlan;
       markStale(root, !vm.explore);
       if (!vm.explore) {
-        root.append(el('p', 'hint', '安全線、股債比例與怎麼少存一點：計算中…'));
+        root.append(el('p', 'hint', '安全線、資產配置比較與怎麼少存一點：計算中…'));
         return;
       }
       if (!ex) {
-        root.append(el('p', 'hint', '這個設定下算不出安全線與股債比例。'));
+        root.append(el('p', 'hint', '這個設定下算不出安全線與資產配置比較。'));
         return;
       }
       if (ex.levers.length) levers(root, ex.levers, controller);
@@ -143,41 +143,45 @@ function milestones(root, m, vm) {
 }
 
 function allocation(root, a, vm, controller) {
-  root.append(el('h4', null, '股債比例：哪個組合要存的錢最少'));
+  root.append(el('h4', null, '資產配置：哪個組合要存的錢最少'));
   root.append(el('p', 'status', a.conclusion));
-  root.append(el('p', 'hint', `${a.caveat} 按一個點就改用那個比例。`));
-  const pts = a.points.filter((p) => p.reachable);
-  if (!pts.length) return;
+  root.append(el('p', 'hint', `${a.caveat} 按一列就改用那個組合。`));
+  const rows = a.items;
+  if (!rows.length) return;
   const W = Math.max(280, root.clientWidth - 32);
-  const H = 230;
-  const svg = d3.select(root).append('svg').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', '股票比例與每月要存的金額');
-  const iw = W - MARGIN.left - MARGIN.right;
-  const ih = H - MARGIN.top - MARGIN.bottom;
-  const g = svg.append('g').attr('transform', `translate(${MARGIN.left},${MARGIN.top})`);
-  const x = d3.scaleLinear().domain([0, d3.max(a.points, (p) => p.stockPct + p.bondPct)]).range([0, iw]);
-  const y = d3.scaleLinear().domain([0, d3.max(pts, (p) => p.monthly) * 1.1 || 1]).nice().range([ih, 0]);
-  g.append('g').attr('class', 'grid').call(d3.axisLeft(y).ticks(5).tickSize(-iw).tickFormat(''));
-  g.append('path').datum(pts).attr('fill', 'none').attr('stroke', COLORS.blue).attr('stroke-width', 2)
-    .attr('d', d3.line().x((d) => x(d.stockPct)).y((d) => y(d.monthly)));
-  if (vm.inputs.monthlySave > 0 && vm.inputs.monthlySave < y.domain()[1]) {
-    g.append('line').attr('x1', 0).attr('x2', iw).attr('y1', y(vm.inputs.monthlySave)).attr('y2', y(vm.inputs.monthlySave))
-      .attr('stroke', COLORS.ink).attr('stroke-dasharray', '2 4').attr('stroke-opacity', 0.6);
-    g.append('text').attr('x', 4).attr('y', y(vm.inputs.monthlySave) - 4).attr('font-size', 10.5).attr('fill', COLORS.quiet)
-      .text(`目前每月存 ${vm.compact(vm.inputs.monthlySave)}`);
-  }
-  g.selectAll('circle.mix').data(pts).join('circle').attr('class', 'mix')
-    .attr('cx', (d) => x(d.stockPct)).attr('cy', (d) => y(d.monthly))
-    .attr('r', (d) => (d.current || d === a.best ? 7 : 4.5))
-    .attr('fill', (d) => (d === a.best ? COLORS.goal : d.current ? COLORS.ink : COLORS.blue))
-    .attr('stroke', '#fff').attr('stroke-width', 1.5).style('cursor', 'pointer')
-    .on('mouseenter', (e, d) => showTooltip(e, `<strong>股 ${d.stockPct}／債 ${d.bondPct}${d.cashPct ? `／現金 ${d.cashPct}` : ''}</strong><br>每月要存 ${vm.money(d.monthly)}<br>照目前每月存 ${vm.money(vm.inputs.monthlySave)}，成功率 ${(d.successRate * 100).toFixed(1)}%`))
+  const narrow = true; // the label sits above its bar: mix texts are too long for a side column
+  const labelW = narrow ? 0 : 230;
+  const rowH = narrow ? 52 : 34;
+  const top = 8;
+  const H = top + rows.length * rowH + 44;
+  const svg = d3.select(root).append('svg').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', '各資產配置每月要存的金額');
+  const iw = W - labelW - 150; // room for the amount after the longest bar
+  const g = svg.append('g').attr('transform', `translate(${labelW},${top})`);
+  const reach = rows.filter((r) => r.reachable);
+  const x = d3.scaleLinear().domain([0, d3.max(reach, (r) => r.monthly) * 1.08 || 1]).nice().range([0, iw]);
+  g.append('g').attr('class', 'grid').attr('transform', `translate(0,${rows.length * rowH})`).call(d3.axisBottom(x).ticks(4).tickSize(-rows.length * rowH).tickFormat(''));
+  const barY = (i) => i * rowH + (narrow ? 24 : 6);
+  const barH = narrow ? 20 : 22;
+  const row = g.selectAll('g.mix').data(rows).join('g').attr('class', 'mix').style('cursor', 'pointer')
+    .on('mouseenter', (e, d) => showTooltip(e, `<strong>${d.label}</strong>：${d.mixText}<br>${d.note}<br>每月要存 ${d.reachable ? vm.money(d.monthly) : '達不到目標'}<br>照目前每月存 ${vm.money(vm.inputs.monthlySave)}，成功率 ${(d.successRate * 100).toFixed(1)}%`))
     .on('mouseleave', hideTooltip)
-    .on('click', (e, d) => controller.update({ stockPct: d.stockPct, bondPct: d.bondPct, cashPct: d.cashPct }));
-  const label = (d, text, color, dy) => g.append('text').attr('x', x(d.stockPct)).attr('y', y(d.monthly) + dy)
-    .attr('text-anchor', d.stockPct > 70 ? 'end' : d.stockPct < 15 ? 'start' : 'middle').attr('font-size', 11).attr('fill', color).text(text);
-  if (a.best) label(a.best, `最少 ${vm.money(a.best.monthly)}`, COLORS.goal, -12);
-  if (a.current && a.current !== a.best) label(a.current, `目前 ${vm.money(a.current.monthly)}`, COLORS.ink, 20);
-  g.append('g').attr('class', 'axis').attr('transform', `translate(0,${ih})`).call(d3.axisBottom(x).ticks(5).tickFormat((v) => `${v}%`))
-    .call((s) => s.append('text').attr('x', iw).attr('y', 30).attr('fill', COLORS.quiet).attr('text-anchor', 'end').text('股票比例（其餘為債券）'));
-  g.append('g').attr('class', 'axis').call(d3.axisLeft(y).ticks(5).tickFormat(vm.compact));
+    .on('click', (e, d) => controller.update(d.patch));
+  row.append('rect').attr('x', narrow ? 0 : -labelW).attr('y', (d, i) => i * rowH).attr('width', W).attr('height', rowH).attr('fill', 'transparent');
+  row.append('text').attr('x', narrow ? 0 : -8).attr('y', (d, i) => (narrow ? i * rowH + 15 : barY(i) + 11)).attr('text-anchor', narrow ? 'start' : 'end')
+    .attr('dominant-baseline', 'middle').attr('font-size', 12).attr('font-weight', (d) => (d.current ? 700 : 400)).attr('fill', COLORS.ink)
+    .text((d) => `${d.current ? '● ' : ''}${d.label}　${d.mixText}`);
+  row.append('rect').attr('x', 0).attr('y', (d, i) => barY(i)).attr('height', barH)
+    .attr('width', (d) => (d.reachable ? Math.max(2, x(d.monthly)) : iw))
+    .attr('fill', (d) => (!d.reachable ? COLORS.ruin : d === a.best ? COLORS.goal : d.current ? COLORS.ink : COLORS.blue))
+    .attr('fill-opacity', (d) => (d.reachable ? 0.85 : 0.2));
+  row.append('text').attr('x', (d) => (d.reachable ? x(d.monthly) + 6 : 6)).attr('y', (d, i) => barY(i) + barH / 2).attr('dominant-baseline', 'middle')
+    .attr('font-size', 11.5).attr('fill', (d) => (d === a.best ? COLORS.goal : COLORS.ink))
+    .text((d) => (d.reachable ? `${vm.money(d.monthly)}${d === a.best ? '（最少）' : ''}` : '達不到目標'));
+  if (vm.inputs.monthlySave > 0 && vm.inputs.monthlySave < x.domain()[1]) {
+    g.append('line').attr('x1', x(vm.inputs.monthlySave)).attr('x2', x(vm.inputs.monthlySave)).attr('y1', 0).attr('y2', rows.length * rowH)
+      .attr('stroke', COLORS.ink).attr('stroke-dasharray', '2 4').attr('stroke-opacity', 0.6);
+  }
+  g.append('g').attr('class', 'axis').attr('transform', `translate(0,${rows.length * rowH})`).call(d3.axisBottom(x).ticks(4).tickFormat((v) => (v === 0 ? '0' : vm.compact(v))))
+    .call((s) => s.append('text').attr('x', iw).attr('y', 38).attr('fill', COLORS.quiet).attr('text-anchor', 'end')
+      .text(vm.inputs.monthlySave > 0 ? `每月要存（虛線 = 目前每月存 ${vm.compact(vm.inputs.monthlySave)}）` : '每月要存'));
 }

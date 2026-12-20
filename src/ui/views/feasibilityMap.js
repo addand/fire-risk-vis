@@ -23,7 +23,7 @@ export function createFeasibilityMap(root, controller) {
       const { svg, width, hintEl } = card(root, {
         eyebrow: 'V8　退休可行性地圖：幾歲退休、每月花多少',
         title: f.conclusion,
-        hint: `每格是一種組合的成功率（${vm.inputs.source === 'mc' ? '模擬路徑' : '歷史循環'}），紫線是你的目標 ${Math.round(f.target * 100)}%，灰線是 85／90／99%；黑點是目前的設定。按一格就改用那個組合（手機上先點一格，再按「套用這個組合」）。${f.assumption}`,
+        hint: `每格是一種組合的成功率（${vm.inputs.source !== 'historical' ? '模擬路徑' : '歷史循環'}），紫線是你的目標 ${Math.round(f.target * 100)}%，灰線是 85／90／99%；黑點是目前的設定。按一格就改用那個組合（手機上先點一格，再按「套用這個組合」）。${f.assumption}`,
         height: 40 + f.ages.length * 26 + 44,
       });
       hintEl.after(legend());

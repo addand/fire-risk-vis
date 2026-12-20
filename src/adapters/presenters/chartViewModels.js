@@ -60,7 +60,7 @@ export function failureCurveVM(report, { target, checkAge, source, sentence, lon
     earliestRuinAge: report.earliestRuinAge,
     medianRuinAge: report.medianRuinAge,
     pathCount: report.pathCount,
-    sourceLabel: source === 'mc' ? '模擬路徑' : '歷史循環',
+    sourceLabel: source !== 'historical' ? '模擬路徑' : '歷史循環',
     sentence,
     points: report.failureCurve,
     threshold: 1 - target,

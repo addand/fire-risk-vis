@@ -28,6 +28,7 @@
           <li><a href="#demo">小實驗：同一個成功率，三種看法</a></li>
           <li><a href="#taiwan">台灣退休理財的公開資料</a></li>
           <li><a href="#tw-charts">把台灣資料畫成圖</a></li>
+          <li><a href="#tw-investor">台灣投資人的報酬：資料、公式與模擬方法</a></li>
           <li><a href="#refs">參考文獻</a></li>
         </ol>
       </header>
@@ -239,7 +240,7 @@
 
         <h3 class="group">投資：錢放著會怎麼變</h3>
         <p>
-          試算工具的台灣模式已使用證交所的加權指數與報酬指數、中央銀行的存款與公債利率，以及主計總處的 CPI，整理成 1975–2025 年的年度報酬 <span class="badge">網站已用</span>。資料處理方式見<a href="./">試算工具</a>頁尾與專案 README。
+          試算工具使用證交所的加權指數與報酬指數、中央銀行的存款利率與新臺幣對美元匯率、Shiller 的美股與美債資料，以及主計總處的 CPI，整理成 1975–2025 年台灣投資人看到的年度報酬（新台幣）<span class="badge">網站已用</span>。怎麼算見下方<a href="#tw-investor">第五節</a>。
         </p>
 
         <aside class="note">
@@ -280,6 +281,64 @@
         <p class="note">這四張圖對應試算工具的設定：存活曲線用來決定「規劃到幾歲」，勞保請領年齡用來設定「幾歲起領年金」，熱度圖說明為什麼退休頭幾年遇到紅色的年份最危險（V6）。扶養比只是說明人口結構的變化，試算工具仍按現行規定計算勞保給付，沒有模擬制度改變。</p>
       </section>
 
+      <section class="card" id="tw-investor">
+        <h2>五、台灣投資人的報酬：資料、公式與模擬方法</h2>
+        <p>試算工具假設你住在台灣、用新台幣過生活，資產放在四個地方：<b>美股</b>、<b>台股</b>、<b>美債</b>、<b>台幣定存</b>。以下是每一年的報酬怎麼來，以及怎麼把 51 年的資料變成 2,000 種可能的未來。</p>
+
+        <h3 class="group">資料來源</h3>
+        <div class="table-wrap">
+          <table class="data">
+            <thead><tr><th>資產</th><th>資料</th><th>注意</th></tr></thead>
+            <tbody>
+              <tr><td>美股</td><td>Robert J. Shiller <a href="https://shillerdata.com/" target="_blank" rel="noopener">ie_data.xls</a>：S&amp;P 綜合指數含股利再投入（月資料，取 12 月）</td><td>是美國大型股，不是全球股票</td></tr>
+              <tr><td>美債</td><td>同上，美國十年期公債的總報酬</td><td>長天期公債，利率上升的年份會跌（例如 2022 年）</td></tr>
+              <tr><td>匯率</td><td>中央銀行<a href="https://www.cbc.gov.tw/tw/cp-520-36599-75987-1.html" target="_blank" rel="noopener">新臺幣對美元匯率月資料</a>，取每年 12 月平均</td><td>1979 年前新台幣釘住美元（40、38、36 元），那幾年的匯率風險被低估</td></tr>
+              <tr><td>台股</td><td>證交所加權指數 × 股利因子（報酬指數 2003 年起）</td><td>2003 年前股利以 2003 年後的平均（每年約 3.6%）補上</td></tr>
+              <tr><td>台幣定存</td><td>中央銀行一年期存款牌告利率（上一年底）</td><td></td></tr>
+              <tr><td>通膨</td><td>主計總處 CPI，12 月對 12 月</td><td>所有「實質」金額都是用台灣的通膨扣</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="group">公式一：美國資產換成新台幣（不避險）</h3>
+        <p class="formula">新台幣報酬 = (1 + 美元報酬) × (1 + 匯率變動) − 1，匯率變動 = 今年 12 月的每美元新台幣 ÷ 去年 12 月 − 1</p>
+        <p>例如 1987 年美股的美元報酬約 0%，但新台幣升值了約 20%，台灣人拿到的是 −20%；2022 年美股跌約 15%，美元走強 10%，換成新台幣只跌 6%。所以美股同時帶有股市和匯率兩種起伏，而美元走強時常常剛好是股市不好的時候，兩者會部分抵銷。</p>
+
+        <h3 class="group">公式二：美國預扣 30% 的股利稅（複委託買美國註冊 ETF）</h3>
+        <p class="formula">實際報酬 = 新台幣報酬 − 30% × 殖利率 × (1 + 匯率變動)</p>
+        <p>非美國人拿到美股股利（以及美債 ETF 的利息）會先被美國扣 30%，資本利得則不課。美股的殖利率用 Shiller 的股利 ÷ 年初價格（近年約 1.3%），美債用年初的十年期殖利率。1975–2025 年平均算下來，美股每年約少賺 0.9 個百分點，美債約 1.7 個百分點（過去利率高，利息多）。這筆稅在「前瞻報酬」平移之後才扣，所以你填的前瞻報酬是稅前數字。</p>
+
+        <h3 class="group">公式三：前瞻報酬</h3>
+        <p class="formula">(1 + 調整後實質報酬ₜ) = (1 + 歷史實質報酬ₜ) × (1 + 你設定的長期報酬) ÷ (1 + 歷史幾何平均)</p>
+        <p>每一年漲跌的形狀、股災、匯率與資產之間的相關性都保留，只把長期平均搬到你設定的數字。1975–2025 年台股實質年化約 11.5%、美股換成新台幣約 9.3%，都包含不太可能重演的高成長期。</p>
+
+        <h3 class="group">兩種模擬方法：資料只有 51 年，怎麼產生 2,000 種未來？</h3>
+        <p>先講清楚一件事：<b>Monte Carlo 不會變出新的資訊</b>。不管抽幾次，用的都是這 51 年的資料；差別只在「怎麼重新組合」，以及「要不要假設資料以外的形狀」。兩種方法都可以模擬比 51 年更長的規劃（例如 25 歲到 100 歲）。</p>
+        <div class="table-wrap">
+          <table class="data">
+            <thead><tr><th>方法</th><th>怎麼做</th><th>優點</th><th>缺點</th></tr></thead>
+            <tbody>
+              <tr><td>區塊拔靴（預設）</td><td>每次隨機挑一個起始年，連續取 5 年真實資料（美股、台股、美債、定存、匯率、通膨整年一起取），接起來直到夠長。Politis &amp; Romano（1994）的拔靴法家族<a class="cite" href="#ref-16">〔16〕</a>。</td><td>每一年都真的發生過；保留資產之間的關係、股災的樣子，以及連續幾年的走勢</td><td>不會出現比 1975–2025 更糟的年份</td></tr>
+              <tr><td>多變量 Student-t</td><td>
+                先算每一年的 x = (各資產 ln(1 + 實質報酬), ln(1 + 通膨))，估出平均 μ 和共變異數 Σ。<br>
+                每年抽一次：x = μ + L z × √((ν − 2) ÷ W)，z 是標準常態亂數，W 是自由度 ν 的卡方亂數，L 是 Σ 的 Cholesky 分解（L Lᵀ = Σ）。<br>
+                名目報酬 = e^(實質部分) × (1 + 通膨) − 1。
+              </td><td>尾巴比常態分布厚（ν 越小越厚），會出現歷史上沒有的極端年份；平均、波動與相關性和歷史一致</td><td>每一年獨立抽，不會有「連續三年空頭」這種走勢；尾巴有多厚是假設（預設 ν = 5）</td></tr>
+              <tr><td>歷史循環</td><td>從每個起始年跑一次真實歷史（Bengen 1994）</td><td>最直觀</td><td>30 年規劃只有 22 個彼此重疊的循環，規劃超過 51 年就跑不了</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>試算工具以區塊拔靴為主，頁首另外用 t 分布跑一次同樣的計畫對照。兩者差不多，表示結論不太受方法影響；差很多，就代表答案依賴你對「未來會不會比過去更極端」的假設。</p>
+
+        <h3 class="group">稅：模型有算和沒算的</h3>
+        <ul>
+          <li><b>有算：美國預扣 30%</b>（公式二）。</li>
+          <li><b>提醒，不扣稅：海外所得與最低稅負制。</b>全戶一年海外所得達 100 萬元要全數計入基本所得額，基本所得額超過 750 萬元的部分課 20%（<a href="https://www.etax.nat.gov.tw/etwmain/tax-info/understanding/tax-saving-manual/national/individual-income-tax/6xKrvGR" target="_blank" rel="noopener">財政部</a>）。模型在每條路徑上用平均成本法追蹤美股、美債的成本，海外所得 = 股利與利息（稅前）＋ 賣出時實現的利得（每年再平衡與提領都會賣），同一年的賣出損失只抵當年的利得；頁首寫出有多少路徑會碰到這兩個門檻。門檻假設跟著物價調整，一開始的資產假設沒有未實現利得。資產長得越大、每年再平衡賣得越多，越容易碰到。</li>
+          <li><b>沒算：美國遺產稅。</b>非美國人身故時，美國境內資產（美股、美國註冊的 ETF）超過 6 萬美元的部分要課美國遺產稅，最高 40%（<a href="https://www.irs.gov/individuals/international-taxpayers/some-nonresidents-with-u-s-assets-must-file-estate-tax-returns" target="_blank" rel="noopener">IRS</a>）。它發生在身故後，不影響「錢會不會比人先走」，但會影響留給家人的金額。常見的做法是改用愛爾蘭註冊的 UCITS ETF 或台灣掛牌的美股 ETF，稅務效果依個人情況而定，金額大時請諮詢跨境稅務專業人士。</li>
+          <li><b>沒算：</b>二代健保補充保費（台股股利單筆 2 萬元以上扣 2.11%）、複委託手續費（可以填在「投資費用」）。</li>
+        </ul>
+      </section>
+
       <section class="card" id="refs">
         <h2>參考文獻</h2>
         <ol class="refs">
@@ -298,6 +357,7 @@
           <li id="ref-13">Shneiderman, B. (1996). The eyes have it: A task by data type taxonomy for information visualizations. University of Maryland, Institute for Systems Research, Technical Report TR 96-66. <a href="http://hdl.handle.net/1903/5784" target="_blank" rel="noopener">hdl:1903/5784</a></li>
           <li id="ref-14">Padilla, L. M., Creem-Regehr, S. H., Hegarty, M., &amp; Stefanucci, J. K. (2018). Decision making with visualizations: A cognitive framework across disciplines. <i>Cognitive Research: Principles and Implications</i>, 3, 29. <a href="https://doi.org/10.1186/s41235-018-0120-9" target="_blank" rel="noopener">doi:10.1186/s41235-018-0120-9</a></li>
           <li id="ref-15">Hershfield, H. E., Goldstein, D. G., Sharpe, W. F., Fox, J., Yeykelis, L., Carstensen, L. L., &amp; Bailenson, J. N. (2011). Increasing saving behavior through age-progressed renderings of the future self. <i>Journal of Marketing Research</i>, 48(SPL), S23–S37. <a href="https://doi.org/10.1509/jmkr.48.SPL.S23" target="_blank" rel="noopener">doi:10.1509/jmkr.48.SPL.S23</a></li>
+          <li id="ref-16">Politis, D. N., &amp; Romano, J. P. (1994). The stationary bootstrap. <i>Journal of the American Statistical Association</i>, 89(428), 1303–1313. <a href="https://doi.org/10.1080/01621459.1994.10476870" target="_blank" rel="noopener">doi:10.1080/01621459.1994.10476870</a></li>
         </ol>
       </section>
 

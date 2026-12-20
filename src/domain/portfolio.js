@@ -1,32 +1,39 @@
 /**
  * Portfolio arithmetic. All inputs are plain numbers; no DOM, no D3.
  *
- * A "market year" is { year, stock, bond, cash, inflation } with nominal returns.
- * Weights are fractions that sum to 1 and are rebalanced every year.
+ * A "market year" is { year, inflation, ...assets } with nominal returns per
+ * asset, e.g. { stock, bond, cash } (US data) or { usStock, twStock, usBond,
+ * cash } (a Taiwan investor, all in NTD). Weights are fractions keyed by the
+ * same asset names; they sum to 1 and are rebalanced every year.
  */
 
 /**
- * @param {{stock:number,bond:number,cash:number}} weights fractions
+ * @param {Record<string, number>} weights non-negative amounts per asset
+ * @returns {Record<string, number>} fractions that sum to 1
  */
 export function normalizeWeights(weights) {
-  const s = weights.stock + weights.bond + weights.cash;
+  const s = Object.values(weights).reduce((a, b) => a + b, 0);
   if (!(s > 0)) throw new Error('weights must sum to a positive number');
-  return { stock: weights.stock / s, bond: weights.bond / s, cash: weights.cash / s };
+  return Object.fromEntries(Object.entries(weights).map(([k, v]) => [k, v / s]));
 }
 
 /** Nominal portfolio return after fees for one market year. */
 export function nominalPortfolioReturn(marketYear, weights, fee = 0) {
-  return (
-    weights.stock * marketYear.stock +
-    weights.bond * marketYear.bond +
-    weights.cash * marketYear.cash -
-    fee
-  );
+  let r = 0;
+  for (const k in weights) {
+    if (weights[k] !== 0) r += weights[k] * marketYear[k];
+  }
+  return r - fee;
 }
 
 /** Real (inflation-adjusted) portfolio return after fees for one market year. */
 export function realPortfolioReturn(marketYear, weights, fee = 0) {
   return (1 + nominalPortfolioReturn(marketYear, weights, fee)) / (1 + marketYear.inflation) - 1;
+}
+
+/** A stable text key for a set of weights (for caches). */
+export function weightsKey(weights) {
+  return Object.keys(weights).sort().map((k) => `${k}:${weights[k]}`).join('|');
 }
 
 /** Geometric mean annual return of a list of simple returns. */

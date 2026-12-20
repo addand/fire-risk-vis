@@ -9,7 +9,7 @@ import { withdrawalAt } from '../../src/domain/cashflows.js';
 import { encodeHash, decodeHash } from '../../src/adapters/state/urlState.js';
 import { cashflowVM } from '../../src/adapters/presenters/chartViewModels.js';
 
-const tw = JSON.parse(readFileSync(new URL('../../public/data/tw_annual.json', import.meta.url)));
+const tw = JSON.parse(readFileSync(new URL('../../public/data/tw_investor_annual.json', import.meta.url)));
 const flat = (n, r = 0) => ({ startYear: null, years: Array.from({ length: n }, () => ({ stock: r, bond: r, cash: r, inflation: 0 })) });
 
 describe('custom events (自訂收入與支出)', () => {

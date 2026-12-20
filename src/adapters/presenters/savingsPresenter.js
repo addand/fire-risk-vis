@@ -3,11 +3,9 @@ import { pct } from './format.js';
 /**
  * Presenters for the saving plan (V11 「從現在開始的存錢計畫」): how much to
  * save each month, what that means per day and as a share of income, the
- * balance to have at each check-up age, the stock/bond mix that needs the
+ * balance to have at each check-up age, the asset mix that needs the
  * least saving and the levers that lower it. No DOM here.
  */
-
-const stockText = (v) => `${Math.round(v * 10) / 10}`;
 
 /**
  * Savings rate guidance in plain words. 15–20% of take-home pay is the usual
@@ -63,12 +61,12 @@ export function savingsPlanVM({ report, required, inputs, money }) {
     status,
     incomeNote: incomeShareNote(incomeShare),
     retireLine: `照目前每月存 ${money(now)}，${inputs.retireAge} 歲退休那天的資產：中位數 ${money(rb.p50)}，較差的 10% 低於 ${money(rb.p10)}（今天的購買力）。`,
-    hint: `從 ${inputs.currentAge} 歲到 ${inputs.retireAge - 1} 歲，每年年初存入 12 個月的金額（每年隨物價調整），和退休後一樣照左側的股債比例投資、每年再平衡；退休那年起停止存錢、開始提領。每條模擬路徑的存錢期和退休期用同一段連續的市場報酬，所以「剛退休就遇到股災」的風險也算在裡面。`,
+    hint: `從 ${inputs.currentAge} 歲到 ${inputs.retireAge - 1} 歲，每年年初存入 12 個月的金額（每年隨物價調整），和退休後一樣照左側的資產配置投資、每年再平衡；退休那年起停止存錢、開始提領。每條模擬路徑的存錢期和退休期用同一段連續的市場報酬，所以「剛退休就遇到股災」的風險也算在裡面。`,
     habit: '先存再花：發薪日就自動轉帳到投資帳戶，比月底剩多少存多少容易持續；每年固定一天回來，把「目前年齡」和「目前資產」更新成實際數字，對照下方的安全線。',
   };
 }
 
-/** Slower part of V11: allocation curve, milestones and levers. */
+/** Slower part of V11: mix comparison, milestones and levers. */
 export function savingsExploreVM({ alloc, milestones, levers, inputs, money, compact, required }) {
   return {
     alloc: alloc ? allocationVM(alloc, { money }) : null,
@@ -91,17 +89,17 @@ function allocationVM(a, { money }) {
   let conclusion = '';
   if (best && cur) {
     conclusion = best.current || best.monthly === cur.monthly
-      ? `目前的股票比例 ${stockText(cur.stockPct)}% 已經是要存最少的組合（每月 ${money(cur.monthly)}）。`
-      : `股票 ${stockText(best.stockPct)}% 時每月要存最少：${money(best.monthly)}；目前股票 ${stockText(cur.stockPct)}% 要存 ${money(cur.monthly)}，每月差 ${money(cur.monthly - best.monthly)}。`;
+      ? `目前的組合（${cur.mixText}）已經是這幾種裡要存最少的（每月 ${money(cur.monthly)}）。`
+      : `「${best.label}」（${best.mixText}）每月要存最少：${money(best.monthly)}；目前的組合要存 ${money(cur.monthly)}，每月差 ${money(cur.monthly - best.monthly)}。`;
   } else if (!best) {
-    conclusion = '每一種股債比例只靠存錢都達不到目標。';
+    conclusion = '這幾種組合只靠存錢都達不到目標。';
   }
   return {
-    points: a.points,
+    items: a.items,
     best,
     current: cur,
     conclusion,
-    caveat: '股票比例越高，要存的錢通常越少，但資產的起伏也越大：股災時帳面可能少掉三到五成。這個「省下來的錢」只有在跌的時候不賣出才拿得到，請選一個自己跌了也抱得住的比例。存錢期和退休後用同一個比例。',
+    caveat: '股票越多，要存的錢通常越少，但資產的起伏也越大：股災時帳面可能少掉三到五成，美股還要再加上匯率的起伏。這個「省下來的錢」只有在跌的時候不賣出才拿得到，請選一個自己跌了也抱得住的組合。存錢期和退休後用同一個組合；範本只是舉例，不是建議。',
   };
 }
 

@@ -23,6 +23,13 @@ export function renderSummary(root, vm, actions = null) {
     }
     root.append(p);
   }
+  for (const text of [vm.summary.method, vm.summary.overseas]) {
+    if (!text) continue;
+    const p = document.createElement('p');
+    p.className = 'method-note';
+    p.textContent = text;
+    root.append(p);
+  }
   // the method notes are folded under one plain question, so V0 reads conclusion → numbers → buttons
   const notes = document.createElement('details');
   notes.className = 'caveat-box';

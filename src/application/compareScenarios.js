@@ -23,9 +23,13 @@ export const TW_SCENARIOS = Object.freeze([
   { id: 'crash2000', label: '網路泡沫：2000 重演', scenario: { kind: 'replay', fromYear: 2000, length: 1 } },
   { id: 'crash2008', label: '金融海嘯：2008 重演', scenario: { kind: 'replay', fromYear: 2008, length: 1 } },
   { id: 'both2022', label: '股債雙殺：2022 重演', scenario: { kind: 'replay', fromYear: 2022, length: 1 } },
+  // a Taiwan investor's own risk: from Dec 1985 to Dec 1987 NTD per USD fell from 39.85 to 28.91
+  // (−27.5%), so US assets lost that much in NTD on top of their own return. Only the currency
+  // move is applied: replaying the whole of 1986–87 would also replay Taiwan's stock boom.
+  { id: 'ntd1986', label: '新台幣大升值：1986–87 匯率', scenario: { kind: 'currency', change: -0.275, length: 2 } },
   { id: 'late2008', label: '75 歲遇到 2008 金融海嘯', scenario: { kind: 'replay', fromYear: 2008, length: 1, atAge: 75 } },
-  { id: 'boom', label: '暴漲：歷史最佳 3 年', scenario: { kind: 'best', length: 3 } },
-  { id: 'highvol', label: '高波動：股票波動 ×1.5', scenario: { kind: 'volatility', factor: 1.5 } },
+  { id: 'boom', label: '暴漲：你的組合歷史最佳 3 年', scenario: { kind: 'best', length: 3 } },
+  { id: 'highvol', label: '高波動：美股與台股波動 ×1.5', scenario: { kind: 'volatility', factor: 1.5 } },
 ]);
 
 /**
@@ -62,7 +66,7 @@ export function compareScenarios(dataset, inputs, scenarios = US_SCENARIOS) {
     .map((s) => {
       // a historical stretch lands on the first retirement years, where it hurts most
       if (s.scenario.atAge === undefined) {
-        return ['replay', 'best', 'worst'].includes(s.scenario.kind) ? { ...s, scenario: { offset: R, ...s.scenario } } : s;
+        return ['replay', 'best', 'worst', 'currency'].includes(s.scenario.kind) ? { ...s, scenario: { offset: R, ...s.scenario } } : s;
       }
       const offset = s.scenario.atAge - startAgeOf(basePlan);
       // a crash "at 75" only makes sense if 75 falls inside the plan
