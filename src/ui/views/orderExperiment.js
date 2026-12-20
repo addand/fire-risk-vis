@@ -28,11 +28,12 @@ export function createOrderExperiment(root) {
     }
     if (start === null || !ex.byStart.has(start)) start = ex.defaultStart;
     const e = ex.byStart.get(start);
+    const mult = ((1 + e.annualized) ** e.years).toFixed(1);
     const { svg, width, hintEl } = card(root, {
       eyebrow: '報酬順序對照實驗',
       title: e.text,
-      hint: `同一段 ${e.years} 年真實報酬只換順序；切到「不提領」可驗證四條線終點完全重合。`,
-      details: '取同一段真實歷史年度報酬，分別以原始順序、倒序、最差年份放前面、最差年份放後面重演。數學上乘法具交換律，不提領時終點必相同；每年提領時，早期大跌會造成不可逆的本金耗損。',
+      hint: `從 ${e.retireAge} 歲預估存款 ${vm.compact(e.savings)} 開始（已含前段存錢與複利），往後再滾 ${e.years} 年（年化 ${(e.annualized * 100).toFixed(1)}% ≈ 複利 ${mult} 倍）；切到「不提領」可驗證四條線終點完全重合。`,
+      details: '取同一段真實歷史年度報酬，分別以原始順序、倒序、最差年份放前面、最差年份放後面重演。數學上乘法具交換律，不提領時終點必相同；每年提領時，早期大跌會造成不可逆的本金耗損。若數字很大，通常是因為目前選用「照過去 50 年（偏樂觀）」歷史高報酬；切到「機構保守預估」可看較保守的結果。',
       height: 280,
     });
     const ctl = document.createElement('div');
@@ -63,11 +64,27 @@ export function createOrderExperiment(root) {
     const line = d3.line().x((_, i) => x(e.retireAge + i)).y((v) => y(v));
     for (const o of e.orders) {
       const st = STYLE[o.id];
-      g.append('path').datum(o[key].balances).attr('fill', 'none').attr('stroke', st.color).attr('stroke-width', st.width)
-        .attr('stroke-dasharray', st.dash ?? null)
-        .on('mouseenter', (ev) => showTooltip(ev, `${o.label}<br>頭 10 年年化 ${(o.early * 100).toFixed(1)}%<br>${o[key].ruinAge !== null ? `${o[key].ruinAge} 歲用完` : `最後剩 ${vm.money(o[key].end)}`}`))
+      const tipHtml = `<strong>${o.label}</strong><br>起點（${e.retireAge} 歲）：${vm.money(e.savings)}<br>頭 10 年年化 ${(o.early * 100).toFixed(1)}%<br>${o[key].ruinAge !== null ? `${o[key].ruinAge} 歲用完` : `${e.retireAge + e.years} 歲剩 ${vm.money(o[key].end)}`}`;
+      g.append('path').datum(o[key].balances)
+        .attr('d', line)
+        .attr('fill', 'none')
+        .attr('stroke', st.color)
+        .attr('stroke-width', st.width)
+        .attr('stroke-dasharray', st.dash ?? null);
+      g.append('path').datum(o[key].balances)
+        .attr('d', line)
+        .attr('fill', 'none')
+        .attr('stroke', 'transparent')
+        .attr('stroke-width', 12)
+        .style('cursor', 'pointer')
+        .on('mouseenter', (ev) => showTooltip(ev, tipHtml))
+        .on('mousemove', (ev) => showTooltip(ev, tipHtml))
         .on('mouseleave', hideTooltip);
     }
+    // Starting point annotation so users immediately see the retirement-day starting balance
+    g.append('circle').attr('cx', x(e.retireAge)).attr('cy', y(e.savings)).attr('r', 4).attr('fill', COLORS.ink).attr('stroke', '#fff').attr('stroke-width', 1.5);
+    g.append('text').attr('x', x(e.retireAge) + 6).attr('y', Math.max(12, y(e.savings) - 6)).attr('font-size', 10.5).attr('fill', COLORS.quiet)
+      .text(`起點 ${vm.compact(e.savings)}`);
     ageAxis(g, x, ih);
     g.append('g').attr('class', 'axis').call(d3.axisLeft(y).ticks(5).tickFormat(vm.compact));
     // legend wraps onto more lines on a narrow screen

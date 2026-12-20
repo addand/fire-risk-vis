@@ -139,7 +139,7 @@ export function experimentVM(exps, { money, compact = money }) {
     const orig = e.orders[0];
     const first = e.orders.find((o) => o.id === 'worstFirst');
     const last = e.orders.find((o) => o.id === 'worstLast');
-    return `同一段 ${e.years} 年的報酬（年化 ${pct(e.annualized)}），只換順序：最差一年放第 1 年，${first.withWithdrawals.ruinAge !== null ? `${first.withWithdrawals.ruinAge} 歲就用完錢` : `最後剩 ${compact(first.withWithdrawals.end)}`}；放最後一年，${end(last)}（原本順序：${end(orig)}）。不提領時，四種順序最後都是 ${compact(orig.noWithdrawals.end)}。`;
+    return `從 ${e.retireAge} 歲存款 ${compact(e.savings)} 出發，跑同一段 ${e.years} 年報酬（年化 ${pct(e.annualized)}）：最差一年放第 1 年，${first.withWithdrawals.ruinAge !== null ? `${first.withWithdrawals.ruinAge} 歲就用完錢` : `最後剩 ${compact(first.withWithdrawals.end)}`}；放最後一年，${end(last)}（原本順序：${end(orig)}）。不提領時，四種順序最後都是 ${compact(orig.noWithdrawals.end)}。`;
   };
   const byStart = new Map([...exps.byStart].map(([k, e]) => [k, { ...e, text: describe(e) }]));
   return { startYears: exps.startYears, defaultStart: exps.defaultStart, byStart };
