@@ -9,10 +9,12 @@ describe('method notes (方法與來源)', () => {
   const notes = methodNotesVM(tw);
   const all = JSON.stringify(notes);
 
-  it('has the seven plain-language sections and the sources', () => {
-    expect(notes.sections.map((s) => s.id)).toEqual(['baskets', 'fx', 'withholding', 'forward', 'twStock', 'paths', 'tax']);
+  it('has the eight plain-language sections and the sources', () => {
+    expect(notes.sections.map((s) => s.id)).toEqual(['baskets', 'fx', 'withholding', 'forward', 'twStock', 'paths', 'tax', 'taiwanBenefits']);
     expect(notes.refs.every((r) => r.url.startsWith('https://'))).toBe(true);
     expect(all).toContain('Dimson');
+    expect(all).toContain('150,000');
+    expect(all).toContain('45,800');
   });
   it('reads its numbers from the model, so the notes cannot drift from it', () => {
     const fwd = notes.sections.find((s) => s.id === 'forward');

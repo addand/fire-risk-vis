@@ -14,5 +14,18 @@ export { assetsFor, allocationOf, weightsFromInputs, stockKeys, stockShare, forw
 export { MARKETS, MARKET_IDS, marketFor, TEMPLATES } from './markets.js';
 export { realCagr, historicalRealReturns } from './historicalReturns.js';
 export { RISK_PROFILES, allowedFailuresPer100 } from '../domain/riskProfiles.js';
+export {
+  LI_MIN_SALARY,
+  LI_MAX_SALARY,
+  LP_MAX_SALARY,
+  LP_EMPLOYER_PCT,
+  LP_MAX_SELF_PCT,
+  LP_RATE,
+  LP_ASSUMED_INFLATION,
+  LP_DEFAULT_REAL_RETURN_PCT,
+  NP_INSURED_AMOUNT,
+  NP_PREMIUM_MONTHLY,
+  NHI_CLASS6_MONTHLY,
+} from '../domain/taiwanBenefits.js';
 export { analysePlan, explorePlan, safely } from './analysePlan.js';
 export { applyPatch, inputsFromLink, personaFor } from './inputTransitions.js';

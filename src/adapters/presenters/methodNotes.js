@@ -7,13 +7,25 @@ import {
   INITIAL_INPUTS,
   OVERSEAS_REPORT_THRESHOLD,
   BASIC_DEDUCTION,
+  LI_MIN_SALARY,
+  LI_MAX_SALARY,
+  LP_MAX_SALARY,
+  LP_EMPLOYER_PCT,
+  LP_MAX_SELF_PCT,
+  LP_RATE,
+  LP_ASSUMED_INFLATION,
+  LP_DEFAULT_REAL_RETURN_PCT,
+  NP_INSURED_AMOUNT,
+  NP_PREMIUM_MONTHLY,
+  NHI_CLASS6_MONTHLY,
   withholdingCost,
   realCagr,
 } from '../../application/index.js';
 
 const pct1 = (v) => `${(Math.round(v * 1000) / 10).toFixed(1)}%`;
 const pp = (v) => `${(Math.round(v * 1000) / 10).toFixed(1)} 個百分點`;
-const wan =(v) => `${(v / 1e4).toLocaleString('zh-TW')} 萬`;
+const wan = (v) => `${(v / 1e4).toLocaleString('zh-TW')} 萬`;
+const ntd = (v) => `${Math.round(v).toLocaleString('en-US')} 元`;
 
 /**
  * The 「方法與來源」 tab: where the numbers come from and how the paths are
@@ -155,9 +167,52 @@ export function methodNotesVM(dataset) {
         title: '7. 稅：哪些有算、哪些沒算',
         list: [
           `有算：美國先扣的 ${ratePct}% 股利稅（第 3 點）。`,
-          `只提醒、沒有扣：海外所得的最低稅負。全家一年的海外所得（美股、美債的配息，加上賣掉時賺到的錢）超過 ${wan(OVERSEAS_REPORT_THRESHOLD)}要申報；基本所得額超過 ${wan(BASIC_DEDUCTION)}的部分要繳 20%。總覽頁會告訴你有多少比例的未來會碰到這兩條線。`,
+          `只提醒、沒有扣：海外所得的最低稅負。全家一年的海外所得（美股、美債的配息，加上賣掉時賺到的錢）超過 ${wan(OVERSEAS_REPORT_THRESHOLD)} 元要申報；基本所得額超過 ${wan(BASIC_DEDUCTION)} 元的部分要繳 20%。總覽頁會告訴你有多少比例的未來會碰到這兩條線。`,
           '沒算：美國遺產稅。外國人過世時，放在美國的資產超過 6 萬美元的部分，最高要繳 40%。它不影響你自己的錢夠不夠用，但會影響留給家人的金額。有人改買愛爾蘭註冊的 ETF 或台灣掛牌的美股 ETF，金額大時請找跨國稅務專業人士。',
           '沒算：二代健保補充保費（台股股利單筆 2 萬元以上扣 2.11%）、複委託手續費（可以填在設定欄的「投資費用」）。',
+        ],
+      },
+      {
+        id: 'taiwanBenefits',
+        title: '8. 台灣勞保、國保、勞退與平均壽命怎麼算',
+        paras: [
+          '所有社會保險與退休金規則皆依 2026（115 年）現行法規計算申請金額，不預測未來修法或基金財務狀況；數字皆可在左側「退休收入」與「健保、醫療與長照」調整。',
+        ],
+        table: {
+          head: ['項目', '怎麼算（白話）', '現行上限與假設'],
+          rows: [
+            [
+              '勞保老年年金',
+              '年資滿 15 年可月領（A/B 式取高者），未滿 15 年只能在法定年齡一次領；提前或延後請領每年 ±4%（各最多 5 年）。',
+              `2026 年投保薪資第 1 級 ${ntd(LI_MIN_SALARY)}、最高封頂 ${ntd(LI_MAX_SALARY)}（超過一律以 ${ntd(LI_MAX_SALARY)} 計）；假設給付隨物價調整。`,
+            ],
+            [
+              '國民年金',
+              '提早退休後 25–64 歲自動加保，65 歲起月領（已領勞保者只能用 B 式）。',
+              `月投保金額 ${ntd(NP_INSURED_AMOUNT)}，在保期間每月保費約 ${ntd(NP_PREMIUM_MONTHLY)}。`,
+            ],
+            [
+              '勞退新制（雇主＋自提）',
+              `從目前專戶餘額出發，在職期間每年加上雇主強制 ${LP_EMPLOYER_PCT}% 與勞工自提 0–${LP_MAX_SELF_PCT}% 複利至請領年齡；滿 60 歲可月領（領完為止）或一次領。`,
+              `月提繳工資上限 ${ntd(LP_MAX_SALARY)}（與勞保獨立）；自提全額免計入當年所得稅；基金預估實質報酬預設 ${LP_DEFAULT_REAL_RETURN_PCT}%/年（法定保證兩年期定存利率）；月領依利率 ${(LP_RATE * 100).toFixed(4)}% 攤提，假設購買力每年因通膨縮水 ${Math.round(LP_ASSUMED_INFLATION * 100)}%。`,
+            ],
+            [
+              '健保、醫療與長照',
+              '健保第六類終身繳；老年醫療隨年齡加成，長照以每月固定金額計算。',
+              `健保每月 ${ntd(NHI_CLASS6_MONTHLY)}；預設 ${INITIAL_INPUTS.uplift1Age} 歲醫療 +${INITIAL_INPUTS.uplift1Pct}%、${INITIAL_INPUTS.uplift2Age} 歲 +${INITIAL_INPUTS.uplift2Pct}%，${INITIAL_INPUTS.ltcAge} 歲起長照每月 ${ntd(INITIAL_INPUTS.ltcMonthly)}（偏保守估計，可設 0）。`,
+            ],
+            [
+              '平均壽命（錢比人先走）',
+              '把每條錢用完的模擬路徑乘上「那一年人還在世」的機率，算真正「人還在、錢卻花光」的風險。',
+              '依內政部 114 年全國簡易生命表（男／女分開計算）；60 歲以下與 85 歲以上依 Gompertz 曲線與官方 e(65) 校準。',
+            ],
+          ],
+        },
+        formula: [
+          '勞保月領 = max(投保薪資 × 年資 × 0.775% + 3,000, 投保薪資 × 年資 × 1.55%) × (1 ± 4% × 提前/延後年數)',
+          `國保 B 式月領 = ${NP_INSURED_AMOUNT.toLocaleString('en-US')} × 年資 × 1.3%`,
+          `勞退專戶累積：在職每年 餘額 = (餘額 + min(工資, ${LP_MAX_SALARY.toLocaleString('en-US')}) × (${LP_EMPLOYER_PCT}% + 自提%) × 12) × (1 + 實質報酬)`,
+          `勞退月領 = 請領時專戶餘額 ÷ [(1 − (1 + ${(LP_RATE * 100).toFixed(4)}%)^(−平均餘命)) ÷ ${(LP_RATE * 100).toFixed(4)}%] ÷ 12`,
         ],
       },
     ],
@@ -170,6 +225,9 @@ export function methodNotesVM(dataset) {
       { label: 'UBS Global Investment Returns Yearbook 2026（Dimson、Marsh、Staunton）', url: TW_STOCK_CONSENSUS.url },
       { label: `${US_BREAKEVEN_INFLATION.source}：美國 10 年期損益兩平通膨率`, url: US_BREAKEVEN_INFLATION.url },
       { label: 'Politis & Romano (1994)，The Stationary Bootstrap（區塊重抽）', url: 'https://doi.org/10.1080/01621459.1994.10476870' },
+      { label: '勞動部勞工保險局，勞保老年給付與投保薪資分級表', url: 'https://www.bli.gov.tw/0004839.html' },
+      { label: '勞動部勞工保險局，勞工退休金新制（雇主提繳 6%、自提 0–6% 與月領試算）', url: 'https://www.bli.gov.tw/0004843.html' },
+      { label: '內政部統計處，114 年全國簡易生命表', url: 'https://www.moi.gov.tw/cl.aspx?n=2953' },
       { label: '財政部，個人基本所得額（最低稅負制）', url: 'https://www.etax.nat.gov.tw/etwmain/tax-info/understanding/tax-saving-manual/national/individual-income-tax/6xKrvGR' },
       { label: 'IRS，非美國居民的美國遺產稅', url: 'https://www.irs.gov/individuals/international-taxpayers/some-nonresidents-with-u-s-assets-must-file-estate-tax-returns' },
     ],
