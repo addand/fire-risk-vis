@@ -60,9 +60,9 @@ export function savingsPlanVM({ report, required, inputs, money }) {
     tiles,
     status,
     incomeNote: incomeShareNote(incomeShare),
-    retireLine: `照目前每月存 ${money(now)}，${inputs.retireAge} 歲退休那天的資產：中位數 ${money(rb.p50)}，較差的 10% 低於 ${money(rb.p10)}（今天的購買力）。`,
-    hint: `從 ${inputs.currentAge} 歲到 ${inputs.retireAge - 1} 歲，每年年初存入 12 個月的金額（每年隨物價調整），和退休後一樣照左側的資產配置投資、每年再平衡；退休那年起停止存錢、開始提領。每條模擬路徑的存錢期和退休期用同一段連續的市場報酬，所以「剛退休就遇到股災」的風險也算在裡面。`,
-    habit: '先存再花：發薪日就自動轉帳到投資帳戶，比月底剩多少存多少容易持續；每年固定一天回來，把「目前年齡」和「目前資產」更新成實際數字，對照下方的安全線。',
+    retireLine: `維持現在月存 ${money(now)}，到 ${inputs.retireAge} 歲退休那天，通常能存到約 ${money(rb.p50)}（運氣較差時會少於 ${money(rb.p10)}，以今天物價算）。`,
+    hint: `從 ${inputs.currentAge} 歲存到 ${inputs.retireAge - 1} 歲，每年把存款投入你的股債配置、退休後再逐年提領。同一種市場劇本會連貫「存錢期＋退休期」，連「剛退休就遇股災」的倒楣情況也一併算進去。`,
+    habit: '小習慣：發薪日就自動轉帳存進投資帳戶，比月底剩多少存多少更容易做到；每年挑一天回來更新「目前年齡」和「目前資產」，對照下方的安全線。',
   };
 }
 
@@ -99,7 +99,7 @@ function allocationVM(a, { money }) {
     best,
     current: cur,
     conclusion,
-    caveat: '股票越多，要存的錢通常越少，但資產的起伏也越大：股災時帳面可能少掉三到五成，美股還要再加上匯率的起伏。這個「省下來的錢」只有在跌的時候不賣出才拿得到，請選一個自己跌了也抱得住的組合。存錢期和退休後用同一個組合；範本只是舉例，不是建議。',
+    caveat: '股票比例越高，通常每月要存的錢越少，但遇到股災時帳面可能掉三到五成（美股還會受匯率影響）。只有「跌的時候不恐慌賣掉」才賺得到長期報酬，請選一個你抱得住的組合。',
   };
 }
 
