@@ -1,4 +1,4 @@
-const DEFAULT_MSG = '在右下角「報酬順序風險」左右拖曳刷選頭 10 年報酬，其餘三張圖會即時同步顯示該群路徑；也可在「資產區間帶」拖曳紫色退休線、在「累積耗盡比例」拖曳紫色上限線。';
+const DEFAULT_MSG = '拖曳「報酬順序風險」可四圖連動刷選；移到路徑上可高光比對。';
 
 /**
  * Status bar of the 2×2 linked workbench: says which paths are selected
@@ -17,6 +17,7 @@ export function createCmvBar({ bar, status, clear }, highlight) {
     } else {
       status.textContent = DEFAULT_MSG;
     }
+    status.title = status.textContent;
     const selected = Boolean(grp || p);
     bar.classList.toggle('has-selection', selected);
     clear.hidden = !selected;

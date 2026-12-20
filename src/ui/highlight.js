@@ -6,10 +6,15 @@
 export function createHighlight() {
   const fns = new Set();
   const groupFns = new Set();
+  let current = null;
   let group = null;
   return {
     on: (fn) => fns.add(fn),
-    set: (pathId) => fns.forEach((fn) => fn(pathId)),
+    set: (pathId) => {
+      if (pathId === current) return;
+      current = pathId;
+      fns.forEach((fn) => fn(pathId));
+    },
     onGroup: (fn) => groupFns.add(fn),
     /** @param {{ids:Set<number>, label:string}|null} g */
     setGroup: (g, { silent = false } = {}) => {
