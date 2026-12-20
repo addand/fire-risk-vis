@@ -5,12 +5,18 @@
  *
  * Sources (checked 2026-12):
  * - 勞工保險條例 §58、§58-1：法定請領年齡、年金 A/B 式、提前／延後 ±4%
- * - 勞保投保薪資分級表：最高 45,800 元
+ * - 勞保投保薪資分級表（2026 / 115 年）：第 1 級 29,500 元、最高上限 45,800 元
  * - 國民年金法 §30：A 式 = 月投保金額 × 年資 × 0.65% + 4,049；B 式 = × 1.3%
- * - 勞工退休金條例 §23、§24：60 歲請領，月退休金依年金生命表、平均餘命與利率計算
+ * - 勞工退休金條例 §14、§23、§24：月提繳工資上限 150,000 元、雇主強制提繳 6%、
+ *   勞工自願提繳 0–6%（免計入當年度所得稅）；60 歲請領，月退休金依年金生命表、平均餘命與利率計算
  */
 
+export const LI_MIN_SALARY = 29_500;
 export const LI_MAX_SALARY = 45_800;
+export const LP_MAX_SALARY = 150_000;
+export const LP_EMPLOYER_PCT = 6;
+export const LP_MAX_SELF_PCT = 6;
+export const LP_DEFAULT_REAL_RETURN_PCT = 3;
 export const NP_INSURED_AMOUNT = 21_103;
 export const NP_A_BASE = 4_049;
 export const LI_A_BASE = 3_000;
@@ -72,4 +78,61 @@ export function laborPensionMonthly(balance, remainingYears, rate = LP_RATE) {
   const n = remainingYears;
   const factor = rate === 0 ? n : (1 - (1 + rate) ** -n) / rate;
   return balance / factor / 12;
+}
+
+/**
+ * 勞退新制專戶餘額推估（以今天購買力計）：
+ * 在職期間（contributeYears）每年投入（雇主強制 6% ＋ 勞工自願提繳 0–6%），
+ * 提繳工資上限 150,000 元；退休後至請領年齡（waitYears，如 55 歲退、60 歲領）
+ * 專戶持續依預估實質年化報酬複利。若已退休（contributeYears === 0），直接沿用輸入餘額。
+ */
+export function projectLaborPension({
+  currentBalance = 0,
+  salary = 0,
+  selfPct = 0,
+  contributeYears = 0,
+  waitYears = 0,
+  realReturnPct = LP_DEFAULT_REAL_RETURN_PCT,
+} = {}) {
+  const cappedSalary = Math.min(Math.max(0, salary), LP_MAX_SALARY);
+  const clampedSelf = Math.min(Math.max(0, selfPct), LP_MAX_SELF_PCT);
+  const employerMonthly = cappedSalary * (LP_EMPLOYER_PCT / 100);
+  const selfMonthly = cappedSalary * (clampedSelf / 100);
+  const totalMonthly = employerMonthly + selfMonthly;
+  const annualSelfExempt = selfMonthly * 12;
+  const workYrs = Math.max(0, Math.floor(contributeYears));
+  const gapYrs = Math.max(0, Math.floor(waitYears));
+  let bal = Math.max(0, currentBalance);
+
+  if (workYrs <= 0) {
+    return {
+      projectedBalance: bal,
+      cappedSalary,
+      employerMonthly,
+      selfMonthly,
+      totalMonthly,
+      annualSelfExempt,
+      contributeYears: 0,
+      waitYears: 0,
+    };
+  }
+
+  const r = realReturnPct / 100;
+  const annualContrib = totalMonthly * 12;
+  for (let i = 0; i < workYrs; i++) {
+    bal = (bal + annualContrib) * (1 + r);
+  }
+  for (let i = 0; i < gapYrs; i++) {
+    bal = bal * (1 + r);
+  }
+  return {
+    projectedBalance: bal,
+    cappedSalary,
+    employerMonthly,
+    selfMonthly,
+    totalMonthly,
+    annualSelfExempt,
+    contributeYears: workYrs,
+    waitYears: gapYrs,
+  };
 }

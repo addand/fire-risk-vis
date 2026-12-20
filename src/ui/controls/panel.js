@@ -15,7 +15,8 @@ const PERSONAS = [
     sub: '120萬・月存2.5萬',
     patch: {
       currentAge: 30, savings: 1_200_000, monthlySave: 25_000, monthlyIncome: 60_000,
-      retireAge: 60, spending: 840_000, planEndAge: 95, liYears: 35, lpBalance: 3_500_000,
+      retireAge: 60, spending: 840_000, planEndAge: 95, liYears: 35,
+      lpBalance: 350_000, lpSalary: 60_000, lpSelfPct: 0,
     },
   },
   {
@@ -24,7 +25,8 @@ const PERSONAS = [
     sub: '500萬・月存3萬',
     patch: {
       currentAge: 41, savings: 5_000_000, monthlySave: 30_000, monthlyIncome: 80_000,
-      retireAge: 55, spending: 1_080_000, planEndAge: 95, liYears: 30, lpBalance: 3_000_000,
+      retireAge: 55, spending: 1_080_000, planEndAge: 95, liYears: 30,
+      lpBalance: 1_200_000, lpSalary: 80_000, lpSelfPct: 0,
     },
   },
   {
@@ -33,7 +35,8 @@ const PERSONAS = [
     sub: '2,200萬・60歲退',
     patch: {
       currentAge: 55, savings: 22_000_000, monthlySave: 50_000, monthlyIncome: 120_000,
-      retireAge: 60, spending: 1_200_000, planEndAge: 95, liYears: 35, lpBalance: 4_000_000,
+      retireAge: 60, spending: 1_200_000, planEndAge: 95, liYears: 35,
+      lpBalance: 2_800_000, lpSalary: 120_000, lpSelfPct: 0,
     },
   },
 ];
@@ -176,7 +179,7 @@ function incomeSummary(vm) {
     else if (b.liLump > 0) parts.push(`勞保一次金 ${m(b.liLump)}`);
     if (b.npMonthly > 0) parts.push(`國保 ${m(b.npMonthly)}`);
     if (b.lpLump > 0) parts.push(`勞退一次 ${m(b.lpLump)}`);
-    else if (b.lpMonthly > 0) parts.push(`勞退 ${b.lpAge} 歲起 ${m(b.lpMonthly)}`);
+    else if (b.lpMonthly > 0) parts.push(`勞退 ${b.lpAge} 歲起 ${m(b.lpMonthly)}${i.lpSelfPct > 0 ? `（自提 ${i.lpSelfPct}%）` : ''}`);
   }
   if (i.pensionMonthly > 0) parts.push(`其他 ${i.pensionClaimAge} 歲起 ${m(i.pensionMonthly)}`);
   return parts.length ? `每月：${parts.join('、')}` : '沒有';
@@ -352,7 +355,7 @@ export function renderPanel(root, controller) {
 
   const income = group('退休收入（勞保／國保／勞退）', '每年提領額會先扣掉年金收入；規則照 2026 年現行制度。', (vm) => incomeSummary(vm));
   addTo(twOnly, income, numberField(controller, { key: 'liYears', label: '勞保年資', step: 1, min: 0, max: 50, unit: '年', help: '滿 15 年月領；未滿 15 年法定年齡一次領。' }));
-  addTo(twOnly, income, numberField(controller, { key: 'liSalary', label: '平均月投保薪資', unit: '$', step: 100, min: 0, max: 45800, help: '最高 60 個月平均，上限 45,800 元。' }));
+  addTo(twOnly, income, numberField(controller, { key: 'liSalary', label: '勞保月投保薪資', unit: '$', step: 100, min: 0, max: 45800, help: '2026 年勞保投保薪資第 1 級 29,500 元、最高封頂 45,800 元（實薪超過 45,800 一律以 45,800 計，取最高 60 個月平均）。' }));
   addTo(twOnly, income, numberField(controller, { key: 'liClaimAge', label: '勞保請領年齡', step: 1, min: 55, max: 75, unit: '歲', help: '早領每年 −4%、晚領每年 +4%，各最多 5 年。' }));
   const liLine = derived(income, twOnly);
   const npToggle = h('input', { type: 'checkbox', id: 'f-np', onchange: (e) => controller.update({ npEnabled: e.target.checked }) });
@@ -361,8 +364,11 @@ export function renderPanel(root, controller) {
   syncs.push((inp) => { npToggle.checked = inp.npEnabled; });
   addTo(twOnly, income, numberField(controller, { key: 'npPriorYears', label: '退休前已有的國保年資', step: 1, min: 0, max: 40, unit: '年' }));
   const npLine = derived(income, twOnly);
-  addTo(twOnly, income, numberField(controller, { key: 'lpBalance', label: '勞退專戶（請領時預估）', unit: '$', step: 100000, min: 0, help: '月領為固定名目金額（假設通膨 2%）；一次領在請領年齡入帳。' }));
-  addTo(twOnly, income, segmented(controller, { key: 'lpMode', label: '勞退領法', help: '原則上年滿 60 歲才能請領。', options: [['monthly', '月領'], ['lump', '一次領']] }));
+  addTo(twOnly, income, numberField(controller, { key: 'lpBalance', label: '勞退專戶目前餘額', unit: '$', step: 100000, min: 0, help: '你目前勞退新制個人專戶裡已經有的餘額（可用健保卡／自然人憑證到勞保局 e 化服務查詢）。系統會加上你退休前雇主 6% 與自提金額繼續複利到請領年齡。' }));
+  addTo(twOnly, income, numberField(controller, { key: 'lpSalary', label: '勞退月提繳工資', unit: '$', step: 1000, min: 0, max: 150000, help: '勞退新制月提繳分級表上限 150,000 元（與勞保 45,800 獨立）。雇主每月強制提繳 6%。' }));
+  addTo(twOnly, income, segmented(controller, { key: 'lpSelfPct', label: '勞工自提比例', help: '依《勞工退休金條例》，勞工可在 0%–6% 內自願提繳，自提金額全數免計入當年度綜合所得稅！', options: [[0, '不自提 0%'], [3, '自提 3%'], [6, '自提 6%']] }));
+  addTo(twOnly, income, numberField(controller, { key: 'lpRealReturnPct', label: '勞退基金實質報酬', step: 0.5, min: 0, max: 10, unit: '%/年', help: '新制勞退基金預估長期扣通膨年化報酬（預設保守估 3%，約名目 5% 扣 2% 通膨；法定最低保證為銀行二年期定存利率）。' }));
+  addTo(twOnly, income, segmented(controller, { key: 'lpMode', label: '勞退領法', help: '原則上年滿 60 歲才能請領；年資滿 15 年可選月領或一次領。', options: [['monthly', '月領'], ['lump', '一次領']] }));
   addTo(twOnly, income, numberField(controller, { key: 'laborPensionAge', label: '勞退開始年齡', step: 1, min: 60, max: 80, unit: '歲' }));
   const lpLine = derived(income, twOnly);
   add(income, numberField(controller, { key: 'pensionMonthly', label: '其他退休收入（月）', unit: '$', step: 1000, min: 0, help: '軍公教退休金、房租等，隨物價調整。' }));
@@ -418,9 +424,14 @@ export function renderPanel(root, controller) {
         npLine.textContent = b.npMonthly > 0
           ? `國保年資 ${b.npYears} 年，65 歲起每月約 ${m(b.npMonthly)}${b.npPremiumYears > 0 ? `；${b.npPremiumFrom}–64 歲月繳 1,330 元` : ''}。`
           : '';
+        const contribNote = b.lpContributeYears > 0 && (b.lpEmployerMonthly > 0 || b.lpSelfMonthly > 0)
+          ? `雇主 6%（${m(b.lpEmployerMonthly)}/月）${b.lpSelfMonthly > 0 ? `＋自提 ${inp.lpSelfPct}%（${m(b.lpSelfMonthly)}/月，每年免稅額 ${m(b.lpAnnualSelfExempt)}）` : ''} → ${b.lpAge} 歲預估專戶 ${m(b.lpProjectedBalance)}；`
+          : '';
         lpLine.textContent = b.lpLump > 0
-          ? `${b.lpAge} 歲一次領 ${m(b.lpLump)}。`
-          : b.lpMonthly > 0 ? `${b.lpAge} 歲起每月約 ${m(b.lpMonthly)}，領約 ${b.lpYears} 年。` : '';
+          ? `${contribNote}${b.lpAge} 歲一次領 ${m(b.lpLump)}。`
+          : b.lpMonthly > 0
+            ? `${contribNote}${b.lpAge} 歲起月領約 ${m(b.lpMonthly)}，領約 ${b.lpYears} 年（領完為止）。`
+            : '';
       }
       upLine.textContent = inp.upliftEnabled
         ? `換算：${inp.uplift1Age} 歲起醫療月多 ${m((inp.spending * inp.uplift1Pct) / 100 / 12)}，${inp.uplift2Age} 歲起月多 ${m((inp.spending * inp.uplift2Pct) / 100 / 12)}${inp.ltcMonthly > 0 ? `；長照 ${inp.ltcAge} 歲起月 ${m(inp.ltcMonthly)}` : ''}。`
