@@ -48,7 +48,7 @@ export function createFeasibilityMap(root, controller) {
       if (root.offsetParent === null) return;
       if (vm.explore && !f) {
         card(root, {
-          eyebrow: 'V8　退休可行性等值線地圖',
+          eyebrow: '退休可行性等值線地圖',
           title: '這個設定下算不出可行性地圖',
           hint: '常見原因是歷史資料不夠長：可改用區塊拔靴或縮短規劃年齡。',
         });
@@ -60,7 +60,7 @@ export function createFeasibilityMap(root, controller) {
       const tradeText = trade ? `在 ${Math.round(f.target * 100)}% 等值線附近：每晚 1 年退休 ≈ 每月多花 ${vm.money(Math.round(trade / 100) * 100)}。` : '';
 
       const { svg, width, hintEl } = card(root, {
-        eyebrow: 'V8　退休可行性等值線地圖（Marching Squares）',
+        eyebrow: '退休可行性等值線地圖（Marching Squares）',
         title: f.conclusion,
         hint: `紫線 = ${Math.round(f.target * 100)}% 目標等值線，可直接拖曳黑點（或點擊格子）改變退休年齡與支出。${tradeText}`,
         details: `以 Marching Squares（d3.contours）從二維成功率網格抽出平滑等值線（85%、90%、95%、99% 與目標值）。${f.assumption}`,

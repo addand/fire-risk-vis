@@ -11,4 +11,7 @@ export const RETIRE_TODAY_TW = Object.freeze({
   savings: 30_000_000,
   monthlySave: 0,
   spending: 1_200_000,
+  lpBalance: 3_000_000,
+  lpSalary: 0,
+  lpSelfPct: 0,
 });

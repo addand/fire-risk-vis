@@ -8,6 +8,7 @@ import {
   feasibilityGrid,
   sensitivity,
   sequenceExperiment,
+  sequenceExperiments,
   shiftStockReturns,
   atRetireAge,
   buildSequences,
@@ -37,6 +38,16 @@ describe('return-order experiment (review P1)', () => {
   });
   it('returns null when the plan is longer than the data', () => {
     expect(sequenceExperiment(tw, { ...inp, retireAge: 30, planEndAge: 100 })).toBeNull();
+  });
+  it('presets (4%/6%/8%) hit their target CAGR and steady matches reordered orders without withdrawals', () => {
+    const ex = sequenceExperiments(tw, inp);
+    expect(ex.defaultPreset).toBe('neutral');
+    for (const p of ex.presets) {
+      const run = ex.byPreset.get(p.id);
+      expect(run.annualized).toBeCloseTo(p.rate, 6);
+      const ends = run.orders.map((o) => o.noWithdrawals.end);
+      for (const v of ends) expect(v).toBeCloseTo(ends[0], 1);
+    }
   });
 });
 

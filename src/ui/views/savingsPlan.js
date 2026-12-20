@@ -20,7 +20,7 @@ export function createSavingsPlan(root, controller) {
       if (root.offsetParent === null) return;
       const s = vm.savings;
       root.innerHTML = '';
-      root.append(el('div', 'eyebrow', 'V11　從現在開始的存錢計畫'), el('h3', null, s.title));
+      root.append(el('div', 'eyebrow', '從現在開始的存錢計畫'), el('h3', null, s.title));
       if (!s.active) {
         root.classList.remove('stale');
         root.append(el('p', 'hint', s.hint));

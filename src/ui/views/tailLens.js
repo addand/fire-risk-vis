@@ -40,7 +40,7 @@ export function createTailLens(root, highlight) {
     if (groupNote && vm) {
       if (grp) {
         const matched = vm.tail.tail.filter((p) => grp.ids.has(p.pathIndex)).length;
-        groupNote.text(`V6 選取群組中包含 ${matched} 條尾端路徑`);
+        groupNote.text(`刷選群組中包含 ${matched} 條尾端路徑`);
       } else {
         groupNote.text('');
       }
@@ -57,10 +57,10 @@ export function createTailLens(root, highlight) {
     if (!vm || root.offsetParent === null) return;
     const t = vm.tail;
     const { svg, width, height } = card(root, {
-      eyebrow: vm.titles?.v2.eyebrow ?? 'V2　尾端放大鏡',
-      title: vm.titles?.v2.title ?? 'V2　尾端放大鏡：最壞的情況長什麼樣子？',
-      hint: '聚焦區間外最差路徑，橘色 ✕ = 資金耗盡年齡；移到線上可與 V1、V6 同步高光。',
-      details: '背景淡色帶沿用 V1 的 90%/50% 區間與中位數，縱軸改以最差路徑的範圍為主，避免右尾極高資產壓扁下行風險。所有耗盡路徑皆不取樣逐條繪製。',
+      eyebrow: vm.titles?.v2.eyebrow ?? '尾端放大鏡',
+      title: vm.titles?.v2.title ?? '最壞的情況長什麼樣子？',
+      hint: '聚焦區間外最差路徑，橘色 ✕ = 資金耗盡年齡；移到線上可與其他圖表同步高光。',
+      details: '背景淡色帶沿用資產區間帶的 90%/50% 區間與中位數，縱軸改以最差路徑的範圍為主，避免右尾極高資產壓扁下行風險。所有耗盡路徑皆不取樣逐條繪製。',
       height: 290,
     });
     const W = width();

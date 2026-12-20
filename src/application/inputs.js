@@ -7,9 +7,11 @@ import {
   laborInsuranceLumpSum,
   nationalPensionMonthly,
   laborPensionMonthly,
+  projectLaborPension,
   NHI_CLASS6_MONTHLY,
   NP_PREMIUM_MONTHLY,
   LP_ASSUMED_INFLATION,
+  LP_DEFAULT_REAL_RETURN_PCT,
 } from '../domain/taiwanBenefits.js';
 import { lifeExpectancy } from '../domain/lifeTable.js';
 
@@ -67,7 +69,10 @@ export const DEFAULT_INPUTS = Object.freeze({
   liClaimAge: 65, // 勞保老年年金開始請領年齡
   npEnabled: false, // 提早退休後加保國保
   npPriorYears: 0, // 退休前已有的國保年資
-  lpBalance: 0, // 勞退個人專戶在請領時的預估餘額
+  lpBalance: 0, // 勞退個人專戶目前餘額（已退休無存錢期時則為請領時餘額）
+  lpSalary: 0, // 勞退月提繳工資（上限 150,000，雇主固定提繳 6%）
+  lpSelfPct: 0, // 勞工自願提繳比例（0–6%，免計入當年度所得稅）
+  lpRealReturnPct: LP_DEFAULT_REAL_RETURN_PCT, // 勞退基金預估實質年化報酬（預設 3%）
   laborPensionAge: 60,
   lpMode: 'monthly', // 'monthly' 月領 | 'lump' 一次領（在請領年齡、至少 60 歲才入帳）
   nhiMonthly: 0, // 健保第六類保費（月）
@@ -103,7 +108,10 @@ export const TAIWAN_OVERRIDES = Object.freeze({
   ...FORWARD_PRESETS[0].patch,
   liYears: 30,
   npEnabled: true,
-  lpBalance: 3_000_000,
+  lpBalance: 1_200_000,
+  lpSalary: 80_000,
+  lpSelfPct: 0,
+  lpRealReturnPct: LP_DEFAULT_REAL_RETURN_PCT,
   nhiMonthly: NHI_CLASS6_MONTHLY,
   upliftEnabled: true,
   ltcMonthly: 22_000, // 家總調查平均每月約 21,923 元
@@ -162,12 +170,27 @@ export function taiwanBenefits(inp) {
   const npMonthly = nationalPensionMonthly({ years: npYears, hasOtherOldAgeBenefit: liAtStatutory > 0 || liLump > 0 });
   const lpAge = Math.max(inp.laborPensionAge, inp.retireAge, 60);
   const lpYears = Math.round(lifeExpectancy('all', lpAge));
-  const lpLump = inp.lpMode === 'lump' ? Math.max(0, inp.lpBalance) : 0;
-  const lpMonthly = lpLump > 0 ? 0 : laborPensionMonthly(inp.lpBalance, lpYears);
+  const curAge = inp.currentAge ?? inp.retireAge;
+  const lpProj = projectLaborPension({
+    currentBalance: inp.lpBalance ?? 0,
+    salary: inp.lpSalary ?? 0,
+    selfPct: inp.lpSelfPct ?? 0,
+    contributeYears: Math.max(0, inp.retireAge - curAge),
+    waitYears: Math.max(0, lpAge - inp.retireAge),
+    realReturnPct: inp.lpRealReturnPct ?? LP_DEFAULT_REAL_RETURN_PCT,
+  });
+  const lpProjectedBalance = lpProj.projectedBalance;
+  const lpLump = inp.lpMode === 'lump' ? Math.max(0, lpProjectedBalance) : 0;
+  const lpMonthly = lpLump > 0 ? 0 : laborPensionMonthly(lpProjectedBalance, lpYears);
   return {
     statutoryAge, liClaimAge, liAtStatutory, liMonthly, liLump, liLumpAge,
     npYears, npMonthly, npPremiumFrom, npPremiumYears,
     lpAge, lpYears, lpMonthly, lpLump,
+    lpProjectedBalance,
+    lpEmployerMonthly: lpProj.employerMonthly,
+    lpSelfMonthly: lpProj.selfMonthly,
+    lpAnnualSelfExempt: lpProj.annualSelfExempt,
+    lpContributeYears: lpProj.contributeYears,
   };
 }
 

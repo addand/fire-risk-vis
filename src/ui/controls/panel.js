@@ -15,7 +15,8 @@ const PERSONAS = [
     sub: '120萬・月存2.5萬',
     patch: {
       currentAge: 30, savings: 1_200_000, monthlySave: 25_000, monthlyIncome: 60_000,
-      retireAge: 60, spending: 840_000, planEndAge: 95, liYears: 35, lpBalance: 3_500_000,
+      retireAge: 60, spending: 840_000, planEndAge: 95, liYears: 35,
+      lpBalance: 350_000, lpSalary: 60_000, lpSelfPct: 0,
     },
   },
   {
@@ -24,7 +25,8 @@ const PERSONAS = [
     sub: '500萬・月存3萬',
     patch: {
       currentAge: 41, savings: 5_000_000, monthlySave: 30_000, monthlyIncome: 80_000,
-      retireAge: 55, spending: 1_080_000, planEndAge: 95, liYears: 30, lpBalance: 3_000_000,
+      retireAge: 55, spending: 1_080_000, planEndAge: 95, liYears: 30,
+      lpBalance: 1_200_000, lpSalary: 80_000, lpSelfPct: 0,
     },
   },
   {
@@ -33,7 +35,8 @@ const PERSONAS = [
     sub: '2,200萬・60歲退',
     patch: {
       currentAge: 55, savings: 22_000_000, monthlySave: 50_000, monthlyIncome: 120_000,
-      retireAge: 60, spending: 1_200_000, planEndAge: 95, liYears: 35, lpBalance: 4_000_000,
+      retireAge: 60, spending: 1_200_000, planEndAge: 95, liYears: 35,
+      lpBalance: 2_800_000, lpSalary: 120_000, lpSelfPct: 0,
     },
   },
 ];
@@ -176,7 +179,7 @@ function incomeSummary(vm) {
     else if (b.liLump > 0) parts.push(`勞保一次金 ${m(b.liLump)}`);
     if (b.npMonthly > 0) parts.push(`國保 ${m(b.npMonthly)}`);
     if (b.lpLump > 0) parts.push(`勞退一次 ${m(b.lpLump)}`);
-    else if (b.lpMonthly > 0) parts.push(`勞退 ${b.lpAge} 歲起 ${m(b.lpMonthly)}`);
+    else if (b.lpMonthly > 0) parts.push(`勞退 ${b.lpAge} 歲起 ${m(b.lpMonthly)}${i.lpSelfPct > 0 ? `（自提 ${i.lpSelfPct}%）` : ''}`);
   }
   if (i.pensionMonthly > 0) parts.push(`其他 ${i.pensionClaimAge} 歲起 ${m(i.pensionMonthly)}`);
   return parts.length ? `每月：${parts.join('、')}` : '沒有';
@@ -236,7 +239,7 @@ export function renderPanel(root, controller) {
   });
 
   // Goal section
-  const goal = section('安全目標', '所有圖上的紫色門檻線與頁首結論句都依這裡計算；也可直接在 V3／V4 圖上上下拖曳紫線。');
+  const goal = section('安全目標', '所有圖上的紫色門檻線與頁首結論句都依這裡計算；也可直接在「累積耗盡比例」或「提領額與成功率」圖上上下拖曳紫線。');
   const riskBtns = Object.values(RISK_PROFILES).map((p) =>
     h('button', { type: 'button', class: 'risk', onclick: () => controller.update({ riskProfile: p.id }) },
       h('strong', {}, p.label), h('span', {}, `${Math.round(p.target * 100)}%`)),
@@ -254,38 +257,49 @@ export function renderPanel(root, controller) {
     { key: 'currentAge', label: '目前年齡', step: 1, min: 18, max: 80, sliderMin: 22, sliderMax: 65, unit: '歲', help: '模擬從這個年齡開始，並推算出生年決定勞保法定年齡。填成和退休年齡一樣即為「今天退休」。' },
     { key: 'savings', label: '目前資產', unit: '$', step: 100000, min: 0, sliderMin: 0, sliderMax: 30_000_000, sliderStep: 500_000, help: '今天可投資資產（股、債、ETF、定存），不含自住房與勞退專戶。' },
     { key: 'monthlySave', label: '目前每月存', unit: '$', step: 1000, min: 0, sliderMin: 0, sliderMax: 150_000, sliderStep: 2000, help: '退休前每月投入金額（今天購買力，隨物價調整），退休年起停止。' },
-    { key: 'retireAge', label: '退休年齡', step: 1, min: 20, max: 80, sliderMin: 40, sliderMax: 70, unit: '歲', help: '也可直接在「風險診斷台」V1 圖上左右拖曳紫色退休線。' },
+    { key: 'retireAge', label: '退休年齡', step: 1, min: 20, max: 80, sliderMin: 40, sliderMax: 70, unit: '歲', help: '也可直接在「風險診斷台」的資產區間帶上左右拖曳紫色退休線。' },
     { key: 'spending', label: '退休年支出', unit: '$', step: 10000, min: 0, sliderMin: 360_000, sliderMax: 2_400_000, sliderStep: 60_000, help: '退休第 1 年基本支出（今天購買力），之後隨 CPI 調整；不含保費與老年加成。' },
     { key: 'planEndAge', label: '規劃到幾歲', step: 1, min: 50, max: 115, sliderMin: 75, sliderMax: 105, unit: '歲', help: '模擬終點年齡；下方會提示生命表只剩 5% 在世的年齡。' },
   ];
   for (const f of coreSliders) add(now, sliderNumberField(controller, f));
   add(now, numberField(controller, { key: 'monthlyIncome', label: '每月稅後收入', unit: '$', step: 1000, min: 0, help: '選填，用來換算儲蓄率。填 0 就不顯示。' }));
-  add(now, numberField(controller, { key: 'checkAge', label: '檢查年齡', help: '在 V3 看「到幾歲為止有多少比例耗盡」，留空 = 規劃終點；也可直接拖曳 V3 游標。', min: 30, max: 120, step: 1, unit: '歲' }));
+  add(now, numberField(controller, { key: 'checkAge', label: '檢查年齡', help: '在「累積耗盡比例」看「到幾歲為止有多少比例耗盡」，留空 = 規劃終點；也可直接拖曳圖上黑色游標。', min: 30, max: 120, step: 1, unit: '歲' }));
   addTo(twOnly, now, segmented(controller, { key: 'sex', label: '生命表', help: '內政部 114 年簡易生命表，用來算「錢比人先走」。女性平均餘命較長，較保守。', options: [['female', '女性'], ['male', '男性']] }));
   const endHint = derived(now, twOnly);
 
   // Collapsible: Data & Simulation method (moved to progressive disclosure!)
-  const data = group('模擬方法與報酬假設', null, (vm) => {
+  const data = group('模擬方法與未來報酬估法', null, (vm) => {
     const i = vm.inputs;
     const src = SOURCE_LABELS[i.source] ?? i.source;
     const mode = i.returnMode === 'forward'
-      ? `前瞻（${matchingPreset(i)?.label ?? '自訂'}）`
-      : '歷史報酬';
+      ? `機構保守預估（${matchingPreset(i)?.label ?? '自訂'}）`
+      : '照過去 50 年（偏樂觀）';
     return `${src}・${mode}`;
   });
   add(data, segmented(controller, {
     key: 'source', label: '模擬方式',
-    help: '資料為 1975–2025 台灣投資人新台幣報酬（51 年）。區塊拔靴（預設）：5 年為區塊重抽 2,000 條路徑保留跨資產相關與股災。t 分布：多變量 Student-t 獨立抽樣，會出現比歷史更極端年份。歷史循環：Bengen 1994 滾動歷史。',
+    help: '資料為 1975–2025 台灣投資人新台幣報酬（51 年）。區塊拔靴（預設）：5 年為區塊重抽 2,000 種劇本保留真實股災。t 分布：厚尾隨機抽樣。歷史循環：逐年滾動回測。',
     options: [['mc', '區塊拔靴'], ['student', 't 分布'], ['historical', '歷史循環']],
   }));
   const tRow = numberField(controller, { key: 'tDf', label: 't 分布自由度', step: 1, min: 3, max: 30, help: '越小尾巴越厚（極端年份越常出現）；5 為金融報酬常用值，30 接近常態。' });
   add(data, tRow);
   syncs.push((inp) => { tRow.row.hidden = inp.source !== 'student'; });
-  add(data, segmented(controller, {
-    key: 'returnMode', label: '報酬假設',
-    help: '歷史：照 1975–2025 真實報酬（台股實質 11.5% 偏高）。前瞻：保留歷史漲跌形狀與股災，但把長期平均實質報酬平移到機構前瞻水準。',
-    options: [['historical', '歷史'], ['forward', '前瞻']],
-  }));
+
+  // Return-assumption cards with concrete return numbers so users immediately know what each mode assumes
+  const histModeSub = h('span', {}, '1975–2025 實際漲跌（台股 ~11.5%／美股 ~9.3%）');
+  const fwdModeSub = h('span', {}, '');
+  const histModeBtn = h('button', { type: 'button', class: 'risk tpl', onclick: () => controller.update({ returnMode: 'historical' }) },
+    h('strong', {}, '照過去 50 年（偏樂觀）'), histModeSub);
+  const fwdModeBtn = h('button', { type: 'button', class: 'risk tpl', onclick: () => controller.update({ returnMode: 'forward' }) },
+    h('strong', {}, '機構保守預估（偏保守）'), fwdModeSub);
+  data.append(h('div', { class: 'field' },
+    h('span', { class: 'label' }, '未來報酬怎麼估', helpBadge('「照過去 50 年」直接照 1975–2025 真實歷史報酬跑，但過去包含台灣經濟高成長期，可能偏樂觀；「機構保守預估」保留歷史股災與波動，只把長期平均報酬調降到 J.P. Morgan / Vanguard 的前瞻預測。')),
+    h('div', { class: 'risks tpls' }, histModeBtn, fwdModeBtn)));
+  syncs.push((inp) => {
+    histModeBtn.setAttribute('aria-pressed', String(inp.returnMode !== 'forward'));
+    fwdModeBtn.setAttribute('aria-pressed', String(inp.returnMode === 'forward'));
+    fwdModeSub.textContent = `美股 ${inp.fwdUsStockPct}%・台股 ${inp.fwdStockPct}%・美債 ${inp.fwdBondPct}%（扣通膨）`;
+  });
   const presetBtns = FORWARD_PRESETS.map((p) =>
     h('button', { type: 'button', class: 'risk tpl', onclick: () => controller.update(p.patch) },
       h('strong', {}, p.label), h('span', {}, `${p.tone}：美股 ${p.patch.fwdUsStockPct}／台股 ${p.patch.fwdStockPct}／美債 ${p.patch.fwdBondPct}`)),
@@ -341,7 +355,7 @@ export function renderPanel(root, controller) {
 
   const income = group('退休收入（勞保／國保／勞退）', '每年提領額會先扣掉年金收入；規則照 2026 年現行制度。', (vm) => incomeSummary(vm));
   addTo(twOnly, income, numberField(controller, { key: 'liYears', label: '勞保年資', step: 1, min: 0, max: 50, unit: '年', help: '滿 15 年月領；未滿 15 年法定年齡一次領。' }));
-  addTo(twOnly, income, numberField(controller, { key: 'liSalary', label: '平均月投保薪資', unit: '$', step: 100, min: 0, max: 45800, help: '最高 60 個月平均，上限 45,800 元。' }));
+  addTo(twOnly, income, numberField(controller, { key: 'liSalary', label: '勞保月投保薪資', unit: '$', step: 100, min: 0, max: 45800, help: '2026 年勞保投保薪資第 1 級 29,500 元、最高封頂 45,800 元（實薪超過 45,800 一律以 45,800 計，取最高 60 個月平均）。' }));
   addTo(twOnly, income, numberField(controller, { key: 'liClaimAge', label: '勞保請領年齡', step: 1, min: 55, max: 75, unit: '歲', help: '早領每年 −4%、晚領每年 +4%，各最多 5 年。' }));
   const liLine = derived(income, twOnly);
   const npToggle = h('input', { type: 'checkbox', id: 'f-np', onchange: (e) => controller.update({ npEnabled: e.target.checked }) });
@@ -350,8 +364,11 @@ export function renderPanel(root, controller) {
   syncs.push((inp) => { npToggle.checked = inp.npEnabled; });
   addTo(twOnly, income, numberField(controller, { key: 'npPriorYears', label: '退休前已有的國保年資', step: 1, min: 0, max: 40, unit: '年' }));
   const npLine = derived(income, twOnly);
-  addTo(twOnly, income, numberField(controller, { key: 'lpBalance', label: '勞退專戶（請領時預估）', unit: '$', step: 100000, min: 0, help: '月領為固定名目金額（假設通膨 2%）；一次領在請領年齡入帳。' }));
-  addTo(twOnly, income, segmented(controller, { key: 'lpMode', label: '勞退領法', help: '原則上年滿 60 歲才能請領。', options: [['monthly', '月領'], ['lump', '一次領']] }));
+  addTo(twOnly, income, numberField(controller, { key: 'lpBalance', label: '勞退專戶目前餘額', unit: '$', step: 100000, min: 0, help: '你目前勞退新制個人專戶裡已經有的餘額（可用健保卡／自然人憑證到勞保局 e 化服務查詢）。系統會加上你退休前雇主 6% 與自提金額繼續複利到請領年齡。' }));
+  addTo(twOnly, income, numberField(controller, { key: 'lpSalary', label: '勞退月提繳工資', unit: '$', step: 1000, min: 0, max: 150000, help: '勞退新制月提繳分級表上限 150,000 元（與勞保 45,800 獨立）。雇主每月強制提繳 6%。' }));
+  addTo(twOnly, income, segmented(controller, { key: 'lpSelfPct', label: '勞工自提比例', help: '依《勞工退休金條例》，勞工可在 0%–6% 內自願提繳，自提金額全數免計入當年度綜合所得稅！', options: [[0, '不自提 0%'], [3, '自提 3%'], [6, '自提 6%']] }));
+  addTo(twOnly, income, numberField(controller, { key: 'lpRealReturnPct', label: '勞退基金實質報酬', step: 0.5, min: 0, max: 10, unit: '%/年', help: '新制勞退基金預估長期扣通膨年化報酬（預設保守估 3%，約名目 5% 扣 2% 通膨；法定最低保證為銀行二年期定存利率）。' }));
+  addTo(twOnly, income, segmented(controller, { key: 'lpMode', label: '勞退領法', help: '原則上年滿 60 歲才能請領；年資滿 15 年可選月領或一次領。', options: [['monthly', '月領'], ['lump', '一次領']] }));
   addTo(twOnly, income, numberField(controller, { key: 'laborPensionAge', label: '勞退開始年齡', step: 1, min: 60, max: 80, unit: '歲' }));
   const lpLine = derived(income, twOnly);
   add(income, numberField(controller, { key: 'pensionMonthly', label: '其他退休收入（月）', unit: '$', step: 1000, min: 0, help: '軍公教退休金、房租等，隨物價調整。' }));
@@ -407,9 +424,14 @@ export function renderPanel(root, controller) {
         npLine.textContent = b.npMonthly > 0
           ? `國保年資 ${b.npYears} 年，65 歲起每月約 ${m(b.npMonthly)}${b.npPremiumYears > 0 ? `；${b.npPremiumFrom}–64 歲月繳 1,330 元` : ''}。`
           : '';
+        const contribNote = b.lpContributeYears > 0 && (b.lpEmployerMonthly > 0 || b.lpSelfMonthly > 0)
+          ? `雇主 6%（${m(b.lpEmployerMonthly)}/月）${b.lpSelfMonthly > 0 ? `＋自提 ${inp.lpSelfPct}%（${m(b.lpSelfMonthly)}/月，每年免稅額 ${m(b.lpAnnualSelfExempt)}）` : ''} → ${b.lpAge} 歲預估專戶 ${m(b.lpProjectedBalance)}；`
+          : '';
         lpLine.textContent = b.lpLump > 0
-          ? `${b.lpAge} 歲一次領 ${m(b.lpLump)}。`
-          : b.lpMonthly > 0 ? `${b.lpAge} 歲起每月約 ${m(b.lpMonthly)}，領約 ${b.lpYears} 年。` : '';
+          ? `${contribNote}${b.lpAge} 歲一次領 ${m(b.lpLump)}。`
+          : b.lpMonthly > 0
+            ? `${contribNote}${b.lpAge} 歲起月領約 ${m(b.lpMonthly)}，領約 ${b.lpYears} 年（領完為止）。`
+            : '';
       }
       upLine.textContent = inp.upliftEnabled
         ? `換算：${inp.uplift1Age} 歲起醫療月多 ${m((inp.spending * inp.uplift1Pct) / 100 / 12)}，${inp.uplift2Age} 歲起月多 ${m((inp.spending * inp.uplift2Pct) / 100 / 12)}${inp.ltcMonthly > 0 ? `；長照 ${inp.ltcAge} 歲起月 ${m(inp.ltcMonthly)}` : ''}。`

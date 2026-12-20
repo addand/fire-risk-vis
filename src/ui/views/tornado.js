@@ -14,7 +14,7 @@ export function createTornado(root) {
       markStale(root, !vm.explore);
       if (root.offsetParent === null) return;
       if (vm.explore && !t) {
-        card(root, { eyebrow: 'V9　敏感度：哪個假設最影響結果', title: '這個設定下算不出敏感度', hint: '常見原因是歷史資料不夠長：可改用 Monte Carlo 或縮短規劃年齡。' });
+        card(root, { eyebrow: '敏感度分析', title: '這個設定下算不出敏感度', hint: '常見原因是歷史資料不夠長：可改用區塊拔靴或縮短規劃年齡。' });
         return;
       }
       if (!t) return;
@@ -22,7 +22,7 @@ export function createTornado(root) {
       // on a phone the factor name goes on its own line above the bar, so the bars get the full width
       const rowH = narrow ? 46 : 30;
       const { svg, width } = card(root, {
-        eyebrow: 'V9　敏感度分析',
+        eyebrow: '敏感度分析',
         title: t.conclusion,
         hint: `中線 = 目前成功率 ${(t.base * 100).toFixed(1)}%，條越長影響越大；藍色標記為你能主動決定的槓桿。`,
         details: '單因子敏感度（Tornado chart）：每一列只變動一個假設至較不利（左橘）與較有利（右藍）水準，其餘固定不變，依對成功率的總擺幅由大到小排序。',

@@ -41,8 +41,8 @@ export function createWithdrawalCurve(root, controller = null) {
 
       const c = vm.curve;
       const { svg, width, height } = card(root, {
-        eyebrow: vm.titles?.v4.eyebrow ?? 'V4　提領率與成功率',
-        title: vm.titles?.v4.title ?? 'V4　提領率與成功率：每年最多能花多少？',
+        eyebrow: vm.titles?.v4.eyebrow ?? '提領額與成功率',
+        title: vm.titles?.v4.title ?? '每年最多能花多少？',
         hint: '上下拖曳紫色目標線，即時反推該成功率下的最高基本支出；黑點為目前設定。',
         details: `橫軸為基本支出率（每年基本支出 ÷ ${c.basisLabel ?? '退休時資產'}），不含保費與老年加成。淺藍帶為 Monte Carlo 90% Wilson 信賴區間；${prev ? '灰色虛線為改設定之前的曲線。' : ''}縱軸不從 0 開始（以斷軸記號標示），以便看清目標附近的斜率變化。`,
         height: 290,

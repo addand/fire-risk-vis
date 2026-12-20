@@ -26,7 +26,7 @@ function vm(overrides = {}) {
 describe('conclusion titles', () => {
   const t = chartTitles(vm());
   it('keeps the chart name as a small label', () => {
-    expect(t.v3.eyebrow).toMatch(/^V3/);
+    expect(t.v3.eyebrow).toBe('累積耗盡比例');
   });
   it('states each chart\'s answer for the current settings', () => {
     expect(t.v1.title).toBe('95 歲時，一半的情況資產還有 500萬 以上；最差 5% 的情況已經用完');

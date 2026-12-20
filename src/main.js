@@ -10,6 +10,7 @@ import { decodeHash, encodeHash } from './adapters/state/urlState.js';
 import { INITIAL_INPUTS } from './application/inputs.js';
 import { renderPanel } from './ui/controls/panel.js';
 import { createHighlight } from './ui/highlight.js';
+import { showTooltip, hideTooltip } from './ui/tooltip.js';
 import { createIconArray } from './ui/views/common.js';
 import { renderSummary } from './ui/views/summaryView.js';
 import { createFanChart } from './ui/views/fanChart.js';
@@ -80,7 +81,7 @@ tabButtons.forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab
 const cmvStatus = document.getElementById('cmv-status');
 const cmvClear = document.getElementById('cmv-clear');
 const cmvBar = document.getElementById('cmv-bar');
-const DEFAULT_CMV_MSG = '在右下角 V6 左右拖曳刷選「頭 10 年報酬」，左上 V1、右上 V2 與左下 V3 會即時同步顯示該群路徑；也可在 V1 拖曳紫色退休線、在 V3 拖曳紫色上限線。';
+const DEFAULT_CMV_MSG = '在右下角「報酬順序風險」左右拖曳刷選頭 10 年報酬，其餘三張圖會即時同步顯示該群路徑；也可在「資產區間帶」拖曳紫色退休線、在「累積耗盡比例」拖曳紫色上限線。';
 
 function updateCmvBar(pathId = null) {
   const grp = highlight.group;
@@ -116,7 +117,7 @@ function renderKpiBar(vm) {
   const req = vm.snapshot.required;
   const maxMonth = vm.snapshot.maxSpending / 12;
   const ruinAge = vm.snapshot.medianRuinAge;
-  const modeLabel = vm.inputs.returnMode === 'forward' ? '前瞻報酬' : '歷史報酬';
+  const modeLabel = vm.inputs.returnMode === 'forward' ? '機構保守預估' : '照過去50年';
 
   bar.innerHTML = '';
   const iconWrap = document.createElement('div');
@@ -156,10 +157,29 @@ function renderKpiBar(vm) {
   }
   bar.append(metrics);
 
+  const badges = document.createElement('div');
+  badges.className = 'kpi-badges';
+
+  const isReal = vm.inputs.display !== 'nominal';
+  const inflBtn = document.createElement('button');
+  inflBtn.type = 'button';
+  inflBtn.className = `kpi-infl${isReal ? '' : ' is-nominal'}`;
+  inflBtn.textContent = isReal ? '已扣通膨・今天物價' : '未扣通膨・帳面金額';
+  const inflTip = isReal
+    ? '<strong>實質購買力（預設）</strong><br>所有金額已扣掉歷年物價上漲（CPI），以「今天買得到多少東西」來算。<br><small>點一下可切換為未扣通膨的帳面金額</small>'
+    : '<strong>名目帳面金額</strong><br>未來存摺上看到的數字（未扣掉通膨縮水）。<br><small>點一下可切回「已扣通膨・今天物價」</small>';
+  inflBtn.addEventListener('mouseenter', (e) => showTooltip(e, inflTip));
+  inflBtn.addEventListener('mouseleave', hideTooltip);
+  inflBtn.addEventListener('click', () => {
+    hideTooltip();
+    controller.update({ display: isReal ? 'nominal' : 'real' });
+  });
+
   const badge = document.createElement('span');
   badge.className = `kpi-mode${workerBusy ? ' busy' : ''}`;
   badge.textContent = workerBusy ? '運算中…' : `${modeLabel}・${vm.inputs.retireAge}歲退`;
-  bar.append(badge);
+  badges.append(inflBtn, badge);
+  bar.append(badges);
 }
 
 controller.subscribeStatus(({ busy }) => {
@@ -167,7 +187,7 @@ controller.subscribeStatus(({ busy }) => {
   const badge = document.querySelector('#kpi-bar .kpi-mode');
   if (badge && lastVm) {
     badge.classList.toggle('busy', busy);
-    const modeLabel = lastVm.inputs.returnMode === 'forward' ? '前瞻報酬' : '歷史報酬';
+    const modeLabel = lastVm.inputs.returnMode === 'forward' ? '機構保守預估' : '照過去50年';
     badge.textContent = busy ? '運算中…' : `${modeLabel}・${lastVm.inputs.retireAge}歲退`;
   }
 });
@@ -222,7 +242,7 @@ function renderFooter(el, vm) {
     <p class="disclaimer"><strong>本網站是資訊視覺化課程的研究原型，不構成投資、保險或退休規劃建議。</strong>結果是依你輸入的假設算出的模擬，不保證未來報酬；重大決定請諮詢合格專業人士。</p>
     <p>資料：${data}</p>
     ${rules ? `<p>制度假設：${rules}</p>` : ''}
-    <p>前瞻報酬假設參考 J.P. Morgan 2027 LTCMA 與 Vanguard 2026 展望；完整方法與 15 篇參考文獻見<a href="./learn.html">方法與資料</a>。</p>`;
+    <p>前瞻報酬假設參考 J.P. Morgan 2027 LTCMA 與 Vanguard 2026 展望（台股採長期股票實質共識 5%）。</p>`;
 }
 
 // Redraw whenever the views container changes width (viewport resize, pane toggle, scrollbar)

@@ -5,6 +5,8 @@ import {
   laborInsuranceLumpSum,
   nationalPensionMonthly,
   laborPensionMonthly,
+  projectLaborPension,
+  LP_MAX_SALARY,
 } from '../../src/domain/taiwanBenefits.js';
 
 describe('勞保老年年金', () => {
@@ -43,5 +45,19 @@ describe('勞退月退休金', () => {
     const m = laborPensionMonthly(3_000_000, 25);
     expect(m * 12 * 25).toBeGreaterThan(3_000_000); // interest makes the total exceed the balance
     expect(laborPensionMonthly(3_000_000, 25, 0)).toBeCloseTo(10_000);
+  });
+  it('accumulates employer 6% + voluntary 0–6% capped at 150,000 and compounds through waitYears', () => {
+    const base = projectLaborPension({ currentBalance: 1_000_000, salary: 200_000, selfPct: 0, contributeYears: 10, waitYears: 5, realReturnPct: 3 });
+    expect(base.cappedSalary).toBe(LP_MAX_SALARY);
+    expect(base.employerMonthly).toBe(9_000);
+    expect(base.selfMonthly).toBe(0);
+    const withSelf = projectLaborPension({ currentBalance: 1_000_000, salary: 200_000, selfPct: 6, contributeYears: 10, waitYears: 5, realReturnPct: 3 });
+    expect(withSelf.selfMonthly).toBe(9_000);
+    expect(withSelf.annualSelfExempt).toBe(108_000);
+    expect(withSelf.projectedBalance).toBeGreaterThan(base.projectedBalance);
+  });
+  it('passes through currentBalance unchanged when already retired (contributeYears = 0)', () => {
+    const retired = projectLaborPension({ currentBalance: 3_000_000, salary: 80_000, selfPct: 6, contributeYears: 0, waitYears: 5 });
+    expect(retired.projectedBalance).toBe(3_000_000);
   });
 });

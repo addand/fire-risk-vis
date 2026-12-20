@@ -6,7 +6,7 @@ import { pct, compactMoneyForStep } from './format.js';
  * (V9) and the return-order experiment (V10). No DOM here.
  */
 
-const MODE = { historical: '歷史報酬', forward: '前瞻報酬' };
+const MODE = { historical: '照過去 50 年（偏樂觀）', forward: '機構保守預估（偏保守）' };
 const pp = (d) => {
   const v = Math.round(d * 1000) / 10;
   if (Math.abs(v) < 0.05) return '±0';
@@ -69,7 +69,7 @@ export function presentPins(pins, current, money) {
       { label: '每月存', cells: cols.map((c) => ((c.currentAge ?? c.retireAge) < c.retireAge ? fmt(c, c.monthlySave ?? 0) : '—')) },
       { label: '每月要存（達到目標）', cells: cols.map((c) => (c.required === null || c.required === undefined ? '—' : fmt(c, c.required))) },
       { label: '每月基本支出', cells: cols.map((c) => fmt(c, c.spending / 12)) },
-      { label: '報酬假設', cells: cols.map((c) => MODE[c.returnMode] ?? c.returnMode) },
+      { label: '未來報酬估法', cells: cols.map((c) => MODE[c.returnMode] ?? c.returnMode) },
       { label: '成功率', cells: cols.map((c) => `${pct(c.successRate)}${c.successRate === best && unique ? '（最高）' : ''}`), strong: true },
       { label: '每月最多可花', cells: cols.map((c) => fmt(c, c.maxSpending / 12)) },
       { label: '耗盡年齡中位數', cells: cols.map((c) => ruin(c.medianRuinAge)) },
@@ -131,16 +131,17 @@ export function tornadoVM(sens) {
   };
 }
 
-/** V10: same returns, different order. */
+/** Return-order experiment: intuitive 4%/6%/8% presets vs naive fixed-rate calculator. */
 export function experimentVM(exps, { money, compact = money }) {
   if (!exps) return null;
   const describe = (e) => {
-    const end = (o) => (o.withWithdrawals.ruinAge !== null ? `${o.withWithdrawals.ruinAge} 歲用完` : `剩 ${compact(o.withWithdrawals.end)}`);
-    const orig = e.orders[0];
+    const fate = (o) => (o.withWithdrawals.ruinAge !== null ? `${o.withWithdrawals.ruinAge} 歲就用完` : `最後剩 ${compact(o.withWithdrawals.end)}`);
+    const steady = e.orders.find((o) => o.id === 'steady') ?? e.orders[0];
     const first = e.orders.find((o) => o.id === 'worstFirst');
     const last = e.orders.find((o) => o.id === 'worstLast');
-    return `同一段 ${e.years} 年的報酬（年化 ${pct(e.annualized)}），只換順序：最差一年放第 1 年，${first.withWithdrawals.ruinAge !== null ? `${first.withWithdrawals.ruinAge} 歲就用完錢` : `最後剩 ${compact(first.withWithdrawals.end)}`}；放最後一年，${end(last)}（原本順序：${end(orig)}）。不提領時，四種順序最後都是 ${compact(orig.noWithdrawals.end)}。`;
+    const rate = `${(e.annualized * 100).toFixed(1).replace(/\.0$/, '')}%`;
+    return `從 ${e.retireAge} 歲存款 ${compact(e.savings)} 出發、同樣平均年賺 ${rate}（扣通膨）：一般固定年化計算機${fate(steady)}；但若早遇股災（最差放第 1 年）${fate(first)}，晚遇股災${fate(last)}。`;
   };
-  const byStart = new Map([...exps.byStart].map(([k, e]) => [k, { ...e, text: describe(e) }]));
-  return { startYears: exps.startYears, defaultStart: exps.defaultStart, byStart };
+  const byPreset = new Map([...exps.byPreset].map(([k, e]) => [k, { ...e, text: describe(e) }]));
+  return { presets: exps.presets, defaultPreset: exps.defaultPreset, byPreset };
 }
