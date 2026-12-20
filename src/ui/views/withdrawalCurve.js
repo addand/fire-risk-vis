@@ -1,5 +1,5 @@
 import * as d3 from 'd3';
-import { card, COLORS, MARGIN, previousOf, GHOST, axisBreak } from './common.js';
+import { card, COLORS, MARGIN, previousOf, GHOST, axisBreak, pruneOverlappingTicks } from './common.js';
 import { showTooltip, hideTooltip } from '../tooltip.js';
 
 /**
@@ -115,10 +115,11 @@ export function createWithdrawalCurve(root, controller = null) {
       }
 
       const savings = vm.basis ?? vm.inputs.savings;
-      g.append('g').attr('class', 'axis').attr('transform', `translate(0,${ih})`)
-        .call(d3.axisBottom(x).ticks(6).tickFormat((r) => `${(r * 100).toFixed(1)}%`))
-        .call((s) => s.selectAll('.tick').append('text').attr('y', 28).attr('fill', COLORS.quiet).text((r) => vm.compact(r * savings)))
-        .call((s) => s.append('text').attr('x', iw).attr('y', 44).attr('fill', COLORS.quiet).attr('text-anchor', 'end').text('基本支出率／每年基本支出'));
+      const xAxis = g.append('g').attr('class', 'axis').attr('transform', `translate(0,${ih})`)
+        .call(d3.axisBottom(x).ticks(Math.max(3, Math.min(6, Math.floor(iw / 62)))).tickFormat((r) => `${(r * 100).toFixed(1)}%`))
+        .call((s) => s.selectAll('.tick').append('text').attr('y', 28).attr('fill', COLORS.quiet).text((r) => vm.compact(r * savings)));
+      pruneOverlappingTicks(xAxis, 8);
+      xAxis.append('text').attr('x', iw).attr('y', 44).attr('fill', COLORS.quiet).attr('text-anchor', 'end').text('基本支出率／每年基本支出');
       g.append('g').attr('class', 'axis').call(d3.axisLeft(y).ticks(5).tickFormat(d3.format('.0%')));
       if (y.domain()[0] > 0) axisBreak(g, { at: ih, label: `縱軸從 ${Math.round(y.domain()[0] * 100)}% 起，不是 0` });
 

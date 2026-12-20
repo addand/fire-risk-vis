@@ -1,5 +1,5 @@
 import * as d3 from 'd3';
-import { card, COLORS, MARGIN, markStale } from './common.js';
+import { card, COLORS, MARGIN, markStale, pruneOverlappingTicks } from './common.js';
 import { showTooltip, hideTooltip } from '../tooltip.js';
 
 /**
@@ -39,8 +39,9 @@ export function createTornado(root) {
       const y = d3.scaleBand().domain(t.factors.map((f) => f.id)).range([0, t.factors.length * rowH]).paddingInner(narrow ? 0.05 : 0.3).paddingOuter(narrow ? 0 : 0.3);
       const barY = narrow ? 18 : 0;
       const barH = narrow ? 16 : y.bandwidth();
+      const xTicks = Math.max(3, Math.min(5, Math.floor(iw / 52)));
       g.append('g').attr('class', 'grid').attr('transform', `translate(0,${t.factors.length * rowH})`)
-        .call(d3.axisBottom(x).ticks(5).tickSize(-t.factors.length * rowH).tickFormat(''));
+        .call(d3.axisBottom(x).ticks(xTicks).tickSize(-t.factors.length * rowH).tickFormat(''));
       const rows = g.selectAll('g.row').data(t.factors).join('g').attr('class', 'row').attr('transform', (f) => `translate(0,${y(f.id) + barY})`)
         .on('mouseenter', (e, f) => showTooltip(e, `${f.label}<br>${f.lowText}<br>${f.highText}`))
         .on('mouseleave', hideTooltip);
@@ -66,8 +67,10 @@ export function createTornado(root) {
         if (f.controllable) labels.append('text').attr('x', 4).attr('y', ty + 13).attr('font-size', 10.5).attr('fill', COLORS.blue).text('你能決定');
       });
       g.append('line').attr('x1', x(t.base)).attr('x2', x(t.base)).attr('y1', -4).attr('y2', t.factors.length * rowH).attr('stroke', COLORS.ink).attr('stroke-width', 1.5);
-      g.append('g').attr('class', 'axis').attr('transform', `translate(0,${t.factors.length * rowH})`).call(d3.axisBottom(x).ticks(5).tickFormat(d3.format('.0%')))
-        .call((s) => s.append('text').attr('x', iw).attr('y', 30).attr('fill', COLORS.quiet).attr('text-anchor', 'end').text('照目前支出的成功率'));
+      const xAxis = g.append('g').attr('class', 'axis').attr('transform', `translate(0,${t.factors.length * rowH})`)
+        .call(d3.axisBottom(x).ticks(xTicks).tickFormat(d3.format('.0%')));
+      pruneOverlappingTicks(xAxis, 8);
+      xAxis.append('text').attr('x', iw).attr('y', 30).attr('fill', COLORS.quiet).attr('text-anchor', 'end').text('照目前支出的成功率');
     },
   };
 }

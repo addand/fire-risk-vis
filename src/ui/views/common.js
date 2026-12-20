@@ -225,3 +225,39 @@ export function axisBreak(g, { vertical = true, at, label = '' }) {
   }
   return m;
 }
+
+/**
+ * Hide X-axis tick labels that would collide horizontally with the previous
+ * visible label. Uses SVG glyph metrics when available and falls back to a
+ * conservative character-width estimate in headless/test environments.
+ */
+export function pruneOverlappingTicks(axisG, minGap = 8) {
+  let lastRight = -Infinity;
+  axisG.selectAll('.tick').each(function () {
+    const tick = d3.select(this);
+    const texts = tick.selectAll('text');
+    if (texts.empty()) return;
+    const match = /translate\(\s*([-\d.]+)/.exec(tick.attr('transform') || '');
+    const cx = match ? Number(match[1]) : 0;
+    let maxW = 0;
+    let anchor = 'middle';
+    texts.each(function () {
+      const node = this;
+      const str = node.textContent || '';
+      const est = [...str].reduce((s, ch) => s + (ch.charCodeAt(0) > 127 ? 11 : 6.5), 0);
+      const measured = typeof node.getComputedTextLength === 'function' ? node.getComputedTextLength() : 0;
+      const w = measured > 0 ? measured : est;
+      if (w > maxW) {
+        maxW = w;
+        anchor = node.getAttribute('text-anchor') || 'middle';
+      }
+    });
+    const left = anchor === 'start' ? cx : anchor === 'end' ? cx - maxW : cx - maxW / 2;
+    const right = left + maxW;
+    if (left < lastRight + minGap) {
+      texts.style('display', 'none');
+    } else {
+      lastRight = right;
+    }
+  });
+}
