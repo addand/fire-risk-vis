@@ -35,15 +35,20 @@ export function renderSummary(root, vm, actions = null) {
     lead.textContent = cmp.conclusion;
     textCol.append(lead);
   }
-  for (const line of vm.summary.lines) {
-    const p = document.createElement('p');
-    for (const seg of line) {
-      const node = seg.strong ? document.createElement('strong') : document.createElement('span');
-      if (seg.tone) node.className = `tone-${seg.tone}`;
-      node.textContent = seg.text;
-      p.append(node);
+  if (vm.summary.lines.length) {
+    const ul = document.createElement('ul');
+    ul.className = 'v0-bullets';
+    for (const line of vm.summary.lines) {
+      const li = document.createElement('li');
+      for (const seg of line) {
+        const node = seg.strong ? document.createElement('strong') : document.createElement('span');
+        if (seg.tone) node.className = `tone-${seg.tone}`;
+        node.textContent = seg.text;
+        li.append(node);
+      }
+      ul.append(li);
     }
-    textCol.append(p);
+    textCol.append(ul);
   }
 
   hero.append(waffleWrap, textCol);
