@@ -8,8 +8,8 @@ import {
   OVERSEAS_REPORT_THRESHOLD,
   BASIC_DEDUCTION,
   withholdingCost,
+  realCagr,
 } from '../../application/index.js';
-import { realStockCagr as realCagr } from './summaryPresenter.js';
 
 const pct1 = (v) => `${(Math.round(v * 1000) / 10).toFixed(1)}%`;
 const pp = (v) => `${(Math.round(v * 1000) / 10).toFixed(1)} 個百分點`;

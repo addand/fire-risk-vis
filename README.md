@@ -43,8 +43,12 @@ src/
     riskProfiles.js  保守 99%／穩健 95%／積極 85%
     rng.js           固定種子亂數（每位受試者看到同一份 MC 結果）
   application/     Use cases（只依賴 domain 與 ports）
+    markets.js         各市場的設定集中在這裡：資產、預扣稅、外幣資產、範本、壓力情境、是否套用台灣制度、金額級距
     inputs.js          使用者輸入 → domain Plan；預設值
-    assets.js          各資料集的資產（台灣：美股／台股／美債／台幣定存）、範本組合
+    inputTransitions.js 輸入怎麼變：連結開啟（inputsFromLink）、每次修改（applyPatch：風險偏好、切換資料集、舊連結、範圍檢查）
+    assets.js          依輸入算資產比例、權重、前瞻目標、符合的範本
+    analysePlan.js     頁面每次修改跑的兩個 use case：analysePlan（主圖）與 explorePlan（換個做法、地圖、敏感度、存錢計畫）
+    historicalReturns.js 資料期間各資產的實質年化報酬
     buildSequences.js  建立報酬序列（同一組序列供多個 use case 共用）
     runSimulation.js   主要模擬報告（V0–V3、V6）
     findMaxWithdrawal.js  二分搜尋：達到目標成功率的最高支出（T4）
@@ -56,11 +60,15 @@ src/
     ports.js           MarketDataRepository 介面
   adapters/        介面轉接
     data/              以 fetch 讀 public/data/*.json 的 repository
-    presenters/        report → view model（結論句、圖表資料、格式化）
+    presenters/        report → view model（pageVM 組整頁、結論句、圖表資料、設定面板選項、方法與來源、頁尾、格式化）
     state/urlState.js  設定 ↔ 網址 hash（#spend=40000&stock=80&goal=95）
-    controller.js      持有目前輸入、呼叫 use cases、發布 view model
+    simulationRunner.js 模擬在哪裡跑：Web Worker 或同一執行緒（同一個介面，兩個 adapter）
+    simulationWorker.js Worker 端：收到輸入就跑 analysePlan／explorePlan
+    controller.js      持有目前輸入、兩段式排程（先主圖、再其他）、發布 view model
   ui/              D3 視圖與設定面板（只吃 view model）
     views/             V1 區間帶、V2 尾端放大鏡、V3 累積耗盡（rug＋自然頻率句＋錢比人先走）、V4 提領率曲線、V5 情境、V6 順序風險、V7 現金流、V8 可行性地圖、V9 敏感度、V10 報酬順序實驗
+    views/kpiBar.js    頂端 KPI 列；views/footer.js 頁尾；views/methodNotes.js「方法與來源」分頁
+    cmvBar.js          風險診斷台的連動狀態列
     controls/panel.js  左側設定面板與 ? 說明
   main.js          Composition root：唯一知道所有層的地方
 tests/             對應各層的單元測試（含以真實 Shiller 資料驗證）

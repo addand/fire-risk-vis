@@ -1,8 +1,10 @@
 import { helpBadge } from '../tooltip.js';
-import { RISK_PROFILES } from '../../domain/riskProfiles.js';
-import { EVENT_TYPES, MAX_EVENTS, cleanEvents } from '../../application/inputs.js';
-import { TEMPLATES, matchingTemplate, mixText } from '../../application/assets.js';
-import { FORWARD_PRESETS, matchingPreset, US_BREAKEVEN_INFLATION, NTD_CASH, TW_STOCK_CONSENSUS } from '../../application/forwardAssumptions.js';
+import {
+  EVENT_TYPES, MAX_EVENTS, cleanEvents,
+  RETURN_MODE, RISK_OPTIONS, activeRisk, PRESET_OPTIONS, activePreset, TEMPLATE_OPTIONS, activeTemplate,
+  FORWARD_HELP, methodSummary, portfolioSummary,
+} from '../../adapters/presenters/panelOptions.js';
+import { moneyUnit } from '../../adapters/presenters/format.js';
 
 /**
  * Realistic one-click Taiwan personas so users and reviewers can immediately
@@ -51,8 +53,6 @@ function matchingPersona(inp) {
       inp.spending === p.patch.spending,
   ) ?? null;
 }
-
-const SOURCE_LABELS = { mc: '區塊拔靴', student: 't 分布', historical: '歷史循環' };
 
 /**
  * Settings panel. Reads values from the view model and writes changes back
@@ -174,7 +174,7 @@ function incomeSummary(vm) {
   const m = vm.money;
   const i = vm.inputs;
   const parts = [];
-  if (b && vm.dataset.id === 'tw') {
+  if (b && vm.market.taiwanRules) {
     if (b.liMonthly > 0) parts.push(`勞保 ${b.liClaimAge} 歲起 ${m(b.liMonthly)}`);
     else if (b.liLump > 0) parts.push(`勞保一次金 ${m(b.liLump)}`);
     if (b.npMonthly > 0) parts.push(`國保 ${m(b.npMonthly)}`);
@@ -240,15 +240,15 @@ export function renderPanel(root, controller) {
 
   // Goal section
   const goal = section('安全目標', '所有圖上的紫色門檻線與頁首結論句都依這裡計算；也可直接在「累積耗盡比例」或「提領額與成功率」圖上上下拖曳紫線。');
-  const riskBtns = Object.values(RISK_PROFILES).map((p) =>
-    h('button', { type: 'button', class: 'risk', onclick: () => controller.update({ riskProfile: p.id }) },
-      h('strong', {}, p.label), h('span', {}, `${Math.round(p.target * 100)}%`)),
+  const riskBtns = RISK_OPTIONS.map((p) =>
+    h('button', { type: 'button', class: 'risk', onclick: () => controller.update(p.patch) },
+      h('strong', {}, p.label), h('span', {}, p.sub)),
   );
   const riskRow = h('div', { class: 'field' },
     h('span', { class: 'label' }, '風險偏好', helpBadge('以「100 種市場情境中，最多容許幾種在期末前用完錢」來選。保守 99%：最多 1 種；穩健 95%：最多 5 種；積極 85%：最多 15 種。')),
     h('div', { class: 'risks' }, ...riskBtns));
   goal.append(riskRow);
-  syncs.push((inp) => riskBtns.forEach((b, i) => b.setAttribute('aria-pressed', String(Object.values(RISK_PROFILES)[i].target === inp.target))));
+  syncs.push((inp) => { const a = activeRisk(inp); riskBtns.forEach((b, i) => b.setAttribute('aria-pressed', String(i === a))); });
   add(goal, numberField(controller, { key: 'target', label: '自訂成功率', min: 50, max: 100, step: 1, scale: 0.01, unit: '%' }));
 
   // Core sliders (Now & Plan)
@@ -268,14 +268,7 @@ export function renderPanel(root, controller) {
   const endHint = derived(now, twOnly);
 
   // Collapsible: Data & Simulation method (moved to progressive disclosure!)
-  const data = group('模擬方法與未來報酬估法', null, (vm) => {
-    const i = vm.inputs;
-    const src = SOURCE_LABELS[i.source] ?? i.source;
-    const mode = i.returnMode === 'forward'
-      ? `機構保守預估（${matchingPreset(i)?.label ?? '自訂'}）`
-      : '照過去 50 年（偏樂觀）';
-    return `${src}・${mode}`;
-  });
+  const data = group('模擬方法與未來報酬估法', null, (vm) => methodSummary(vm.inputs));
   add(data, segmented(controller, {
     key: 'source', label: '模擬方式',
     help: '資料為 1975–2025 台灣投資人新台幣報酬（51 年）。區塊拔靴（預設）：5 年為區塊重抽 2,000 種劇本保留真實股災。t 分布：厚尾隨機抽樣。歷史循環：逐年滾動回測。',
@@ -289,9 +282,9 @@ export function renderPanel(root, controller) {
   const histModeSub = h('span', {}, '1975–2025 實際漲跌（台股 ~11.5%／美股 ~9.3%）');
   const fwdModeSub = h('span', {}, '');
   const histModeBtn = h('button', { type: 'button', class: 'risk tpl', onclick: () => controller.update({ returnMode: 'historical' }) },
-    h('strong', {}, '照過去 50 年（偏樂觀）'), histModeSub);
+    h('strong', {}, RETURN_MODE.historical.long), histModeSub);
   const fwdModeBtn = h('button', { type: 'button', class: 'risk tpl', onclick: () => controller.update({ returnMode: 'forward' }) },
-    h('strong', {}, '機構保守預估（偏保守）'), fwdModeSub);
+    h('strong', {}, RETURN_MODE.forward.long), fwdModeSub);
   data.append(h('div', { class: 'field' },
     h('span', { class: 'label' }, '未來報酬怎麼估', helpBadge('「照過去 50 年」直接照 1975–2025 真實歷史報酬跑，但過去包含台灣經濟高成長期，可能偏樂觀；「機構保守預估」保留歷史股災與波動，只把長期平均報酬調降到 J.P. Morgan / Vanguard 的前瞻預測。')),
     h('div', { class: 'risks tpls' }, histModeBtn, fwdModeBtn)));
@@ -300,33 +293,29 @@ export function renderPanel(root, controller) {
     fwdModeBtn.setAttribute('aria-pressed', String(inp.returnMode === 'forward'));
     fwdModeSub.textContent = `美股 ${inp.fwdUsStockPct}%・台股 ${inp.fwdStockPct}%・美債 ${inp.fwdBondPct}%（扣通膨）`;
   });
-  const presetBtns = FORWARD_PRESETS.map((p) =>
+  const presetBtns = PRESET_OPTIONS.map((p) =>
     h('button', { type: 'button', class: 'risk tpl', onclick: () => controller.update(p.patch) },
-      h('strong', {}, p.label), h('span', {}, `${p.tone}：美股 ${p.patch.fwdUsStockPct}／台股 ${p.patch.fwdStockPct}／美債 ${p.patch.fwdBondPct}`)),
+      h('strong', {}, p.label), h('span', {}, p.sub)),
   );
   const presetRow = h('div', { class: 'field' },
-    h('span', { class: 'label' }, '依據', helpBadge(`前瞻報酬取自投資機構公布的長期資本市場假設，扣掉${US_BREAKEVEN_INFLATION.label} ${US_BREAKEVEN_INFLATION.value}%（${US_BREAKEVEN_INFLATION.source}，${US_BREAKEVEN_INFLATION.asOf}）換成實質；台股用全球股票長期實質 5% 共識。`)),
+    h('span', { class: 'label' }, '依據', helpBadge(FORWARD_HELP.preset)),
     h('div', { class: 'risks tpls' }, ...presetBtns));
   data.append(presetRow); fwdOnly.push(presetRow);
-  syncs.push((inp) => { const p = matchingPreset(inp); presetBtns.forEach((b, i) => b.setAttribute('aria-pressed', String(FORWARD_PRESETS[i] === p))); });
+  syncs.push((inp) => { const a = activePreset(inp); presetBtns.forEach((b, i) => b.setAttribute('aria-pressed', String(i === a))); });
   addTo(fwdOnly, data, numberField(controller, { key: 'fwdUsStockPct', label: '美股未來實質報酬', step: 0.5, min: -5, max: 15, unit: '%/年', help: '實質新台幣、未扣美國預扣稅（模型另外扣）。JPM 2027 約 5.2%、Vanguard 2026 約 2.3%。' }));
-  addTo(fwdOnly, data, numberField(controller, { key: 'fwdStockPct', label: '台股未來實質報酬', step: 0.5, min: -5, max: 15, unit: '%/年', help: `${TW_STOCK_CONSENSUS.note}。` }));
+  addTo(fwdOnly, data, numberField(controller, { key: 'fwdStockPct', label: '台股未來實質報酬', step: 0.5, min: -5, max: 15, unit: '%/年', help: FORWARD_HELP.twStock }));
   addTo(fwdOnly, data, numberField(controller, { key: 'fwdBondPct', label: '美債未來實質報酬', step: 0.5, min: -5, max: 10, unit: '%/年', help: 'JPM 2027 約 2.4%、Vanguard 2026 約 1.8%，未扣預扣稅。' }));
-  addTo(fwdOnly, data, numberField(controller, { key: 'fwdCashPct', label: '定存未來實質報酬', step: 0.5, min: -5, max: 10, unit: '%/年', help: `${NTD_CASH.note}。` }));
+  addTo(fwdOnly, data, numberField(controller, { key: 'fwdCashPct', label: '定存未來實質報酬', step: 0.5, min: -5, max: 10, unit: '%/年', help: FORWARD_HELP.cash }));
 
-  const port = group('資產配置與費用', '存錢期與退休後都用這個配置，每年年初再平衡。比例總和不是 100% 時自動按比例換算。', (vm) => {
-    const i = vm.inputs;
-    const t = matchingTemplate(i);
-    return `${t ? `${t.label}：` : ''}${mixText(i)}，費用 ${i.feePct}%${i.taxPct ? `，稅 ${i.taxPct}%` : ''}`;
-  });
-  const tplBtns = TEMPLATES.map((t) =>
-    h('button', { type: 'button', class: 'risk tpl', title: `${mixText({ datasetId: 'tw', ...t.mix })}：${t.note}`, onclick: () => controller.update(t.mix) },
-      h('strong', {}, t.label), h('span', {}, mixText({ datasetId: 'tw', ...t.mix }, '/'))),
+  const port = group('資產配置與費用', '存錢期與退休後都用這個配置，每年年初再平衡。比例總和不是 100% 時自動按比例換算。', (vm) => portfolioSummary(vm.inputs));
+  const tplBtns = TEMPLATE_OPTIONS.map((t) =>
+    h('button', { type: 'button', class: 'risk tpl', title: t.title, onclick: () => controller.update(t.patch) },
+      h('strong', {}, t.label), h('span', {}, t.sub)),
   );
   port.append(h('div', { class: 'field' },
     h('span', { class: 'label' }, '範本', helpBadge('常見配置範例，按一下套用。')),
     h('div', { class: 'risks tpls' }, ...tplBtns)));
-  syncs.push((inp) => { const t = matchingTemplate(inp); tplBtns.forEach((b, i) => b.setAttribute('aria-pressed', String(TEMPLATES[i] === t))); });
+  syncs.push((inp) => { const a = activeTemplate(inp); tplBtns.forEach((b, i) => b.setAttribute('aria-pressed', String(i === a))); });
   const portFields = [
     { key: 'usStockPct', label: '美股', step: 5, min: 0, max: 100, unit: '%', help: '複委託美國指數 ETF（新台幣不避險），股息預扣 30%。' },
     { key: 'twStockPct', label: '台股', step: 5, min: 0, max: 100, unit: '%', help: '加權指數含股利（0050 等）。' },
@@ -375,13 +364,13 @@ export function renderPanel(root, controller) {
   add(income, numberField(controller, { key: 'pensionClaimAge', label: '其他收入開始年齡', step: 1, min: 40, max: 80, unit: '歲' }));
 
   const ev = eventsEditor(controller, group);
-  syncs.push(ev.sync);
+  sums.push((vm) => ev.sync(vm.inputs, vm.market.currency));
 
   const spend = group('健保、醫療與長照', null, (vm) => {
     const i = vm.inputs;
     const m = vm.money;
     const parts = [];
-    if (vm.dataset.id === 'tw' && i.nhiMonthly > 0) parts.push(`健保 ${m(i.nhiMonthly)}/月`);
+    if (vm.market.taiwanRules && i.nhiMonthly > 0) parts.push(`健保 ${m(i.nhiMonthly)}/月`);
     if (i.upliftEnabled) parts.push(`醫療 ${i.uplift1Age} 歲 +${i.uplift1Pct}%、${i.uplift2Age} 歲 +${i.uplift2Pct}%${i.ltcMonthly > 0 ? `，長照 ${i.ltcAge} 歲起 ${m(i.ltcMonthly)}/月` : ''}`);
     return parts.length ? parts.join('；') : '不計';
   });
@@ -406,10 +395,9 @@ export function renderPanel(root, controller) {
       const inp = vm.inputs;
       syncs.forEach((fn) => fn(inp));
       sums.forEach((fn) => fn(vm));
-      const cur = vm.dataset.currency === 'TWD' ? '元' : 'US$';
+      const cur = moneyUnit(vm.market.currency);
       root.querySelectorAll('.unit-money').forEach((el) => { el.textContent = cur; });
-      const isTw = vm.dataset.id === 'tw';
-      twOnly.forEach((el) => { el.hidden = !isTw; });
+      twOnly.forEach((el) => { el.hidden = !vm.market.taiwanRules; });
       fwdOnly.forEach((el) => { el.hidden = inp.returnMode !== 'forward'; });
       const m = vm.money;
       const b = vm.benefits;
@@ -513,7 +501,7 @@ function eventsEditor(controller, group) {
     const del = h('button', { type: 'button', class: 'event-del', 'aria-label': `刪除「${e.name}」`, onclick: () => commit(current().filter((_, j) => j !== i)) }, '×');
     const age = num(e.age, { min: 20, max: 115, step: 1, 'data-f': `${i}:age`, 'aria-label': recurring ? '開始年齡' : '年齡' }, (v) => { if (v !== null) set({ age: v }); });
     const amount = num(e.amount, { min: 0, 'data-f': `${i}:amount`, step: recurring ? 1000 : 100000, 'aria-label': recurring ? '每月金額' : '金額' }, (v) => set({ amount: v ?? 0 }));
-    const unit = currency === 'TWD' ? '元' : 'US$';
+    const unit = moneyUnit(currency);
     const when = recurring
       ? h('div', { class: 'event-line' }, age, h('span', {}, '歲到'),
         num(e.endAge, { min: 20, max: 115, step: 1, placeholder: '結束', 'data-f': `${i}:end`, 'aria-label': '最後一年的年齡（空白 = 到規劃結束）' }, (v) => set({ endAge: v })),
@@ -533,9 +521,9 @@ function eventsEditor(controller, group) {
   };
 
   return {
-    sync(next) {
+    sync(next, nextCurrency) {
       inp = next;
-      currency = next.datasetId === 'tw' ? 'TWD' : 'USD';
+      currency = nextCurrency;
       const events = current();
       const key = currency + JSON.stringify(events);
       addBar.querySelectorAll('button').forEach((b) => { b.disabled = events.length >= MAX_EVENTS; });

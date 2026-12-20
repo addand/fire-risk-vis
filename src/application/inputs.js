@@ -1,4 +1,5 @@
-import { weightsFromInputs, TEMPLATES } from './assets.js';
+import { weightsFromInputs } from './assets.js';
+import { TEMPLATES } from './markets.js';
 import { FORWARD_PRESETS } from './forwardAssumptions.js';
 import { laborInsuranceAnnual } from '../domain/cashflows.js';
 import {
@@ -47,7 +48,7 @@ export const DEFAULT_INPUTS = Object.freeze({
   riskProfile: 'balanced',
   target: 0.95,
   checkAge: null, // null = end of retirement
-  source: 'historical', // 'historical' | 'mc'
+  source: 'historical', // 'historical' | 'mc' (block bootstrap) | 'student' (multivariate Student-t)
   mcPaths: 2000,
   tDf: 5, // Student-t degrees of freedom (source 'student'): lower = fatter tails
   blockLength: 5,

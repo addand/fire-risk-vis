@@ -4,7 +4,8 @@ import { applyScenario } from '../domain/scenarios.js';
 import { recenterReturns } from '../domain/returnAssumptions.js';
 import { applyWithholding, withholdingDrag, US_WITHHOLDING_RATE } from '../domain/withholding.js';
 import { horizonYears } from './inputs.js';
-import { forwardTargets, weightsFromInputs, stockKeys, foreignKeys, assetsFor, WITHHELD_YIELDS } from './assets.js';
+import { forwardTargets, weightsFromInputs, stockKeys } from './assets.js';
+import { marketFor } from './markets.js';
 
 /**
  * Market years under the chosen return assumption (history as is, or
@@ -14,8 +15,8 @@ import { forwardTargets, weightsFromInputs, stockKeys, foreignKeys, assetsFor, W
  */
 export function marketYearsFor(dataset, inputs) {
   const years = inputs.returnMode === 'forward' ? recenterReturns(dataset.years, forwardTargets({ ...inputs, datasetId: dataset.id })) : dataset.years;
-  const withheld = dataset.netOfWithholding ? null : WITHHELD_YIELDS[dataset.id];
-  return withheld ? applyWithholding(years, withheld, US_WITHHOLDING_RATE) : years;
+  const withheld = dataset.netOfWithholding ? null : marketFor(dataset).withheldYields;
+  return withheld && Object.keys(withheld).length ? applyWithholding(years, withheld, US_WITHHOLDING_RATE) : years;
 }
 
 /**
@@ -24,13 +25,13 @@ export function marketYearsFor(dataset, inputs) {
  * dataset has no withheld assets. For the method notes.
  */
 export function withholdingCost(dataset) {
-  const withheld = WITHHELD_YIELDS[dataset.id];
-  return withheld ? { rate: US_WITHHOLDING_RATE, byAsset: withholdingDrag(dataset.years, withheld, US_WITHHOLDING_RATE) } : null;
+  const withheld = marketFor(dataset).withheldYields;
+  return Object.keys(withheld).length ? { rate: US_WITHHOLDING_RATE, byAsset: withholdingDrag(dataset.years, withheld, US_WITHHOLDING_RATE) } : null;
 }
 
 /** The average income yields of the withheld assets: generated years carry them for the overseas income. */
 function averageYields(market, datasetId) {
-  const fields = Object.values(WITHHELD_YIELDS[datasetId] ?? {});
+  const fields = Object.values(marketFor(datasetId).withheldYields);
   return Object.fromEntries(fields.map((f) => [f, market.reduce((s, m) => s + (m[f] ?? 0), 0) / market.length]));
 }
 
@@ -52,7 +53,7 @@ export function buildSequences(dataset, inputs, scenario = { kind: 'normal' }) {
       n: inputs.mcPaths,
       seed: inputs.seed,
       df: inputs.tDf,
-      keys: assetsFor(inputs.datasetId).map((a) => a.key).filter((k) => market[0]?.[k] !== undefined),
+      keys: marketFor(inputs).assets.map((a) => a.key).filter((k) => market[0]?.[k] !== undefined),
       extras: averageYields(market, dataset.id),
     });
   } else {
@@ -61,5 +62,5 @@ export function buildSequences(dataset, inputs, scenario = { kind: 'normal' }) {
   if (base.length === 0) {
     throw new Error(`資料只有 ${dataset.years.length} 年，不足以模擬 ${years} 年的歷史循環；請改用 Monte Carlo 或縮短規劃年齡`);
   }
-  return applyScenario(base, scenario, market, { weights, stockKeys: stockKeys(inputs.datasetId), foreignKeys: foreignKeys(inputs.datasetId) });
+  return applyScenario(base, scenario, market, { weights, stockKeys: stockKeys(inputs.datasetId), foreignKeys: marketFor(inputs).foreignKeys });
 }

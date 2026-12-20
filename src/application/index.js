@@ -10,4 +10,9 @@ export { whatIfs, whatIfPatches, feasibilityGrid, sensitivity, sequenceExperimen
 export { sanitizeInputs } from './validateInputs.js';
 export { findRequiredSaving, compareForwardSources, compareAllocations, allocationCandidates, savingMilestones, milestoneAges, savingLevers } from './savingsPlan.js';
 export { FORWARD_SOURCES, FORWARD_PRESETS, matchingPreset, sourcePatch, sourceLines, realFromNominal, US_BREAKEVEN_INFLATION, NTD_CASH, TW_STOCK_CONSENSUS } from './forwardAssumptions.js';
-export { ASSET_SETS, TEMPLATES, assetsFor, allocationOf, weightsFromInputs, stockKeys, stockShare, forwardTargets, mixText, matchingTemplate, PCT_FIELDS, WITHHELD_YIELDS } from './assets.js';
+export { assetsFor, allocationOf, weightsFromInputs, stockKeys, stockShare, forwardTargets, mixText, matchingTemplate, PCT_FIELDS } from './assets.js';
+export { MARKETS, MARKET_IDS, marketFor, TEMPLATES } from './markets.js';
+export { realCagr, historicalRealReturns } from './historicalReturns.js';
+export { RISK_PROFILES, allowedFailuresPer100 } from '../domain/riskProfiles.js';
+export { analysePlan, explorePlan, safely } from './analysePlan.js';
+export { applyPatch, inputsFromLink, personaFor } from './inputTransitions.js';

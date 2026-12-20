@@ -1,7 +1,8 @@
 import { successRateOf } from '../domain/simulate.js';
 import { planFromInputs, savingYears, currentAgeOf } from './inputs.js';
 import { buildSequences } from './buildSequences.js';
-import { assetsFor, TEMPLATES, matchingTemplate, mixText, stockShare } from './assets.js';
+import { assetsFor, matchingTemplate, mixText, stockShare } from './assets.js';
+import { marketFor } from './markets.js';
 import { FORWARD_SOURCES, sourcePatch } from './forwardAssumptions.js';
 
 /**
@@ -9,7 +10,7 @@ import { FORWARD_SOURCES, sourcePatch } from './forwardAssumptions.js';
  * much the answer depends on whose forecast is used.
  */
 export function compareForwardSources(dataset, inputs, target) {
-  if (dataset.id !== 'tw') return null;
+  if (!marketFor(dataset).forwardSources) return null;
   return FORWARD_SOURCES.map((s) => {
     const inp = { ...inputs, returnMode: 'forward', ...sourcePatch(s) };
     const seqs = buildSequences(dataset, inp);
@@ -34,7 +35,7 @@ export function compareForwardSources(dataset, inputs, target) {
 
 /** Round monthly steps the answers are given in. */
 export function savingStep(inputs) {
-  return inputs.datasetId === 'us' ? 10 : 100;
+  return marketFor(inputs).steps.saving;
 }
 
 /**
@@ -77,7 +78,7 @@ export function findRequiredSaving(dataset, inputs, target, { sequences = null, 
 export function allocationCandidates(inputs) {
   const own = Object.fromEntries(assetsFor(inputs.datasetId).map((a) => [a.pct, Number(inputs[a.pct]) || 0]));
   const same = matchingTemplate(inputs);
-  const templates = inputs.datasetId === 'tw' ? TEMPLATES : [];
+  const templates = marketFor(inputs).templates;
   const items = [];
   if (!same) items.push({ id: 'current', label: '你的組合', note: '左側設定的比例', patch: own, current: true });
   for (const t of templates) items.push({ id: t.id, label: t.label, note: t.note, patch: { ...t.mix }, current: t === same });
@@ -136,7 +137,7 @@ export function milestoneAges(inputs, every = 5) {
  */
 export function savingMilestones(dataset, inputs, target, { every = 5, bands = null, step = null } = {}) {
   if (savingYears(inputs) === 0) return [];
-  const unit = step ?? (inputs.datasetId === 'us' ? 1_000 : 10_000);
+  const unit = step ?? marketFor(inputs).steps.balance;
   return milestoneAges(inputs, every).map((age) => {
     const at = { ...inputs, currentAge: age };
     let seqs;
@@ -175,12 +176,6 @@ function bandAt(bands, age) {
   return b ? { p25: b.p25, p50: b.p50, p75: b.p75 } : {};
 }
 
-// round monthly steps, the same as the one-click variants (explore.js)
-const LEVER_STEPS = {
-  tw: { less: 10_000, lessText: '1 萬' },
-  us: { less: 300, lessText: '$300' },
-};
-
 /**
  * What lowers the monthly saving most: retiring a year later, spending a
  * round amount less each month in retirement, or the cheapest mix from the
@@ -190,7 +185,8 @@ export function savingLevers(dataset, inputs, target, { sequences = null, base =
   if (savingYears(inputs) === 0) return [];
   const seqs = sequences ?? buildSequences(dataset, inputs);
   const now = base ?? findRequiredSaving(dataset, inputs, target, { sequences: seqs });
-  const step = LEVER_STEPS[inputs.datasetId] ?? LEVER_STEPS.tw;
+  // round monthly steps, the same as the one-click variants (explore.js)
+  const step = marketFor(inputs).steps;
   const levers = [];
   // the plan still ends at the same age, so the simulated years (and sequences) stay the same
   if (inputs.planEndAge - (inputs.retireAge + 1) >= 1) {

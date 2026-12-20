@@ -43,6 +43,7 @@
 
 | 2026-12-20 | Antigravity | 台灣勞退新制自動累積模型（雇主 6%＋勞工自提 0–6%） | 依 2026 年勞保局現行規定（勞保投保薪資第 1 級 29,500、上限 45,800；勞退月提繳工資上限 150,000、雇主強制提繳 6%、勞工自願提繳 0–6% 全額免稅、月領精算利率 1.1473%），於 `taiwanBenefits.js` 新增 `projectLaborPension`，改由「勞退專戶目前餘額＋月提繳工資＋自提比例（0%/3%/6%）＋基金實質報酬」自動複利推估至請領年齡，即時顯示每月提繳額與年度免稅額並同步 URL 分享與三組人物預設；新增 2 項單元測試 | 查詢官方台灣最新級距與基金績效後實作，259 項測試與建置全數通過，推送至 PR #10 |
 | 2026-12-20 | Claude Code | 主頁新增「5. 方法與來源」分頁（白話版） | 把已刪除的方法與資料頁第五段改寫成白話：四個籃子的資料來源、匯率換算、美國預扣 30%、前瞻報酬平移與機構預估表、台股 5% 共識、三種模擬方法、稅有算／沒算，以及參考來源；數字直接讀模型用的常數與資料（`methodNotesVM`、新增 `withholdingCost`），公式收在「給想看公式的人」展開區；手機版表格改為逐列區塊 | 測試 262 個全過、build 成功；桌面與 375px 截圖確認無錯誤、無橫向捲動 |
+| 2026-12-20 | Claude Code | 架構整理：市場設定集中、use case 移回 application、分層修正 | (1) 新增 `application/markets.js`：資產、預扣稅、外幣資產、範本、壓力情境、台灣制度、金額級距集中在 `marketFor(id)`，原本散在 12 個檔案的 34 處 `=== 'tw'` 判斷移除；(2) `simulationEngine` 改為 `application/analysePlan.js`（analysePlan／explorePlan，抽出 evaluate 與單筆 sequences 快取），輸入規則抽成 `inputTransitions.js`（applyPatch／inputsFromLink），Worker 傳輸抽成 `adapters/simulationRunner.js`（worker 與 inline 兩個 adapter，可注入）；controller 只剩狀態與兩段式排程，view model 組裝移到 `presenters/pageVM.js`；(3) panel 改從 `presenters/panelOptions.js` 讀選項，presenter 不再直接讀 domain，`realCagr` 移到 application；(4) main.js 只負責組裝，KPI 列、頁尾、連動狀態列各自成為 view；(5) ports.js 型別、過時註解、README 架構段更新 | 新增 `architecture.test.js`（市場設定一致、分層 import 規則、沒有散落的資料集判斷、applyPatch 規則、inline runner 可 structuredClone、重用序列不改變結果）；測試 274 個全過，原有釘住的數字全部不變；build 成功；桌面與 375px 瀏覽器操作無錯誤 |
 
 ## 待我確認的 AI 假設
 

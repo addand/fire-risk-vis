@@ -4,7 +4,7 @@
  * @implements {import('../../application/ports.js').MarketDataRepository}
  */
 // tw = a Taiwan investor's menu in NTD (US stocks/bonds unhedged, Taiwan stocks, NTD deposits);
-// tw_annual.json (Taiwan stocks/bonds only) stays as its input and for the learn page
+// tw_annual.json (Taiwan stocks/bonds only) is an input of scripts/preprocess_tw_investor.py, not loaded by the site
 const FILES = { us: 'us_shiller_annual.json', tw: 'tw_investor_annual.json' };
 
 export function createFetchMarketDataRepository(baseUrl = import.meta.env?.BASE_URL ?? '/', fetchImpl = fetch) {

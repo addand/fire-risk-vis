@@ -1,7 +1,13 @@
 import { pct } from './format.js';
-import { RISK_PROFILES, allowedFailuresPer100 } from '../../domain/riskProfiles.js';
-import { assetsFor } from '../../application/assets.js';
-import { sourceLines, matchingPreset, US_BREAKEVEN_INFLATION } from '../../application/forwardAssumptions.js';
+import {
+  RISK_PROFILES,
+  allowedFailuresPer100,
+  marketFor,
+  realCagr,
+  sourceLines,
+  matchingPreset,
+  US_BREAKEVEN_INFLATION,
+} from '../../application/index.js';
 
 /**
  * Presenter for V0: turns simulation numbers into plain, everyday ELI5
@@ -26,19 +32,35 @@ export function naturalFrequencySentence(report, inputs) {
 const MODE_LABEL = { historical: '照過去 50 年（偏樂觀）', forward: '機構保守預估（偏保守）' };
 const MODE_PLAIN = { historical: '過去 50 年歷史經驗', forward: '機構保守預估' };
 
+const pct1 = (v) => (v * 100).toFixed(1);
+
+/**
+ * Copy that differs between markets, in one table (markets.js holds the
+ * facts; this holds how they are said).
+ */
+const MARKET_COPY = {
+  tw: {
+    historicalSub: (ds) =>
+      `${ds.firstYear}–${ds.lastYear} 實績：台股 ~${pct1(realCagr(ds, 'twStock'))}%・美股 ~${pct1(realCagr(ds, 'usStock'))}%（扣通膨）`,
+    why: (ds, inputs, era) =>
+      `為什麼「歷史」跟「前瞻」差這麼多？過去 ${era} 美股（台幣計）扣掉通膨年賺約 ${pct1(realCagr(ds, 'usStock'))}%、台股約 ${pct1(realCagr(ds, 'twStock'))}%（含早年高成長）；前瞻預測保守只抓 ${inputs.fwdUsStockPct}% 和 ${inputs.fwdStockPct}%。`,
+    dataNote: (ds) =>
+      ` 台灣投資人資料：美股、美債已換算新台幣（不避險），配息與利息先扣 30% 美國預扣稅；台股 2003 年前股利以約 ${((ds.assumedDividendYield ?? 0) * 100).toFixed(1)}%/年補齊。`,
+  },
+  us: {
+    historicalSub: (ds) => `${ds.firstYear}–${ds.lastYear} 實際歷史漲跌`,
+    why: (ds, inputs, era) =>
+      `為什麼「歷史」跟「前瞻」差這麼多？過去 ${era} 美股扣掉通膨年賺約 ${pct1(realCagr(ds, 'stock'))}%，前瞻預測則保守只抓 ${inputs.fwdStockPct}%。`,
+    dataNote: () => '',
+  },
+};
+const copyFor = (dataset) => MARKET_COPY[marketFor(dataset).id];
+
 function modeSub(mode, dataset, inputs) {
-  if (mode === 'historical') {
-    if (dataset?.id === 'tw' && dataset.years?.[0]?.usStock !== undefined) {
-      const us = (realStockCagr(dataset, 'usStock') * 100).toFixed(1);
-      const tw = (realStockCagr(dataset, 'twStock') * 100).toFixed(1);
-      return `${dataset.firstYear}–${dataset.lastYear} 實績：台股 ~${tw}%・美股 ~${us}%（扣通膨）`;
-    }
-    return dataset ? `${dataset.firstYear}–${dataset.lastYear} 實際歷史漲跌` : '照過去歷史實際漲跌';
-  }
-  if (dataset?.id === 'tw' && dataset.years?.[0]?.usStock !== undefined) {
-    return `美股 ${inputs.fwdUsStockPct}%・台股 ${inputs.fwdStockPct}%・美債 ${inputs.fwdBondPct}%（扣通膨）`;
-  }
-  return `股票 ${inputs.fwdStockPct}%・債券 ${inputs.fwdBondPct}%（扣通膨）`;
+  if (mode === 'historical') return dataset ? copyFor(dataset).historicalSub(dataset) : '照過去歷史實際漲跌';
+  // every asset but cash, in the market's order: 「美股 3.8%・台股 5%・美債 2.1%」
+  const assets = marketFor(dataset ?? inputs).assets.filter((a) => a.kind !== 'cash');
+  return `${assets.map((a) => `${a.label} ${inputs[a.fwd]}%`).join('・')}（扣通膨）`;
 }
 
 /**
@@ -141,25 +163,9 @@ function comparisonConclusion(cols, inputs, money) {
   return `${now}，照${MODE_PLAIN[good.mode]}有達到 ${goal} 目標，但換成${MODE_PLAIN[bad.mode]}只剩 ${pct(bad.report.successRate, 0)}——兩邊差距很大，別只看樂觀那邊。`;
 }
 
-/** Annualized real return of one asset (default: stock) over the whole dataset. */
-export function realStockCagr(dataset, key = 'stock') {
-  let g = 1;
-  for (const m of dataset.years) g *= (1 + m[key]) / (1 + m.inflation);
-  return g ** (1 / dataset.years.length) - 1;
-}
-
 /** One plain sentence explaining why historical and forward returns diverge. */
 export function whyTheyDiffer(dataset, inputs) {
-  const era = `${dataset.firstYear}–${dataset.lastYear} 年`;
-  if (dataset.id === 'tw' && dataset.years[0]?.usStock !== undefined) {
-    const us = realStockCagr(dataset, 'usStock');
-    const tw = realStockCagr(dataset, 'twStock');
-    return `為什麼「歷史」跟「前瞻」差這麼多？過去 ${era} 美股（台幣計）扣掉通膨年賺約 ${(us * 100).toFixed(1)}%、台股約 ${(tw * 100).toFixed(1)}%（含早年高成長）；前瞻預測保守只抓 ${inputs.fwdUsStockPct}% 和 ${inputs.fwdStockPct}%。`;
-  }
-  const hist = realStockCagr(dataset);
-  const what = dataset.id === 'tw' ? '台股' : '美股';
-  const extra = dataset.id === 'tw' ? '（含早年經濟高成長期）' : '';
-  return `為什麼「歷史」跟「前瞻」差這麼多？過去 ${era} ${what}扣掉通膨年賺約 ${(hist * 100).toFixed(1)}%${extra}，前瞻預測則保守只抓 ${inputs.fwdStockPct}%。`;
+  return copyFor(dataset).why(dataset, inputs, `${dataset.firstYear}–${dataset.lastYear} 年`);
 }
 
 function independentNote(dataset, years, n) {
@@ -341,15 +347,11 @@ export function presentSummary({ report, maxWithdrawal, inputs, dataset, money, 
       : inputs.source === 'mc'
       ? `區塊重抽模擬：從 ${dataset.firstYear}–${dataset.lastYear} 年資料以 ${inputs.blockLength} 年為一段重抽 ${n} 種劇本（固定種子），保留真實股災與通膨連動。100 種劇本中，${profile?.label ?? '目前目標'}最多容許 ${allowedFailuresPer100(inputs.target)} 種用完錢。${independentNote(dataset, report.plan.years, n)}`
       : `歷史循環：把 ${dataset.firstYear}–${dataset.lastYear} 年切成 ${n} 個連續 ${report.plan.years} 年的歷史區段來回測，結果供參考，不代表未來保證。`;
-  const multi = dataset.id === 'tw' && dataset.years[0]?.usStock !== undefined;
-  const twNote = multi
-    ? ` 台灣投資人資料：美股、美債已換算新台幣（不避險），配息與利息先扣 30% 美國預扣稅；台股 2003 年前股利以約 ${((dataset.assumedDividendYield ?? 0) * 100).toFixed(1)}%/年補齊。`
-    : dataset.id === 'tw'
-      ? ` 台灣資料：2003 年前股利以約 ${((dataset.assumedDividendYield ?? 0) * 100).toFixed(1)}%/年補齊；1995 年前債券以一年期定存利率代替。`
-      : '';
-  const fwdList = assetsFor(multi ? 'tw' : 'us').map((a) => `${a.label} ${inputs[a.fwd]}%`).join('、');
-  const preset = multi ? matchingPreset(inputs) : null;
-  const fwdBasis = multi
+  const market = marketFor(dataset);
+  const dataNote = copyFor(dataset).dataNote(dataset);
+  const fwdList = market.assets.map((a) => `${a.label} ${inputs[a.fwd]}%`).join('、');
+  const preset = market.forwardSources ? matchingPreset(inputs) : null;
+  const fwdBasis = market.forwardSources
     ? ` 目前採用「${preset ? preset.label : '自訂數字'}」（${sourceLines().join('；')}），已扣掉美國 10 年期預期通膨 ${US_BREAKEVEN_INFLATION.value}% 換算成實質購買力。`
     : '';
   const fwdNote = ` 前瞻報酬設定（${fwdList}，皆已扣通膨）：保留歷史漲跌節奏與股災，只把長期平均報酬調成較保守的前瞻數字。${fwdBasis}`;
@@ -357,7 +359,7 @@ export function presentSummary({ report, maxWithdrawal, inputs, dataset, money, 
   return {
     lines,
     compare,
-    caveat: caveat + twNote + fwdNote,
+    caveat: caveat + dataNote + fwdNote,
     why: whyTheyDiffer(dataset, inputs),
     frequency: naturalFrequencySentence(report, inputs),
     method: methodSentence(methodAlt, { report, required, money }),

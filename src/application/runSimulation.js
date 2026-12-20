@@ -15,7 +15,7 @@ import {
 import { planFromInputs, firstIncomeAge } from './inputs.js';
 import { survival, ageWhenSurvivalBelow } from '../domain/lifeTable.js';
 import { buildSequences } from './buildSequences.js';
-import { WITHHELD_YIELDS } from './assets.js';
+import { marketFor } from './markets.js';
 import { overseasIncomeByYear, OVERSEAS_REPORT_THRESHOLD, BASIC_DEDUCTION } from '../domain/overseasIncome.js';
 
 /**
@@ -68,9 +68,9 @@ export function runSimulation(dataset, inputs, sequences = buildSequences(datase
     earliestRuinAge: earliestRuinAge(paths),
     terminal: terminalSummary(paths, inputs.display ?? 'real'),
     incomeAge,
-    longevity: inputs.datasetId === 'tw' ? longevityStats(paths, plan, inputs.sex) : null,
+    longevity: marketFor(inputs).taiwanRules ? longevityStats(paths, plan, inputs.sex) : null,
     flex: plan.flex ? flexStats(paths, plan) : null,
-    overseas: WITHHELD_YIELDS[dataset.id] ? overseasStats(paths, plan, sequences, WITHHELD_YIELDS[dataset.id]) : null,
+    overseas: overseasStats(paths, plan, sequences, marketFor(dataset).withheldYields),
     failedBeforeIncomeShare:
       incomeAge === null || failed.length === 0
         ? null

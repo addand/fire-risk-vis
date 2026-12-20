@@ -1,3 +1,4 @@
+import { MARKET_IDS } from './markets.js';
 import { cleanEvents } from './inputs.js';
 import { RISK_PROFILES } from '../domain/riskProfiles.js';
 import { assetsFor, PCT_FIELDS } from './assets.js';
@@ -51,7 +52,7 @@ const RANGES = {
   flexCutPct: [1, 50],
 };
 const CHOICES = {
-  datasetId: ['tw', 'us'],
+  datasetId: MARKET_IDS,
   source: ['historical', 'mc', 'student'],
   display: ['real', 'nominal'],
   returnMode: ['historical', 'forward'],
