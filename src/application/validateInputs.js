@@ -9,7 +9,10 @@ import { RISK_PROFILES } from '../domain/riskProfiles.js';
  * number, or not one of the allowed choices, fall back to `fallback`.
  */
 const RANGES = {
+  currentAge: [18, 80, true],
   savings: [0, 1e11],
+  monthlySave: [0, 1e9],
+  monthlyIncome: [0, 1e9],
   spending: [0, 1e10],
   retireAge: [20, 80, true],
   stockPct: [0, 100],
@@ -26,7 +29,6 @@ const RANGES = {
   fwdCashPct: [-5, 10],
   pensionMonthly: [0, 1e9],
   pensionClaimAge: [40, 80, true],
-  birthYear: [1940, 2010, true],
   liYears: [0, 50, true],
   liSalary: [0, 45_800],
   liClaimAge: [55, 75, true],
@@ -43,7 +45,6 @@ const RANGES = {
   ltcAge: [40, 115, true],
   flexRatePct: [0, 100],
   flexCutPct: [1, 50],
-  extraSavePerYear: [0, 1e10],
 };
 const CHOICES = {
   datasetId: ['tw', 'us'],
@@ -87,6 +88,8 @@ export function sanitizeInputs(inp, fallback) {
     out.bondPct = fallback.bondPct;
     out.cashPct = fallback.cashPct;
   }
+  // today comes before (or on) the retirement day
+  if (out.currentAge > out.retireAge) out.currentAge = out.retireAge;
   // at least one year of retirement, at most to 115
   const end = finite(inp.planEndAge) ?? fallback.planEndAge;
   out.planEndAge = Math.round(Math.min(MAX_AGE, Math.max(out.retireAge + 1, end)));

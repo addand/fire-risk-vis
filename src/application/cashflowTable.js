@@ -1,5 +1,5 @@
 import { cashflowBreakdown, incomeAmountAt, shockAt } from '../domain/cashflows.js';
-import { cutNeedsByYear, needsByYear, FLEX_LAST_YEARS } from '../domain/simulate.js';
+import { cutNeedsByYear, needsByYear, FLEX_LAST_YEARS, startAgeOf, retireIndex } from '../domain/simulate.js';
 import { planFromInputs } from './inputs.js';
 
 /**
@@ -15,8 +15,9 @@ export function cashflowTable(inputs) {
   const own = (plan.shocks ?? []).filter((s) => String(s.id).startsWith('ev'));
   const cutNeeds = plan.flex ? cutNeedsByYear(plan, needsByYear(plan)) : null;
   const rows = [];
-  for (let t = 0; t < plan.years; t++) {
-    const age = plan.retireAge + t;
+  // retirement years only: the saving years have no withdrawals to show
+  for (let t = retireIndex(plan); t < plan.years; t++) {
+    const age = startAgeOf(plan) + t;
     const b = cashflowBreakdown(plan, age);
     const extra = shockAt(own, age);
     const bySource = {};

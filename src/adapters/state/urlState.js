@@ -1,3 +1,5 @@
+import { REF_YEAR } from '../../application/inputs.js';
+
 /**
  * Adapter: serialise inputs to / from the URL hash so a plan can be shared
  * and the user study can pin each task's conditions, e.g.
@@ -6,6 +8,9 @@
 const KEYS = {
   spend: ['spending', Number],
   save: ['savings', Number],
+  cur: ['currentAge', Number],
+  ms: ['monthlySave', Number],
+  inc: ['monthlyIncome', Number],
   age: ['retireAge', Number],
   end: ['planEndAge', Number],
   yrs: ['years', Number], // older links: converted to planEndAge in decodeHash
@@ -26,7 +31,6 @@ const KEYS = {
   fc: ['fwdCashPct', Number],
   pen: ['pensionMonthly', Number],
   penAge: ['pensionClaimAge', Number],
-  born: ['birthYear', Number],
   sex: ['sex', String],
   liY: ['liYears', Number],
   liS: ['liSalary', Number],
@@ -36,7 +40,6 @@ const KEYS = {
   lp: ['lpBalance', Number],
   lpAge: ['laborPensionAge', Number],
   lpM: ['lpMode', String],
-  xs: ['extraSavePerYear', Number],
   nhi: ['nhiMonthly', Number],
   up: ['upliftEnabled', (v) => v === '1'],
   up1: ['uplift1Age', Number],
@@ -86,6 +89,12 @@ export function decodeHash(hash) {
     }
   }
   if (params.has('ev')) out.events = decodeEvents(params.get('ev'));
+  // links from before the saving years: `born` gave the birth year, and `save` was the money
+  // on the retirement day, so such a link starts at retirement (marked here, resolved by the controller)
+  if (out.currentAge === undefined) {
+    if (params.has('save')) out.startAtRetirement = true;
+    else if (params.has('born') && Number.isFinite(Number(params.get('born')))) out.currentAge = REF_YEAR - Number(params.get('born'));
+  }
   if (out.years !== undefined) {
     if (out.planEndAge === undefined) out.planEndAge = (out.retireAge ?? 40) + out.years;
     delete out.years;
@@ -97,7 +106,9 @@ export function encodeHash(inputs, defaults) {
   const params = new URLSearchParams();
   for (const [k, [field]] of Object.entries(KEYS)) {
     const v = inputs[field];
-    if (v === defaults[field] || v === null || v === undefined) continue;
+    // `cur` always travels with `save`, so the link is not read as an old one (see decodeHash)
+    const keep = field === 'currentAge' && inputs.savings !== defaults.savings;
+    if ((v === defaults[field] && !keep) || v === null || v === undefined) continue;
     if (field === 'target') params.set(k, String(Math.round(v * 1000) / 10));
     else if (typeof v === 'boolean') params.set(k, v ? '1' : '0');
     else params.set(k, String(v));

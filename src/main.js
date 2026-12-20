@@ -20,6 +20,7 @@ import { createCashflowChart } from './ui/views/cashflowChart.js';
 import { createFeasibilityMap } from './ui/views/feasibilityMap.js';
 import { createTornado } from './ui/views/tornado.js';
 import { createOrderExperiment } from './ui/views/orderExperiment.js';
+import { createSavingsPlan } from './ui/views/savingsPlan.js';
 import { planSnapshot, presentPins } from './adapters/presenters/explorePresenter.js';
 
 const repo = createFetchMarketDataRepository();
@@ -37,6 +38,7 @@ const views = [
   createCashflowChart(document.getElementById('v7')),
 ];
 const exploreViews = [
+  createSavingsPlan(document.getElementById('v11'), controller),
   createFeasibilityMap(document.getElementById('v8'), controller),
   createTornado(document.getElementById('v9')),
   createOrderExperiment(document.getElementById('v10')),

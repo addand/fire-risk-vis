@@ -1,3 +1,4 @@
+import { RETIRE_TODAY_TW } from '../fixtures.js';
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
@@ -18,7 +19,7 @@ import { successRateOf } from '../../src/domain/simulate.js';
 import { presentPins, feasibilityVM } from '../../src/adapters/presenters/explorePresenter.js';
 
 const tw = JSON.parse(readFileSync(new URL('../../public/data/tw_annual.json', import.meta.url)));
-const inp = { ...INITIAL_INPUTS, mcPaths: 300 };
+const inp = { ...RETIRE_TODAY_TW, mcPaths: 300 };
 
 describe('return-order experiment (review P1)', () => {
   const e = sequenceExperiment(tw, inp);
@@ -48,9 +49,16 @@ describe('what-if variants', () => {
     expect(less.successRate).toBeGreaterThanOrEqual(base);
     expect(rows.find((r) => r.id === 'income').patch).toEqual({ pensionMonthly: 30_000, pensionClaimAge: inp.retireAge });
   });
-  it('retiring later moves savings by the stated extra saving per year, without growth', () => {
-    expect(whatIfPatches({ ...inp, extraSavePerYear: 500_000 })[0].patch).toEqual({ retireAge: inp.retireAge + 5, savings: inp.savings + 2_500_000 });
-    expect(atRetireAge({ ...inp, extraSavePerYear: 500_000 }, inp.retireAge - 2).savings).toBe(inp.savings - 1_000_000);
+  it('retiring later: a plan that starts at retirement moves today along, savings unchanged', () => {
+    expect(whatIfPatches(inp)[0].patch).toEqual({ retireAge: inp.retireAge + 5, currentAge: inp.currentAge + 5 });
+    expect(atRetireAge(inp, inp.retireAge - 2)).toMatchObject({ retireAge: 53, currentAge: 53, savings: inp.savings });
+  });
+  it('retiring later with saving years keeps today and saves until the new age', () => {
+    const saver = { ...INITIAL_INPUTS, mcPaths: 300 };
+    const later = whatIfPatches(saver).find((r) => r.id === 'later');
+    expect(later.patch).toEqual({ retireAge: saver.retireAge + 5, currentAge: saver.currentAge });
+    expect(atRetireAge(saver, saver.currentAge - 3).retireAge).toBe(saver.currentAge);
+    expect(whatIfPatches(saver).find((r) => r.id === 'saveMore').patch).toEqual({ monthlySave: saver.monthlySave + 10_000 });
   });
 });
 
@@ -72,7 +80,7 @@ describe('feasibility grid', () => {
     for (let i = 1; i < row.length; i++) expect(row[i]).toBeLessThanOrEqual(row[i - 1]);
   });
   it('states the savings assumption', () => {
-    expect(feasibilityVM(g, { target: 0.95, money: String }).assumption).toMatch(/沒有算多工作幾年多存的錢/);
+    expect(feasibilityVM(g, { target: 0.95, money: String }).assumption).toMatch(/沒有存錢期/);
   });
   it('picks round steps', () => {
     expect(niceStep(10_000)).toBe(10_000);

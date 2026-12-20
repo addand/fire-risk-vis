@@ -17,19 +17,22 @@ export function findMaxWithdrawal(
   dataset,
   inputs,
   target,
-  { sequences = buildSequences(dataset, inputs), step = 100, iterations = 30 } = {},
+  { sequences = buildSequences(dataset, inputs), step = 100, iterations = 30, basis = null } = {},
 ) {
   const base = planFromInputs(inputs);
+  // rates are measured against `basis` (the median balance on the retirement day when the
+  // plan has saving years); with no saving years it is today's savings
+  const ref = basis ?? base.savings;
   const rateAt = (spending) => successRateOf({ ...base, spending }, sequences);
   let lo = 0;
-  let hi = Math.max(base.savings * 0.2, base.spending * 2, 1000);
+  let hi = Math.max(ref * 0.2, base.spending * 2, 1000);
   const first = (spending) => withdrawalAt({ ...base, spending }, base.retireAge);
   const pack = (spending) => ({
     spending,
-    rate: base.savings > 0 ? spending / base.savings : 0,
+    rate: ref > 0 ? spending / ref : 0,
     successRate: rateAt(spending),
     firstWithdrawal: first(spending),
-    firstRate: base.savings > 0 ? first(spending) / base.savings : 0,
+    firstRate: ref > 0 ? first(spending) / ref : 0,
   });
   if (rateAt(lo) < target) return pack(0);
   // with target 0 (or a plan that never fails) every spending passes: stop at a cap

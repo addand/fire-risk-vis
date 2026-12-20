@@ -34,15 +34,17 @@ export function curveRange(rates, { points = 50, minSpan = 0.03 } = {}) {
 export function withdrawalCurve(
   dataset,
   inputs,
-  { sequences = buildSequences(dataset, inputs), from = 0.02, to = 0.07, step = 0.001, withoutIncome = false } = {},
+  { sequences = buildSequences(dataset, inputs), from = 0.02, to = 0.07, step = 0.001, withoutIncome = false, basis = null } = {},
 ) {
   const base = planFromInputs(inputs);
+  // spending rate = spending ÷ basis (median balance on the retirement day when the plan saves first)
+  const ref = basis ?? base.savings;
   if (withoutIncome) base.incomes = [];
   const points = [];
   const count = Math.round((to - from) / step);
   for (let i = 0; i <= count; i++) {
     const rate = from + i * step;
-    const spending = rate * base.savings;
+    const spending = rate * ref;
     const s = successRateOf({ ...base, spending }, sequences);
     points.push({
       rate,

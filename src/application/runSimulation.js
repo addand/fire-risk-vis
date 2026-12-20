@@ -1,4 +1,4 @@
-import { simulateAll, successRateOf, needsByYear, FLEX_LAST_YEARS } from '../domain/simulate.js';
+import { simulateAll, successRateOf, needsByYear, FLEX_LAST_YEARS, startAgeOf, retireIndex } from '../domain/simulate.js';
 import {
   successRate,
   balanceBands,
@@ -10,6 +10,7 @@ import {
   earliestRuinAge,
   terminalSummary,
   wilsonInterval,
+  quantile,
 } from '../domain/statistics.js';
 import { planFromInputs, firstIncomeAge } from './inputs.js';
 import { survival, ageWhenSurvivalBelow } from '../domain/lifeTable.js';
@@ -23,26 +24,38 @@ export function runSimulation(dataset, inputs, sequences = buildSequences(datase
   const plan = planFromInputs(inputs);
   const paths = simulateAll(plan, sequences);
   const success = successRate(paths);
-  const endAge = plan.retireAge + plan.years;
+  const startAge = startAgeOf(plan);
+  const R = retireIndex(plan);
+  const endAge = startAge + plan.years;
   const incomeAge = firstIncomeAge(plan);
   const failed = paths.filter((p) => p.ruinAge !== null);
   const tail = tailPaths(paths, { field: inputs.display ?? 'real' });
   const worstPathIndex = tail[0]?.pathIndex ?? null;
-  const firstWithdrawal = needsByYear(plan)[0] ?? 0;
+  const firstWithdrawal = needsByYear(plan)[R] ?? 0;
+  const retireBalance = balanceAt(paths, R);
+  // what a spending rate is measured against: today's savings when the plan starts at
+  // retirement, otherwise the median balance on the retirement day
+  const basis = R === 0 ? plan.savings : retireBalance.p50;
   return {
     plan,
     paths,
-    // what leaves the portfolio in year 1 (spending + premiums + uplift + tax − income), not the base spending
+    startAge,
+    retireIndex: R,
+    accumulating: R > 0,
+    retireBalance,
+    basis,
+    // what leaves the portfolio in the first retirement year (spending + premiums + uplift + tax − income), not the base spending
     firstWithdrawal,
-    firstWithdrawalRate: plan.savings > 0 ? firstWithdrawal / plan.savings : 0,
+    firstWithdrawalRate: basis > 0 ? firstWithdrawal / basis : 0,
     pathCount: paths.length,
     successRate: success,
     successInterval:
       inputs.source === 'mc'
         ? wilsonInterval(Math.round(success * paths.length), paths.length)
         : null,
-    bands: balanceBands(paths, plan.retireAge, inputs.display ?? 'real'),
-    failureCurve: failureCurve(paths, plan.retireAge, plan.years),
+    bands: balanceBands(paths, startAge, inputs.display ?? 'real'),
+    // ruin only happens after retirement, so V3 starts on the retirement day
+    failureCurve: failureCurve(paths, plan.retireAge, plan.years - R),
     failureByCheckAge: failureBy(paths, inputs.checkAge ?? endAge),
     tail,
     failures: failureList(paths),
@@ -62,6 +75,12 @@ export function runSimulation(dataset, inputs, sequences = buildSequences(datase
   };
 }
 
+/** Real balance quantiles on the retirement day (index R). */
+export function balanceAt(paths, R) {
+  const v = paths.map((p) => p.real[R]);
+  return { p10: quantile(v, 0.1), p25: quantile(v, 0.25), p50: quantile(v, 0.5), p75: quantile(v, 0.75), p90: quantile(v, 0.9) };
+}
+
 /**
  * Money-before-life risk with Taiwan's 114 life table: a path that runs out at
  * age a only matters if the retiree is still alive at a, so each ruined path
@@ -72,7 +91,8 @@ export function longevityStats(paths, plan, sex) {
   const n = paths.length;
   const weightAt = (a) => survival(sex, from, a);
   const curve = [];
-  for (let t = 0; t <= plan.years; t++) {
+  const end = startAgeOf(plan) + plan.years;
+  for (let t = 0; from + t <= end; t++) {
     const age = from + t;
     let w = 0;
     for (const p of paths) if (p.ruinAge !== null && p.ruinAge <= age) w += weightAt(p.ruinAge);
@@ -83,7 +103,7 @@ export function longevityStats(paths, plan, sex) {
     outliveShare: curve.at(-1).share,
     curve,
     age5: ageWhenSurvivalBelow(sex, from, 0.05),
-    aliveAtEnd: weightAt(from + plan.years),
+    aliveAtEnd: weightAt(end),
   };
 }
 
@@ -97,8 +117,9 @@ export function flexStats(paths, plan) {
   const years = cut.map((p) => p.cutYears).sort((a, b) => a - b);
   const mid = (arr) => (arr.length ? arr[Math.floor((arr.length - 1) / 2)] : null);
   // share of all paths on reduced spending at each age (V7)
-  const counts = new Array(plan.years).fill(0);
-  for (const p of cut) p.cuts?.forEach((c, t) => { counts[t] += c; });
+  const R = retireIndex(plan);
+  const counts = new Array(plan.years - R).fill(0);
+  for (const p of cut) p.cuts?.forEach((c, t) => { if (t >= R) counts[t - R] += c; });
   return {
     trigger: plan.flex.trigger,
     cut: plan.flex.cut,
@@ -107,7 +128,7 @@ export function flexStats(paths, plan) {
     medianCutYears: mid(years),
     // base spending given up in a year on reduced spending (today's money, before tax)
     cutAmount: plan.spending * plan.flex.cut,
-    lastCutAge: plan.retireAge + plan.years - FLEX_LAST_YEARS - 1,
+    lastCutAge: startAgeOf(plan) + plan.years - FLEX_LAST_YEARS - 1,
     byAge: counts.map((c, t) => ({ age: plan.retireAge + t, share: paths.length ? c / paths.length : 0 })),
   };
 }

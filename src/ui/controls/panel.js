@@ -100,7 +100,7 @@ export function renderPanel(root, controller) {
     toggle.setAttribute('aria-expanded', String(open));
     toggle.textContent = open ? '收起設定' : '調整設定';
   });
-  root.append(h('h1', {}, '退休資金風險'), h('p', { class: 'sub' }, '在我要求的成功率之下，每年最多能花多少？'), toggle, body);
+  root.append(h('h1', {}, '退休資金風險'), h('p', { class: 'sub' }, '從現在起每月要存多少、股債怎麼配，才能照計畫退休？'), toggle, body);
 
   // rows that only make sense with Taiwan data / forward-looking returns
   const twOnly = [];
@@ -146,11 +146,19 @@ export function renderPanel(root, controller) {
   add(goal, numberField(controller, { key: 'target', label: '自訂成功率', min: 50, max: 100, step: 1, scale: 0.01, unit: '%' }));
   add(goal, numberField(controller, { key: 'checkAge', label: '檢查年齡', help: '看「到幾歲（含）為止有多少比例耗盡」。留空 = 規劃終點。', min: 30, max: 120, step: 1, unit: '歲' }));
 
-  const basics = section('你的計畫');
+  const now = section('你的現在', '模擬從今天開始：退休前每年存入，退休後每年提領，同一條路徑用同一段連續的市場報酬。');
+  const nowFields = [
+    { key: 'currentAge', label: '目前年齡', step: 1, min: 18, max: 80, unit: '歲', help: '模擬從這個年齡開始。台灣模式也用它推算出生年（2026 − 年齡），決定勞保老年年金的法定請領年齡。填成和退休年齡一樣，就是「今天退休」，沒有存錢期。' },
+    { key: 'savings', label: '目前資產', unit: '$', step: 100000, min: 0, help: '今天可以投資的資產：股票、基金、債券、存款。不含自住的房子，也不含勞退專戶（要到 60 歲才能領，請填在下方「勞退專戶」）。' },
+    { key: 'monthlySave', label: '目前每月存', unit: '$', step: 1000, min: 0, help: '從現在到退休前，每月存進投資組合的金額（今天的購買力，每年跟著物價調高）。退休那年起停止。頁首會算出要達到目標「應該」存多少，和這個數字比較。' },
+    { key: 'monthlyIncome', label: '每月稅後收入', unit: '$', step: 1000, min: 0, help: '選填，只用來換算「每月要存的錢占收入幾 %」。填 0 就不顯示。' },
+  ];
+  for (const f of nowFields) add(now, numberField(controller, f));
+
+  const basics = section('退休計畫');
   const fields = [
-    { key: 'savings', label: '退休時資產', unit: '$', step: 100000, min: 0, help: '退休第一天就能動用的投資組合市值。勞退專戶要到 60 歲才能請領，請填在下方「勞退專戶」，不要加在這裡。' },
-    { key: 'spending', label: '每年支出', unit: '$', step: 10000, min: 0, help: '第 1 年的提領額，之後每年依 CPI 調整，維持購買力（同 4% 法則）。不含下方的保費與老年加成。' },
     { key: 'retireAge', label: '退休年齡', step: 1, min: 20, max: 80, unit: '歲' },
+    { key: 'spending', label: '退休後每年支出', unit: '$', step: 10000, min: 0, help: '退休第 1 年的基本支出（今天的購買力），之後每年依 CPI 調整，維持購買力（同 4% 法則）。不含下方的保費與老年加成。' },
     { key: 'planEndAge', label: '規劃到幾歲', step: 1, min: 50, max: 115, unit: '歲', help: '模擬到這個年齡為止。台灣模式下，頁首與 V3 會用生命表告訴你只剩 5% 的人活到幾歲，供你參考。' },
   ];
   for (const f of fields) add(basics, numberField(controller, f));
@@ -162,7 +170,7 @@ export function renderPanel(root, controller) {
     return `股 ${i.stockPct}／債 ${i.bondPct}／現金 ${i.cashPct}，費用 ${i.feePct}%${i.taxPct ? `，稅 ${i.taxPct}%` : ''}`;
   });
   const portFields = [
-    { key: 'stockPct', label: '股票', step: 5, min: 0, max: 100, unit: '%', help: '每年年初再平衡回這個比例。' },
+    { key: 'stockPct', label: '股票', step: 5, min: 0, max: 100, unit: '%', help: '存錢期與退休後都用這個比例，每年年初再平衡。「存錢計畫」卡片會畫出不同股票比例各要每月存多少。' },
     { key: 'bondPct', label: '債券', step: 5, min: 0, max: 100, unit: '%' },
     { key: 'cashPct', label: '現金', step: 5, min: 0, max: 100, unit: '%', help: '台灣：一年期存款利率。美國：假設實質報酬 0%（名目報酬 = 通膨）。' },
     { key: 'taxPct', label: '平均稅率', step: 1, min: 0, max: 40, unit: '%', help: '實際提領 = 支出 ÷ (1 − 稅率)。' },
@@ -188,7 +196,6 @@ export function renderPanel(root, controller) {
   syncs.push((inp) => flexRows.forEach((f) => { f.row.hidden = !inp.flexEnabled; }));
 
   const income = group('退休收入', '每年需要從投資組合提領的金額會扣掉當年的年金收入（不低於 0）。金額以今天的購買力計：勞保、國保假設跟著物價調整，勞退月領是固定金額，購買力每年約少 2%。規則照現行制度，不考慮未來修法或基金財務。', (vm) => incomeSummary(vm));
-  addTo(twOnly, income, numberField(controller, { key: 'birthYear', label: '出生年（西元）', step: 1, min: 1940, max: 2010, help: '決定勞保老年年金的法定請領年齡：1957 年（民國 46 年）以前出生 60 歲，之後每晚一年加 1 歲，1962 年（民國 51 年）以後出生 65 歲。' }));
   addTo(twOnly, income, numberField(controller, { key: 'liYears', label: '勞保年資', step: 1, min: 0, max: 50, unit: '年', help: '滿 15 年可月領老年年金；未滿 15 年只能在法定年齡一次領（每年資 1 年給 1 個月）。' }));
   addTo(twOnly, income, numberField(controller, { key: 'liSalary', label: '平均月投保薪資', unit: '$', step: 100, min: 0, max: 45800, help: '加保期間投保薪資最高 60 個月的平均；上限 45,800 元。' }));
   addTo(twOnly, income, numberField(controller, { key: 'liClaimAge', label: '勞保請領年齡', step: 1, min: 55, max: 75, unit: '歲', help: '比法定年齡早領每年減 4%，最多提早 5 年（1962 年以後出生最早 60 歲）；晚領每年加 4%（最多 5 年）。填得比最早年齡還早時，以最早年齡計算。' }));

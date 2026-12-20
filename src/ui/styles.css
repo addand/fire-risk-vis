@@ -141,3 +141,22 @@ body { margin: 0; }
 .event-add { display: flex; flex-wrap: wrap; gap: 6px; }
 .event-add-btn { font-size: 12.5px; padding: 4px 8px; border: 1px dashed #9aa8b8; border-radius: 6px; background: #f7f9fb; cursor: pointer; }
 .event-add-btn:disabled { opacity: 0.5; cursor: default; }
+
+/* V11 saving plan */
+.savings-plan h4 { margin: 18px 0 6px; font-size: 14.5px; }
+.savings-plan .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin: 10px 0; }
+.savings-plan .tile { border: 1px solid #dfe3e8; border-radius: 8px; padding: 8px 10px; background: #fafbfc; display: flex; flex-direction: column; gap: 2px; }
+.savings-plan .tile small { color: var(--quiet); font-size: 12px; }
+.savings-plan .tile strong, .savings-plan .tile span { font-size: 18px; font-variant-numeric: tabular-nums; }
+.savings-plan .tile strong { color: var(--goal); }
+.savings-plan .status { font-weight: 600; margin: 6px 0; }
+.savings-plan .habit { border-left: 3px solid var(--goal); background: #f6f3fc; padding: 8px 10px; font-size: 13px; margin: 10px 0; }
+.savings-plan .whatifs { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
+.savings-plan .whatif { display: flex; flex-direction: column; gap: 2px; text-align: left; border: 1px solid #c3c8ce; border-radius: 8px; background: #fff; padding: 8px 10px; font: inherit; font-size: 12.5px; cursor: pointer; }
+.savings-plan .whatif:hover, .savings-plan .whatif:focus-visible { border-color: var(--ink); }
+.savings-plan table.milestones td, .savings-plan table.milestones th { white-space: nowrap; }
+.savings-plan .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.savings-plan table.compare { border-collapse: collapse; width: 100%; font-size: 13.5px; margin: 6px 0 4px; }
+.savings-plan table.compare th, .savings-plan table.compare td { border-bottom: 1px solid #e6e8eb; padding: 5px 8px; text-align: left; }
+.savings-plan table.compare thead th { font-size: 12.5px; color: var(--quiet); font-weight: 600; }
+.savings-plan table.compare tbody th { font-weight: 400; color: var(--quiet); }

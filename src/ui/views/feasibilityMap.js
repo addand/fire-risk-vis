@@ -1,5 +1,5 @@
 import * as d3 from 'd3';
-import { card, COLORS, MARGIN, segmented, markStale } from './common.js';
+import { card, COLORS, MARGIN, markStale } from './common.js';
 import { showTooltip, hideTooltip } from '../tooltip.js';
 
 const STEPS = [0.5, 0.7, 0.85, 0.9, 0.95, 0.99];
@@ -26,15 +26,7 @@ export function createFeasibilityMap(root, controller) {
         hint: `每格是一種組合的成功率（${vm.inputs.source === 'mc' ? '模擬路徑' : '歷史循環'}），紫線是你的目標 ${Math.round(f.target * 100)}%，灰線是 85／90／99%；黑點是目前的設定。按一格就改用那個組合（手機上先點一格，再按「套用這個組合」）。${f.assumption}`,
         height: 40 + f.ages.length * 26 + 44,
       });
-      const isTw = vm.dataset.id === 'tw';
-      const opts = isTw
-        ? [[0, '不另計'], [300_000, '30 萬'], [500_000, '50 萬'], [1_000_000, '100 萬']]
-        : [[0, '不另計'], [10_000, '$10k'], [20_000, '$20k'], [50_000, '$50k']];
-      const ctl = document.createElement('div');
-      ctl.className = 'view-option';
-      ctl.append('每多工作一年多存：', segmented(opts, vm.inputs.extraSavePerYear ?? 0, (v) => controller.update({ extraSavePerYear: v }), '每多工作一年多存'));
-      hintEl.after(ctl);
-      ctl.after(legend());
+      hintEl.after(legend());
 
       const W = width();
       svg.attr('width', W);
@@ -50,11 +42,11 @@ export function createFeasibilityMap(root, controller) {
       const cells = g.selectAll('g.cell').data(f.cells).join('g').attr('class', 'cell')
         .attr('transform', (c) => `translate(${x(c.spending)},${y(c.retireAge)})`)
         .style('cursor', 'pointer')
-        .on('mouseenter', (e, c) => showTooltip(e, `${c.retireAge} 歲退休、每月 ${vm.money(c.spending / 12)}<br>退休時資產 ${vm.money(c.savings)}<br>成功率 ${(c.successRate * 100).toFixed(1)}%`))
+        .on('mouseenter', (e, c) => showTooltip(e, `${c.retireAge} 歲退休、每月 ${vm.money(c.spending / 12)}<br>成功率 ${(c.successRate * 100).toFixed(1)}%`))
         .on('mouseleave', hideTooltip)
         .on('click', (e, c) => {
           hideTooltip();
-          const apply = () => controller.update({ retireAge: c.retireAge, spending: c.spending, savings: c.savings });
+          const apply = () => controller.update(c.patch);
           // with a mouse a click applies at once; on a touch screen the first tap only selects,
           // so a stray tap can't replace the whole plan
           if (e.pointerType === 'touch' || window.matchMedia?.('(hover: none)').matches) pick(e.currentTarget, c, apply);

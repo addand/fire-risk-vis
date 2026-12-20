@@ -12,6 +12,9 @@ import {
 } from '../domain/taiwanBenefits.js';
 import { lifeExpectancy } from '../domain/lifeTable.js';
 
+/** "This year": ages turn into birth years with it (勞保法定請領年齡). */
+export const REF_YEAR = 2026;
+
 /**
  * Inputs as the user sets them (percentages, monthly amounts). The use
  * cases translate them into a domain Plan.
@@ -21,7 +24,11 @@ import { lifeExpectancy } from '../domain/lifeTable.js';
  */
 export const DEFAULT_INPUTS = Object.freeze({
   datasetId: 'us',
-  savings: 1_000_000,
+  // 目前年齡：模擬從今天開始。目前年齡 = 退休年齡時沒有存錢期（舊版網站的設定）
+  currentAge: 40,
+  savings: 1_000_000, // 目前資產：今天可投資的資產
+  monthlySave: 0, // 退休前每月存多少（今天的購買力，每年隨物價調整）
+  monthlyIncome: 0, // 每月稅後收入：只用來換算存款占收入的比例；0 = 不顯示
   spending: 40_000,
   retireAge: 40,
   planEndAge: 70, // 規劃到幾歲；退休年數 = planEndAge − retireAge
@@ -46,8 +53,7 @@ export const DEFAULT_INPUTS = Object.freeze({
   // other retirement income (US: e.g. Social Security; TW: 軍公教退休金、私人年金)
   pensionMonthly: 0,
   pensionClaimAge: 65,
-  // Taiwan rules (all off in the neutral base)
-  birthYear: 1985,
+  // Taiwan rules (all off in the neutral base); birth year = REF_YEAR − currentAge
   sex: 'female', // life table: 'female' | 'male'
   liYears: 0, // 勞保年資
   liSalary: 45_800, // 勞保平均月投保薪資（最高 60 個月平均）
@@ -72,15 +78,16 @@ export const DEFAULT_INPUTS = Object.freeze({
   // 自訂收入與支出：[{ type: 'income'|'expense'|'inflow'|'outflow', name, age, endAge, amount, fixed }]
   // income／expense 是每月金額（今天的購買力），從 age 到 endAge（含）；endAge 空白 = 到規劃結束；inflow／outflow 是 age 那一年的一筆錢
   events: Object.freeze([]),
-  // 熱圖與「晚 5 年退休」用：每多工作一年，退休時資產多存多少（不計報酬）；本網站不模擬存錢期
-  extraSavePerYear: 0,
 });
 
 /** Taiwan persona: NTD, 4% withdrawal rate, current 勞保／國保／勞退／健保 rules. */
 export const TAIWAN_OVERRIDES = Object.freeze({
   datasetId: 'tw',
-  savings: 30_000_000,
-  spending: 1_200_000,
+  currentAge: 41, // 1985 年生
+  savings: 5_000_000,
+  monthlySave: 30_000,
+  monthlyIncome: 80_000,
+  spending: 1_080_000,
   retireAge: 55,
   planEndAge: 95,
   source: 'mc',
@@ -95,18 +102,38 @@ export const TAIWAN_OVERRIDES = Object.freeze({
   ltcMonthly: 22_000, // 家總調查平均每月約 21,923 元
 });
 
+/** The US persona also starts today, with saving years before retiring at 40. */
+export const US_PERSONA = Object.freeze({
+  currentAge: 30,
+  savings: 150_000,
+  monthlySave: 2_500,
+  monthlyIncome: 7_000,
+});
+
 /** Switching back to US data restores the neutral base for every field Taiwan mode changes. */
-export const US_OVERRIDES = Object.freeze(
-  Object.fromEntries(Object.keys(TAIWAN_OVERRIDES).map((k) => [k, DEFAULT_INPUTS[k]])),
-);
+export const US_OVERRIDES = Object.freeze({
+  ...Object.fromEntries(Object.keys(TAIWAN_OVERRIDES).map((k) => [k, DEFAULT_INPUTS[k]])),
+  ...US_PERSONA,
+});
 
 /** The site's landing state. */
 export const INITIAL_INPUTS = Object.freeze({ ...DEFAULT_INPUTS, ...TAIWAN_OVERRIDES });
 
-/** Retirement horizon in years (older links may still carry `years`). */
+/** Today's age (never after retirement); older inputs without it start at retirement. */
+export function currentAgeOf(inp) {
+  const a = inp.currentAge;
+  return a === undefined || a === null ? inp.retireAge : Math.min(a, inp.retireAge);
+}
+
+/** Years before retirement in which the plan saves. */
+export function savingYears(inp) {
+  return Math.max(0, inp.retireAge - currentAgeOf(inp));
+}
+
+/** Simulated years, from today to the end of the plan (older links may still carry `years`). */
 export function horizonYears(inp) {
-  if (inp.planEndAge !== undefined && inp.planEndAge !== null) return Math.max(1, inp.planEndAge - inp.retireAge);
-  return inp.years;
+  if (inp.planEndAge !== undefined && inp.planEndAge !== null) return Math.max(1, inp.planEndAge - currentAgeOf(inp));
+  return inp.years + savingYears(inp);
 }
 
 /**
@@ -114,7 +141,8 @@ export function horizonYears(inp) {
  * Amounts are monthly NTD in today's money.
  */
 export function taiwanBenefits(inp) {
-  const statutoryAge = laborInsuranceStatutoryAge(inp.birthYear);
+  const birthYear = inp.currentAge === undefined || inp.currentAge === null ? inp.birthYear ?? 1985 : REF_YEAR - inp.currentAge;
+  const statutoryAge = laborInsuranceStatutoryAge(birthYear);
   // 最早只能比法定年齡提前 5 年請領（減給 20%），也不會在退休前開始領
   const liClaimAge = Math.max(inp.liClaimAge, inp.retireAge, statutoryAge - 5);
   const liAtStatutory = laborInsuranceMonthly({ salary: inp.liSalary, years: inp.liYears });
@@ -225,6 +253,8 @@ export function planFromInputs(inp) {
     savings: inp.savings,
     spending: inp.spending,
     retireAge: inp.retireAge,
+    startAge: currentAgeOf(inp),
+    contribution: savingYears(inp) > 0 ? Math.max(0, inp.monthlySave ?? 0) * 12 : 0,
     years,
     weights: normalizeWeights({
       stock: inp.stockPct / 100,
