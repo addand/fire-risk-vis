@@ -31,6 +31,8 @@
 
 | 2026-12-20 | Antigravity | 移除畫面 V1–V11 開發代號 | 移除所有介面卡片小標、預設標題、提示句、工作區頁籤與設定說明中的內部 `V1`–`V11` 編號，改以清楚中文圖名呈現避免跳號困惑，保留內部 DOM id 與註解；更新 `chartTitles.test.js` | 依使用者選擇（方案 1）改善 UX，262 項測試與建置通過 |
 
+| 2026-12-20 | Antigravity | 移除方法與資料頁（learn.html） | 刪除 `learn.html` 及其專屬程式、樣式、資料與測試（`src/learn.js`, `src/ui/learn*`, `tests/ui/learn*`, `public/data/tw_learn.json`, `scripts/preprocess_learn.py`），移除頂部導覽與頁尾連結並簡化 `vite.config.js` 為單頁建置（保留 `data-raw/tw-learn/` 作為生命表原始資料來源） | 依使用者要求移除不再需要的 `learn.html` 頁面，測試與建置全數通過 |
+
 ## 待我確認的 AI 假設
 
 - 壓力情境：1929–31、1973–74、2000–02、2008 重演；最佳 3 年；股票波動 ×1.5

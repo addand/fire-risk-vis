@@ -222,7 +222,7 @@ function renderFooter(el, vm) {
     <p class="disclaimer"><strong>本網站是資訊視覺化課程的研究原型，不構成投資、保險或退休規劃建議。</strong>結果是依你輸入的假設算出的模擬，不保證未來報酬；重大決定請諮詢合格專業人士。</p>
     <p>資料：${data}</p>
     ${rules ? `<p>制度假設：${rules}</p>` : ''}
-    <p>前瞻報酬假設參考 J.P. Morgan 2027 LTCMA 與 Vanguard 2026 展望；完整方法與 15 篇參考文獻見<a href="./learn.html">方法與資料</a>。</p>`;
+    <p>前瞻報酬假設參考 J.P. Morgan 2027 LTCMA 與 Vanguard 2026 展望（台股採長期股票實質共識 5%）。</p>`;
 }
 
 // Redraw whenever the views container changes width (viewport resize, pane toggle, scrollbar)
