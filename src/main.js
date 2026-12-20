@@ -10,6 +10,7 @@ import { decodeHash, encodeHash } from './adapters/state/urlState.js';
 import { INITIAL_INPUTS } from './application/inputs.js';
 import { renderPanel } from './ui/controls/panel.js';
 import { createHighlight } from './ui/highlight.js';
+import { showTooltip, hideTooltip } from './ui/tooltip.js';
 import { createIconArray } from './ui/views/common.js';
 import { renderSummary } from './ui/views/summaryView.js';
 import { createFanChart } from './ui/views/fanChart.js';
@@ -156,10 +157,29 @@ function renderKpiBar(vm) {
   }
   bar.append(metrics);
 
+  const badges = document.createElement('div');
+  badges.className = 'kpi-badges';
+
+  const isReal = vm.inputs.display !== 'nominal';
+  const inflBtn = document.createElement('button');
+  inflBtn.type = 'button';
+  inflBtn.className = `kpi-infl${isReal ? '' : ' is-nominal'}`;
+  inflBtn.textContent = isReal ? '已扣通膨・今天物價' : '未扣通膨・帳面金額';
+  const inflTip = isReal
+    ? '<strong>實質購買力（預設）</strong><br>所有金額已扣掉歷年物價上漲（CPI），以「今天買得到多少東西」來算。<br><small>點一下可切換為未扣通膨的帳面金額</small>'
+    : '<strong>名目帳面金額</strong><br>未來存摺上看到的數字（未扣掉通膨縮水）。<br><small>點一下可切回「已扣通膨・今天物價」</small>';
+  inflBtn.addEventListener('mouseenter', (e) => showTooltip(e, inflTip));
+  inflBtn.addEventListener('mouseleave', hideTooltip);
+  inflBtn.addEventListener('click', () => {
+    hideTooltip();
+    controller.update({ display: isReal ? 'nominal' : 'real' });
+  });
+
   const badge = document.createElement('span');
   badge.className = `kpi-mode${workerBusy ? ' busy' : ''}`;
   badge.textContent = workerBusy ? '運算中…' : `${modeLabel}・${vm.inputs.retireAge}歲退`;
-  bar.append(badge);
+  badges.append(inflBtn, badge);
+  bar.append(badges);
 }
 
 controller.subscribeStatus(({ busy }) => {

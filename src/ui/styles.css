@@ -89,6 +89,21 @@ body { margin: 0; }
 .kpi-item { display: flex; flex-direction: column; gap: 1px; }
 .kpi-item small { font-size: 11px; color: var(--quiet); }
 .kpi-item strong { font-size: 15.5px; font-variant-numeric: tabular-nums; line-height: 1.25; }
+.kpi-badges { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.kpi-infl {
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--blue);
+  background: #edf4fc;
+  border: 1px solid #c6dcf5;
+  border-radius: 999px;
+  padding: 2px 9px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.kpi-infl:hover { border-color: var(--blue); }
+.kpi-infl.is-nominal { color: var(--ruin); background: #fff3ed; border-color: #f6c2a8; }
 .kpi-mode {
   font-size: 11.5px;
   color: var(--quiet);
