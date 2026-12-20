@@ -40,16 +40,24 @@ export function createOrderExperiment(root) {
     ctl.className = 'view-option';
     ctl.append(segmented([[true, '每年提領'], [false, '不提領']], withdraw, (v) => { withdraw = v; draw(); }, '是否提領'));
     const sel = document.createElement('select');
-    sel.setAttribute('aria-label', '歷史區間起點');
-    for (const y of ex.startYears) {
+    sel.setAttribute('aria-label', '取用歷史段落');
+    const orderedYears = [...ex.startYears].sort((a, b) => b - a);
+    const latest = orderedYears[0];
+    for (const y of orderedYears) {
       const o = document.createElement('option');
       o.value = y;
-      o.textContent = `${y} 年起`;
+      const tags = [];
+      if (y === latest) tags.push(`最近完整 ${e.years} 年`);
+      if (y === ex.defaultStart) tags.push('頭 10 年最差');
+      o.textContent = `${y}–${y + e.years - 1}${tags.length ? `（${tags.join('・')}）` : ''}`;
       o.selected = y === start;
       sel.append(o);
     }
     sel.addEventListener('change', () => { start = Number(sel.value); draw(); });
-    ctl.append(' 歷史區間：', sel);
+    const note = document.createElement('span');
+    note.className = 'order-span-note';
+    note.textContent = `（退休共 ${e.years} 年，最新一段為 ${latest}–${latest + e.years - 1}）`;
+    ctl.append(' 取用歷史段落：', sel, note);
     hintEl.after(ctl);
 
     const W = width();
