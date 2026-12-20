@@ -314,16 +314,17 @@
         <p>「你設定的長期報酬」預設取自兩家投資機構公布的長期資本市場假設，不是網站自己猜的數字：</p>
         <div class="table-wrap">
           <table class="data">
-            <thead><tr><th>來源</th><th>美股</th><th>台股（代替）</th><th>美債</th></tr></thead>
+            <thead><tr><th>來源</th><th>美股</th><th>美債</th></tr></thead>
             <tbody>
-              <tr><td><a href="https://am.jpmorgan.com/us/en/asset-management/institutional/about-us/media/press-releases/jp-morgan-releases-2027-long-term-capital-market-assumptions/" target="_blank" rel="noopener">J.P. Morgan 2027 LTCMA</a><br><small>2026-09-30，未來 10–15 年</small></td><td>美國大型股 7.5% → 5.2%</td><td>新興市場股票 7.1% → 4.9%</td><td>美國中期公債 4.6% → 2.4%</td></tr>
-              <tr><td><a href="https://corporate.vanguard.com/content/dam/corp/research/pdf/isg_vemo_2026.pdf" target="_blank" rel="noopener">Vanguard 2026 展望</a><br><small>2025 年 12 月，未來 10 年</small></td><td>美國股票 4–5%（取 4.5%）→ 2.3%</td><td>美國以外股票約 6% → 3.8%</td><td>高品質美國債券約 4% → 1.8%</td></tr>
-              <tr><td>預設：兩家平均</td><td>3.8%</td><td>4.4%</td><td>2.1%</td></tr>
+              <tr><td><a href="https://am.jpmorgan.com/us/en/asset-management/institutional/about-us/media/press-releases/jp-morgan-releases-2027-long-term-capital-market-assumptions/" target="_blank" rel="noopener">J.P. Morgan 2027 LTCMA</a><br><small>2026-09-30，未來 10–15 年</small></td><td>美國大型股 7.5% → 5.2%</td><td>美國中期公債 4.6% → 2.4%</td></tr>
+              <tr><td><a href="https://corporate.vanguard.com/content/dam/corp/research/pdf/isg_vemo_2026.pdf" target="_blank" rel="noopener">Vanguard 2026 展望</a><br><small>2025 年 12 月，未來 10 年</small></td><td>美國股票 4–5%（取 4.5%）→ 2.3%</td><td>高品質美國債券約 4% → 1.8%</td></tr>
+              <tr><td>預設：兩家平均</td><td>3.8%</td><td>2.1%</td></tr>
             </tbody>
           </table>
         </div>
         <p>箭頭左邊是機構公布的美元名目報酬，右邊是網站用的實質報酬：實質 = (1 + 名目) ÷ (1 + 2.14%) − 1，2.14% 是美國 10 年期損益兩平通膨率（<a href="https://fred.stlouisfed.org/series/T10YIE" target="_blank" rel="noopener">FRED T10YIE</a>，2026-12-18），也就是市場預期的未來 10 年通膨。長期匯率假設依兩國通膨差調整（購買力平價），所以實質美元報酬約等於實質新台幣報酬。台幣定存：一年期定存 1.70% 扣掉 2025 年 CPI 1.66%，約 0%。</p>
-        <p>限制：兩家都沒有公布台股，只能用新興市場或美國以外股票代替；機構預測只看未來 10–15 年，退休規劃卻有 50 年；兩家的美股差了將近 3 個百分點。所以頁首會分別列出照兩家的數字各要每月存多少，差距就是「未來報酬」這個假設的不確定性。</p>
+        <p><b>台股：實質 5%，用股票的長期共識。</b>兩家機構都沒有公布台股，所以不用代替類別，改用「股票長期實質報酬約 5%」這個最常被引用的數字。依據：Dimson、Marsh、Staunton 整理 1900–2025 年 35 個市場（<a href="https://www.ubs.com/content/dam/assets/wm/static/cio/documents/giry2026-summary-public.pdf" target="_blank" rel="noopener">UBS Global Investment Returns Yearbook 2026</a>），已開發市場年化 8.5%（美元名目，扣美國通膨 2.9% 約實質 5.4%）、新興市場 6.9%（約實質 3.9%）；常被引用的「股票實質 6–7%」是美國（6.6%），而美國是這 126 年表現最好的市場之一，拿來當一般預期會偏樂觀。對未來的預測也落在同一帶：J.P. Morgan 2027 全球股票名目 7.5%，約實質 5.2%。</p>
+        <p>限制：台股的 5% 是一般股票的共識，沒有反映台股自己的估值、殖利率與產業集中（台積電占比很高）；機構預測只看未來 10–15 年，退休規劃卻有 50 年；兩家的美股差了將近 3 個百分點。所以頁首會分別列出照兩家的數字各要每月存多少，差距就是「未來報酬」這個假設的不確定性。</p>
 
         <h3 class="group">兩種模擬方法：資料只有 51 年，怎麼產生 2,000 種未來？</h3>
         <p>先講清楚一件事：<b>Monte Carlo 不會變出新的資訊</b>。不管抽幾次，用的都是這 51 年的資料；差別只在「怎麼重新組合」，以及「要不要假設資料以外的形狀」。兩種方法都可以模擬比 51 年更長的規劃（例如 25 歲到 100 歲）。</p>
