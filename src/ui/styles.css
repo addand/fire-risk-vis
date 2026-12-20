@@ -276,11 +276,14 @@ body { margin: 0; }
   .method-table td::before { content: attr(data-label) "："; color: var(--quiet); font-weight: 600; }
 }
 
+@media (max-width: 1260px) {
+  /* six tabs: 3 × 2 so the subtitles are not cut */
+  .workspace-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 @media (max-width: 960px) {
   .app { grid-template-columns: 1fr; }
   .panel { position: static; max-height: none; }
   .workspace-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .ws-tab-all { grid-column: 1 / -1; }
 }
 @media (max-width: 560px) {
   .app { padding: 10px; gap: 12px; }

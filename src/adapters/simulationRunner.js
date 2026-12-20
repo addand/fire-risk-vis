@@ -8,8 +8,13 @@ import { analysePlan, explorePlan } from '../application/index.js';
  *  - inline: on the caller's thread (tests, Node, browsers without module workers);
  *  - worker: in a Web Worker, so sliders, brushing and the HOPs animation stay
  *    smooth. The worker keeps each dataset after the first message, so later
- *    runs only send the small inputs object. If the worker cannot start, it
- *    falls back to inline.
+ *    runs only send the small inputs object.
+ *
+ * A worker that cannot start falls back to inline for good. A module worker
+ * that fails to load does not throw from `new Worker()`: it fires `error`
+ * before its first message, so that case also switches to inline and reruns
+ * the waiting runs there. An error after the worker has answered once is a
+ * crash of that run: the waiting runs fail and the next run starts a fresh worker.
  */
 
 const USE_CASES = { main: analysePlan, explore: explorePlan };
@@ -30,7 +35,8 @@ export function createWorkerRunner() {
   const inline = createInlineRunner();
   if (typeof Worker === 'undefined') return inline;
   let worker = null;
-  let failed = false;
+  let failed = false; // the worker never started: use inline from now on
+  let started = false; // the worker has answered at least once
   let reqId = 0;
   const sentDatasets = new Set();
   const pending = new Map();
@@ -44,6 +50,7 @@ export function createWorkerRunner() {
       return null;
     }
     worker.onmessage = (e) => {
+      started = true;
       const { id, ok, payload, error } = e.data;
       const job = pending.get(id);
       if (!job) return;
@@ -52,11 +59,17 @@ export function createWorkerRunner() {
       else job.reject(new Error(error?.message ?? 'Worker simulation error'));
     };
     worker.onerror = (err) => {
-      for (const [, job] of pending) job.reject(err);
+      const jobs = [...pending.values()];
       pending.clear();
       worker?.terminate();
       worker = null;
       sentDatasets.clear();
+      if (!started) {
+        failed = true;
+        for (const job of jobs) inline.run(job.kind, job.dataset, job.inputs, job.meta).then(job.resolve, job.reject);
+      } else {
+        for (const job of jobs) job.reject(err);
+      }
     };
     return worker;
   }
@@ -69,7 +82,7 @@ export function createWorkerRunner() {
       const needDataset = !sentDatasets.has(dataset.id);
       if (needDataset) sentDatasets.add(dataset.id);
       return new Promise((resolve, reject) => {
-        pending.set(id, { resolve, reject });
+        pending.set(id, { resolve, reject, kind, dataset, inputs, meta });
         w.postMessage({ id, kind, datasetId: dataset.id, dataset: needDataset ? dataset : null, inputs, meta });
       });
     },

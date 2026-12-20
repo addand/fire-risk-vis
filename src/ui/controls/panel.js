@@ -364,7 +364,7 @@ export function renderPanel(root, controller) {
   add(income, numberField(controller, { key: 'pensionClaimAge', label: '其他收入開始年齡', step: 1, min: 40, max: 80, unit: '歲' }));
 
   const ev = eventsEditor(controller, group);
-  sums.push((vm) => ev.sync(vm.inputs, vm.market.currency));
+  syncs.push((inp, vm) => ev.sync(inp, vm.market.currency));
 
   const spend = group('健保、醫療與長照', null, (vm) => {
     const i = vm.inputs;
@@ -393,7 +393,7 @@ export function renderPanel(root, controller) {
   return {
     sync(vm) {
       const inp = vm.inputs;
-      syncs.forEach((fn) => fn(inp));
+      syncs.forEach((fn) => fn(inp, vm));
       sums.forEach((fn) => fn(vm));
       const cur = moneyUnit(vm.market.currency);
       root.querySelectorAll('.unit-money').forEach((el) => { el.textContent = cur; });

@@ -54,7 +54,7 @@ describe('markets: one place says what each market has', () => {
 });
 
 describe('layers: ui → adapters → application → domain', () => {
-  const importsOf = (p) => [...source(p).matchAll(/from '([^']+)'/g)].map((m) => m[1]);
+  const importsOf = (p) => [...source(p).matchAll(/from\s+['"]([^'"]+)['"]/g)].map((m) => m[1]);
   it('ui never imports application or domain', () => {
     const bad = filesUnder(join(SRC, 'ui')).flatMap((p) => importsOf(p).filter((i) => /\/(application|domain)\//.test(i)).map((i) => `${rel(p)} → ${i}`));
     expect(bad).toEqual([]);
