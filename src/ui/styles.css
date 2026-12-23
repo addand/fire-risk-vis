@@ -443,3 +443,5 @@ body { margin: 0; }
   .va-legend { width: 64px; max-height: 300px; }
   .version-switch .segs .seg { min-width: 0; }
 }
+/* the two versions' containers set their own display, so `hidden` needs this to win */
+.app[hidden], .version-a[hidden] { display: none !important; }
