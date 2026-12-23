@@ -13,6 +13,7 @@ import { decodeHash, encodeHash } from './adapters/state/urlState.js';
 import { planSnapshot, presentPins } from './adapters/presenters/explorePresenter.js';
 import { renderPanel } from './ui/controls/panel.js';
 import { createHighlight } from './ui/highlight.js';
+import { hideTooltip } from './ui/tooltip.js';
 import { createCmvBar } from './ui/cmvBar.js';
 import { createKpiBar } from './ui/views/kpiBar.js';
 import { renderFooter } from './ui/views/footer.js';
@@ -29,6 +30,10 @@ import { createTornado } from './ui/views/tornado.js';
 import { createOrderExperiment } from './ui/views/orderExperiment.js';
 import { createSavingsPlan } from './ui/views/savingsPlan.js';
 import { createMethodNotes } from './ui/views/methodNotes.js';
+import { decodeVersion } from './adapters/state/versionState.js';
+import { originalChartVM, originalFieldPatch } from './adapters/presenters/originalChartVM.js';
+import { createOriginalChart } from './ui/versionA/originalChart.js';
+import { createVersionSwitch } from './ui/versionSwitch.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -56,9 +61,14 @@ const exploreViews = [
   createOrderExperiment($('v10')),
 ];
 
+// Version A (the classic 4% rule chart) reads the same view model as version B
+const versionA = createOriginalChart($('version-a'), controller, { present: originalChartVM, fieldPatch: originalFieldPatch });
+
 let lastVm = null;
 const redrawCharts = () => {
   if (!lastVm || lastVm.error) return;
+  if (!$('version-a').hidden) versionA.update(lastVm);
+  if ($('version-b').hidden) return;
   views.forEach((v) => v.update(lastVm));
   exploreViews.forEach((v) => v.update(lastVm));
 };
@@ -74,6 +84,7 @@ function setTab(tab) {
     p.classList.toggle('active', show);
   });
   if (tab !== 'diagnose' && tab !== 'all') fanView.stopHops();
+  if ($('version-b').hidden) return;
   requestAnimationFrame(redrawCharts);
 }
 tabButtons.forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
@@ -130,6 +141,17 @@ const scheduleRedraw = () => {
 };
 if (typeof ResizeObserver !== 'undefined') new ResizeObserver(scheduleRedraw).observe($('views'));
 else window.addEventListener('resize', scheduleRedraw);
+
+// 版本 A／版本 B: ?view=A or ?view=B locks one version and hides the switch
+createVersionSwitch($('version-switch'), decodeVersion(location.search), (version) => {
+  const showA = version === 'A';
+  $('version-a').hidden = !showA;
+  $('version-b').hidden = showA;
+  document.body.dataset.version = version;
+  hideTooltip();
+  if (showA) fanView.stopHops();
+  requestAnimationFrame(redrawCharts);
+});
 
 window.addEventListener('hashchange', () => controller.update(decodeHash(location.hash)));
 controller.refresh();
