@@ -54,8 +54,9 @@ describe('version A reads the same simulation as version B', () => {
     expect(a.historical).toBe(true);
     expect(a.ages[0]).toBe(55);
     expect(a.ages.at(-1)).toBe(85);
-    // historical cycles are named by their first retirement year
-    expect(a.paths[0].label).toBe(String(vm.fan.paths[0].startYear));
+    // paths are named by number, never by a calendar retirement year
+    expect(a.paths[0].label).toBe('路徑 #1');
+    for (const p of a.paths) expect(p.label).not.toMatch(/\d{4}/);
   });
 
   it('draws the 10th, 25th, 50th, 75th and 90th percentile lines, ordered', async () => {

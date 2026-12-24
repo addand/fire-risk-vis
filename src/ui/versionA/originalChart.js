@@ -5,7 +5,7 @@ import { COLORS } from '../views/common.js';
 /**
  * Version A: the classic 4% rule chart. Every cycle is a line (All cycles)
  * or the cycles are summarised as percentile lines (Percentiles); a legend
- * of start years highlights one cycle on hover or click (arrow keys step
+ * of paths (路徑 #N) highlights one cycle on hover or click (arrow keys step
  * through cycles once one is picked); a histogram on the right shows the
  * ending balance of each cycle, coloured by percentile; the success rate
  * sits above the chart.
@@ -64,7 +64,7 @@ export function createOriginalChart(root, controller, { present, fieldPatch }) {
 
   const head = el('header', { class: 'va-head' },
     el('h1', { text: '4% 法則視覺化：退休資產歷史回測' }),
-    el('p', { class: 'va-sub', text: '每一條線是一段歷史：從那一年開始退休，每年照設定提領，資產會怎麼變化。' }),
+    el('p', { class: 'va-sub', text: '每一條線是一段歷史行情：從退休那天起每年照設定提領，資產會怎麼變化。' }),
   );
 
   const fieldsBox = el('div', { class: 'va-fields' });
@@ -108,7 +108,7 @@ export function createOriginalChart(root, controller, { present, fieldPatch }) {
   const success = el('p', { class: 'va-success', 'aria-live': 'polite' });
   const note = el('p', { class: 'va-note' });
   const stage = el('div', { class: 'va-stage' });
-  const legend = el('div', { class: 'va-legend', role: 'listbox', 'aria-label': '開始年份' });
+  const legend = el('div', { class: 'va-legend', role: 'listbox', 'aria-label': '路徑' });
   const chartRow = el('div', { class: 'va-chart-row' }, stage, legend);
   const keyRow = el('div', { class: 'va-key' });
   const foot = el('p', { class: 'va-foot' });
@@ -273,7 +273,7 @@ export function createOriginalChart(root, controller, { present, fieldPatch }) {
     const pathTip = (p, t) => {
       const age = vm.ages[t];
       const ruin = p.ruinAge !== null ? `<br>${p.ruinAge} 歲用完錢` : '';
-      return `<strong>${escapeHtml(p.label)} 年開始</strong><br>${age} 歲：${escapeHtml(vm.money(p.values[t]))}${ruin}<br>期末：${escapeHtml(vm.money(p.ending))}`;
+      return `<strong>${escapeHtml(p.label)}</strong><br>${age} 歲：${escapeHtml(vm.money(p.values[t]))}${ruin}<br>期末：${escapeHtml(vm.money(p.ending))}`;
     };
 
     overlay

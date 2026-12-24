@@ -95,11 +95,12 @@ export function originalChartVM(vm) {
   const historical = inp.source === 'historical';
   const paths = fan.paths.map((p) => {
     const values = Array.from(p.values, (v) => Math.max(0, v));
-    // cycles are named by their first retirement year, like the original's legend
+    // the original names cycles by retirement year; testers read that as a year
+    // to retire in, so both versions name a path by number only
     const year = p.startYear === null || p.startYear === undefined ? null : p.startYear + R;
     return {
       id: p.id,
-      label: year === null ? `路徑 ${p.id + 1}` : String(year),
+      label: `路徑 #${p.id + 1}`,
       year,
       values,
       ending: values.at(-1) ?? 0,
