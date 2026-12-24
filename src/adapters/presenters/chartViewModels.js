@@ -62,6 +62,38 @@ export function tailLensVM(report, { display = 'real', money } = {}) {
   };
 }
 
+/**
+ * What V2 shows for the one selected path. The lens plots only the worst
+ * paths, so a path picked elsewhere (V1 percentile click, V3 rug, V6 dot)
+ * is often not among them; it is then drawn as an extra line so the
+ * linked selection always gives visible feedback in V2.
+ * @returns {null | {pathIndex:number, inTail:boolean, values:number[], ruinAge:number|null, label:string}}
+ */
+export function tailLensSelection(tailVM, fanPaths, pathIndex) {
+  if (pathIndex === null || pathIndex === undefined || !tailVM) return null;
+  const rank = tailVM.tail.findIndex((p) => p.pathIndex === pathIndex);
+  const fate = (ruinAge) => (ruinAge !== null && ruinAge !== undefined ? `${ruinAge} 歲耗盡` : '撐過全期');
+  if (rank >= 0) {
+    const t = tailVM.tail[rank];
+    return {
+      pathIndex,
+      inTail: true,
+      values: t.values,
+      ruinAge: t.ruinAge ?? null,
+      label: `${pathLabel(pathIndex)}＝${t.label}（${fate(t.ruinAge)}）`,
+    };
+  }
+  const p = fanPaths?.[pathIndex];
+  if (!p) return null;
+  return {
+    pathIndex,
+    inTail: false,
+    values: p.values,
+    ruinAge: p.ruinAge ?? null,
+    label: `${pathLabel(pathIndex)}（${fate(p.ruinAge)}）不在最差 ${tailVM.tail.length} 條內，另外畫出`,
+  };
+}
+
 export function failureCurveVM(report, { target, checkAge, source, sentence, longevity = null }) {
   return {
     longevity, // {curve:[{age, share, alive}], outliveShare, age5, sex} | null

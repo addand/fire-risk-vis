@@ -1,6 +1,7 @@
 import * as d3 from 'd3';
 import { card, COLORS, MARGIN, ageAxis } from './common.js';
 import { showTooltip, hideTooltip } from '../tooltip.js';
+import { tailLensSelection } from '../../adapters/presenters/chartViewModels.js';
 
 /**
  * V2 Tail Lens: V1's 90%/50% bands as faint context, plus every worst/ruined
@@ -14,6 +15,8 @@ export function createTailLens(root, highlight) {
   let crosses = null;
   let groupNote = null;
   let crowded = false;
+  let selLayer = null;
+  let geom = null; // { x, y, iw, startAge }
 
   function restyle() {
     if (!lines) return;
@@ -37,6 +40,7 @@ export function createTailLens(root, highlight) {
         return 1;
       });
     }
+    drawSelection();
     if (groupNote && vm) {
       if (grp) {
         const matched = vm.tail.tail.filter((p) => grp.ids.has(p.pathIndex)).length;
@@ -45,6 +49,50 @@ export function createTailLens(root, highlight) {
         groupNote.text('');
       }
     }
+  }
+
+  /**
+   * The lens plots only the worst paths. A path selected in another chart is
+   * usually not one of them, so draw it here as its own line; otherwise the
+   * lens just dims everything and the link looks broken.
+   */
+  function drawSelection() {
+    if (!selLayer || !geom || !vm) return;
+    selLayer.selectAll('*').remove();
+    const sel = tailLensSelection(vm.tail, vm.fan?.paths, highlighted);
+    if (!sel) return;
+    const { x, y, startAge } = geom;
+    const yTop = y.domain()[1];
+    const color = sel.ruinAge !== null ? COLORS.ruin : COLORS.ink;
+    if (!sel.inTail) {
+      const end = sel.ruinAge === null ? sel.values.length - 1 : sel.ruinAge - startAge;
+      const pts = [];
+      for (let k = 0; k <= end && k < sel.values.length; k++) {
+        pts.push([x(startAge + k), y(Math.max(0, Math.min(sel.values[k], yTop)))]);
+      }
+      selLayer.append('path')
+        .attr('d', d3.line()(pts))
+        .attr('fill', 'none')
+        .attr('stroke', '#fff').attr('stroke-width', 5).attr('stroke-opacity', 0.85)
+        .attr('stroke-linejoin', 'round');
+      selLayer.append('path')
+        .attr('d', d3.line()(pts))
+        .attr('fill', 'none')
+        .attr('stroke', color).attr('stroke-width', 2.4)
+        .attr('stroke-linejoin', 'round');
+      if (sel.ruinAge !== null) {
+        selLayer.append('path')
+          .attr('d', d3.symbol().type(d3.symbolCross).size(90))
+          .attr('transform', `translate(${x(sel.ruinAge)},${y(0)}) rotate(45)`)
+          .attr('fill', COLORS.ruin).attr('stroke', '#fff').attr('stroke-width', 1);
+      }
+    }
+    const clipped = !sel.inTail && sel.values.some((v) => v > yTop);
+    selLayer.append('text')
+      .attr('x', 4).attr('y', 30)
+      .attr('font-size', 11.5).attr('font-weight', 700).attr('fill', color)
+      .attr('paint-order', 'stroke').attr('stroke', '#fff').attr('stroke-width', 3.5)
+      .text(sel.label + (clipped ? '・高於上緣部分已裁切' : ''));
   }
 
   highlight.on((id) => {
@@ -157,6 +205,10 @@ export function createTailLens(root, highlight) {
 
     groupNote = g.append('text').attr('x', iw - 2).attr('y', 12).attr('text-anchor', 'end')
       .attr('font-size', 11).attr('font-weight', 600).attr('fill', COLORS.goal).attr('pointer-events', 'none');
+
+    // selected path from other charts: drawn above the tail lines, under the clip
+    selLayer = g.append('g').attr('class', 'tail-selection').attr('clip-path', `url(#${clipId})`).attr('pointer-events', 'none');
+    geom = { x, y, iw, startAge: t.startAge };
 
     restyle();
     ageAxis(g, x, ih);
