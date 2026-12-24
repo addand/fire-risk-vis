@@ -26,17 +26,26 @@ export function fanChartVM(report, { checkAge, uplift = null, money, display = '
   };
 }
 
-/** "1966 年退休" for historical cycles, "路徑 #12" for Monte Carlo paths. */
-export function pathLabel(startYear, pathIndex, retireOffset = 0) {
-  return startYear === null || startYear === undefined ? `路徑 #${pathIndex + 1}` : `${startYear + retireOffset} 年退休`;
+/**
+ * Neutral name for one path. Historical cycles used to be named by their
+ * calendar retirement year ("1977 年退休"), which testers read as a year
+ * they should retire in; every chart now names a path by number only.
+ */
+export function pathLabel(pathIndex) {
+  return `路徑 #${pathIndex + 1}`;
+}
+
+/** Tail paths are sorted worst first, so they are named by rank. */
+export function tailRankLabel(rank) {
+  return rank === 0 ? '最差情況' : `第 ${rank + 1} 差的情況`;
 }
 
 /** V2 tail lens: V1's bands as background plus every tail path drawn individually. */
 export function tailLensVM(report, { display = 'real', money } = {}) {
-  const tail = report.tail.map((t) => ({
+  const tail = report.tail.map((t, rank) => ({
     ...t,
     values: report.paths[t.pathIndex][display],
-    label: pathLabel(t.startYear, t.pathIndex, report.retireIndex ?? 0),
+    label: tailRankLabel(rank),
   }));
   const w = tail[0];
   return {
@@ -56,7 +65,7 @@ export function tailLensVM(report, { display = 'real', money } = {}) {
 export function failureCurveVM(report, { target, checkAge, source, sentence, longevity = null }) {
   return {
     longevity, // {curve:[{age, share, alive}], outliveShare, age5, sex} | null
-    failures: report.failures.map((f) => ({ ...f, label: pathLabel(f.startYear, f.pathIndex, report.retireIndex ?? 0) })),
+    failures: report.failures.map((f) => ({ ...f, label: pathLabel(f.pathIndex) })),
     earliestRuinAge: report.earliestRuinAge,
     medianRuinAge: report.medianRuinAge,
     pathCount: report.pathCount,

@@ -13,7 +13,7 @@ export function createCmvBar({ bar, status, clear }, highlight) {
     if (grp) {
       status.textContent = `已連動篩選：${grp.label}`;
     } else if (p) {
-      status.textContent = `單一路徑連動：${p.startYear ? `${p.startYear} 年退休` : `路徑 #${p.id + 1}`}（${p.ruinAge ? `${p.ruinAge} 歲耗盡` : '撐過全期'}）`;
+      status.textContent = `單一路徑連動：路徑 #${p.id + 1}（${p.ruinAge ? `${p.ruinAge} 歲耗盡` : '撐過全期'}）`;
     } else {
       status.textContent = DEFAULT_MSG;
     }

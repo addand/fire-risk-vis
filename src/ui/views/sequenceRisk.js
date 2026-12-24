@@ -155,7 +155,7 @@ export function createSequenceRisk(root, highlight) {
           return;
         }
         if (hoveredId !== hit.id) highlight.set(hit.id);
-        showTooltip(e, `${hit.startYear ? `${hit.startYear} 年退休<br>` : `路徑 #${hit.id + 1}<br>`}頭 10 年年化 ${(hit.earlyReturn * 100).toFixed(1)}%<br>${hit.ruined ? '資金耗盡' : `期末資產 ${vm.money(hit.terminal)}`}`);
+        showTooltip(e, `路徑 #${hit.id + 1}<br>頭 10 年年化 ${(hit.earlyReturn * 100).toFixed(1)}%<br>${hit.ruined ? '資金耗盡' : `期末資產 ${vm.money(hit.terminal)}`}`);
       })
       .on('mouseleave.qt', () => {
         highlight.set(null);

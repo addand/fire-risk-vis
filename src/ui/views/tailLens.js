@@ -138,7 +138,7 @@ export function createTailLens(root, highlight) {
       const fate = t.worst.ruinAge !== null ? `${t.worst.ruinAge} 歲耗盡` : `期末 ${vm.money(w.terminal)}`;
       const ret = t.worst.firstDecadeReturn;
       const retTxt = ret === null || Number.isNaN(ret) ? '' : `｜頭10年 ${(ret * 100).toFixed(1)}%`;
-      const text = `最差：${t.worst.label} → ${fate}${retTxt}`;
+      const text = `${t.worst.label}：${fate}${retTxt}`;
       const label = g.append('text').attr('font-size', 11.5).attr('font-weight', 700).attr('fill', COLORS.ink).attr('pointer-events', 'none').text(text);
       const tw = label.node()?.getComputedTextLength?.() ?? 180;
       const lx = Math.max(4, Math.min(iw - tw - 4, ex - tw / 2));

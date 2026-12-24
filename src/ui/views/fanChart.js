@@ -224,7 +224,7 @@ export function createFanChart(root, highlight, controller = null) {
         .text(
           (picked && picked.id === highlighted
             ? `最接近 ${picked.age} 歲 ${picked.key.toUpperCase()} 的真實路徑`
-            : p.startYear ? `${p.startYear} 年退休` : `路徑 #${p.id + 1}`) +
+            : `路徑 #${p.id + 1}`) +
           (p.ruinAge ? `（${p.ruinAge} 歲耗盡）` : '（撐過全期）'),
         );
     }
