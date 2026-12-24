@@ -33,7 +33,7 @@ describe('conclusion titles', () => {
     expect(t.v2.title).toBe('最壞的情況，74 歲就用完錢');
     expect(t.v3.title).toBe('95 歲前錢用完的機率約 6%；把壽命算進來，錢比人先走約 3%');
     expect(t.v4.title).toBe('想有 95% 的把握，每年最多花約 100萬，比目前少 20萬');
-    expect(t.v5.title).toBe('最傷的是「1990 重演」：成功率從 94% 降到 61%');
+    expect(t.v5.title).toBe('最傷的是「1990 重演」：若遇到，成功率從 94% 降到 61%');
     expect(t.v6.title).toBe('退休頭 10 年報酬最差的四分之一，100% 用完錢；最好的四分之一沒有一條用完');
     expect(t.v7.title).toBe('85 歲以後最吃緊：每年要從資產提領約 172萬，年金只付得了 14%');
   });

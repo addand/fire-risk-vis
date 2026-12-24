@@ -101,7 +101,7 @@ const SCENARIO_GROUP = {
   medInflation: 'spending',
 };
 const GROUP_LABEL = {
-  history: '歷史事件重演（退休頭幾年遇到）',
+  history: '歷史事件重演（假設退休第 1 年就遇到）',
   param: '市場參數改變',
   spending: '老年支出（醫療與長照）',
 };

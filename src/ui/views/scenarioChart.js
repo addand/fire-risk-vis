@@ -28,8 +28,8 @@ export function createScenarioChart(root) {
       const { svg, width, hintEl } = card(root, {
         eyebrow: vm.titles?.v5.eyebrow ?? '壓力測試',
         title: vm.titles?.v5.title ?? '不同市場情境下的期末資產',
-        hint: '左圖 = 相對基準的成功率跌幅（啞鈴）；右圖 = 期末資產中位數與 50%／90% 區間。',
-        details: '條件式結果：假設真的遇到這個情境，不是發生機率，也不算進頁首成功率。右圖點 = 中位數、粗段 = 中間 50%、細段 = 中間 90%，超出軸範圍以箭頭標示。同一組內依影響排序。',
+        hint: '每一列都是「假設真的遇到」時的結果，不是發生的機率。左圖 = 成功率比「一般」少多少；右圖 = 期末資產中位數與 50%／90% 區間。',
+        details: '條件式結果：假設真的遇到這個情境，不是發生機率，也不算進頁首成功率。歷史事件只把退休第 1 年（新台幣升值是頭 2 年）換成當年的真實報酬，之後照原本的路徑走；提領照常、每年再平衡。右圖點 = 中位數、粗段 = 中間 50%、細段 = 中間 90%，超出軸範圍以箭頭標示。同一組內依影響排序。',
         height: marginTop + marginBottom + yPos,
       });
       if (vm.scenarios.conclusion?.length) {
@@ -67,7 +67,7 @@ export function createScenarioChart(root) {
       const x = d3.scaleLinear().domain([0, xMax]).nice(rightTicks).range([0, rightW]).clamp(true);
       const R = g.append('g').attr('transform', `translate(${leftW + gap},0)`);
 
-      g.append('text').attr('x', 0).attr('y', -8).attr('font-size', 11).attr('fill', COLORS.quiet).text('成功率（相對「一般」）');
+      g.append('text').attr('x', 0).attr('y', -8).attr('font-size', 11).attr('fill', COLORS.quiet).text('假設遇到時的成功率（虛線 = 一般）');
       R.append('text').attr('x', 0).attr('y', -8).attr('font-size', 11).attr('fill', COLORS.quiet).text('期末資產');
       g.append('line').attr('x1', sx(base.successRate)).attr('x2', sx(base.successRate)).attr('y1', 0).attr('y2', yPos)
         .attr('stroke', COLORS.axis).attr('stroke-dasharray', '3 3');

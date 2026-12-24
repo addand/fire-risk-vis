@@ -46,7 +46,7 @@ function v5(vm) {
   const base = rows.find((r) => r.id === 'normal') ?? rows[0];
   const worst = rows.filter((r) => r !== base).reduce((a, b) => (!a || b.successRate < a.successRate ? b : a), null);
   if (!worst || worst.successRate >= base.successRate) return `各種市場情境下，成功率都在 ${pctText(base.successRate)} 以上`;
-  return `最傷的是「${worst.label}」：成功率從 ${pctText(base.successRate)} 降到 ${pctText(worst.successRate)}`;
+  return `最傷的是「${worst.label}」：若遇到，成功率從 ${pctText(base.successRate)} 降到 ${pctText(worst.successRate)}`;
 }
 
 function v6(vm) {
