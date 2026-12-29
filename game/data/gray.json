@@ -1,0 +1,1159 @@
+{
+  "version": 1,
+  "lines": [
+    {
+      "id": "g001",
+      "text": "退休後第一個沒有鬧鐘的早上，你六點就醒了",
+      "stages": [
+        55
+      ],
+      "kind": "humor"
+    },
+    {
+      "id": "g002",
+      "text": "平凡的一年，你學會了做麵包，沒有人要吃",
+      "stages": [
+        55,
+        65
+      ],
+      "kind": "humor"
+    },
+    {
+      "id": "g003",
+      "text": "你把手機字體調到最大，連 LINE 貼圖都變大了",
+      "stages": [
+        55,
+        65,
+        75
+      ],
+      "kind": "humor"
+    },
+    {
+      "id": "g004",
+      "text": "你第一次在平日下午去看電影，全場只有你和一位阿伯",
+      "stages": [
+        55
+      ],
+      "kind": "humor",
+      "delta": {
+        "happiness": 1
+      }
+    },
+    {
+      "id": "g005",
+      "text": "你加入社區合唱團，負責站在最後一排",
+      "stages": [
+        55,
+        65
+      ],
+      "kind": "humor"
+    },
+    {
+      "id": "g006",
+      "text": "你開始每天傳「早安」長輩圖，群組裡有 3 個人回",
+      "stages": [
+        55,
+        65,
+        75
+      ],
+      "kind": "humor"
+    },
+    {
+      "id": "g007",
+      "text": "你發現全聯的會員日比自己的生日還準時",
+      "stages": [
+        55,
+        65
+      ],
+      "kind": "humor"
+    },
+    {
+      "id": "g008",
+      "text": "菜市場的老闆開始叫你「大哥」或「大姐」，你決定原諒他",
+      "stages": [
+        55
+      ],
+      "kind": "humor"
+    },
+    {
+      "id": "g009",
+      "text": "你把陽台種滿九層塔，吃不完分給整棟樓",
+      "stages": [
+        55,
+        65
+      ],
+      "kind": "humor",
+      "delta": {
+        "happiness": 1
+      }
+    },
+    {
+      "id": "g010",
+      "text": "你重看了一遍年輕時的連續劇，結局還是一樣",
+      "stages": [
+        55,
+        65,
+        75
+      ],
+      "kind": "humor"
+    },
+    {
+      "id": "g011",
+      "text": "你學會用 AI 寫詩，一個月寫的比你這輩子寫的還多",
+      "stages": [
+        55,
+        65
+      ],
+      "kind": "humor"
+    },
+    {
+      "id": "g012",
+      "text": "平靜的一年，你只記得颱風假對你沒有意義了",
+      "stages": [
+        55,
+        65
+      ],
+      "kind": "humor"
+    },
+    {
+      "id": "g013",
+      "text": "你開始研究哪間早餐店的蛋餅最酥，還做了一張評分表",
+      "stages": [
+        55,
+        65
+      ],
+      "kind": "humor"
+    },
+    {
+      "id": "g014",
+      "text": "你在大賣場試吃了一整圈，覺得自己完成了一頓午餐",
+      "stages": [
+        55,
+        65
+      ],
+      "kind": "humor"
+    },
+    {
+      "id": "g015",
+      "text": "你終於把十年前買的跑步機清出來，它這十年一直是衣架",
+      "stages": [
+        55
+      ],
+      "kind": "humor"
+    },
+    {
+      "id": "g016",
+      "text": "你參加了三場喜宴，學會在第七道菜就開始準備打包",
+      "stages": [
+        55,
+        65
+      ],
+      "kind": "humor"
+    },
+    {
+      "id": "g017",
+      "text": "你發現平日早上的公園，比上班時的捷運還擠",
+      "stages": [
+        55,
+        65
+      ],
+      "kind": "humor"
+    },
+    {
+      "id": "g018",
+      "text": "你把電視遙控器套上保鮮膜，覺得自己很有遠見",
+      "stages": [
+        65,
+        75
+      ],
+      "kind": "humor"
+    },
+    {
+      "id": "g019",
+      "text": "你開始看天氣決定要不要曬棉被，準確率比氣象局還高",
+      "stages": [
+        65
+      ],
+      "kind": "humor"
+    },
+    {
+      "id": "g020",
+      "text": "你在超商集點換了一個你不需要的杯子，很開心",
+      "stages": [
+        55,
+        65
+      ],
+      "kind": "humor",
+      "delta": {
+        "happiness": 1
+      }
+    },
+    {
+      "id": "g021",
+      "text": "你學會用手機掃 QR code 點餐，然後教了整桌的人",
+      "stages": [
+        55,
+        65
+      ],
+      "kind": "humor"
+    },
+    {
+      "id": "g022",
+      "text": "你參加了一場免費的健康講座，帶回一包衛生紙和一張傳單",
+      "stages": [
+        65,
+        75
+      ],
+      "kind": "humor"
+    },
+    {
+      "id": "g023",
+      "text": "你在夜市套圈圈，套中了一瓶你不喝的飲料",
+      "stages": [
+        55
+      ],
+      "kind": "humor"
+    },
+    {
+      "id": "g024",
+      "text": "你把家裡的抽屜整理了一遍，找到三把不知道開哪裡的鑰匙",
+      "stages": [
+        55,
+        65
+      ],
+      "kind": "humor"
+    },
+    {
+      "id": "g025",
+      "text": "你開始在新聞台和購物台之間來回轉台，一轉就是一個下午",
+      "stages": [
+        65,
+        75
+      ],
+      "kind": "humor"
+    },
+    {
+      "id": "g026",
+      "text": "你在群組轉傳了一則闢謠，三天後又有人傳了原本的謠言",
+      "stages": [
+        65
+      ],
+      "kind": "humor"
+    },
+    {
+      "id": "g027",
+      "text": "你去辦了敬老卡，照片拍得像通緝犯，但你很珍惜",
+      "stages": [
+        65
+      ],
+      "kind": "humor",
+      "conditions": {
+        "minAge": 65
+      }
+    },
+    {
+      "id": "g028",
+      "text": "你拿敬老卡搭公車從起點坐到終點，覺得自己在環島",
+      "stages": [
+        65,
+        75
+      ],
+      "kind": "humor",
+      "conditions": {
+        "minAge": 65
+      },
+      "delta": {
+        "happiness": 1
+      }
+    },
+    {
+      "id": "g029",
+      "text": "健保費又調了，你開始比較哪間診所的掛號費便宜",
+      "stages": [
+        65,
+        75
+      ],
+      "kind": "humor"
+    },
+    {
+      "id": "g030",
+      "text": "你的膝蓋開始預報天氣，比氣象局還準",
+      "stages": [
+        65,
+        75
+      ],
+      "kind": "humor",
+      "delta": {
+        "health": -1
+      }
+    },
+    {
+      "id": "g031",
+      "text": "你在市場跟老闆殺價，殺到兩個人都笑出來",
+      "stages": [
+        55,
+        65
+      ],
+      "kind": "humor"
+    },
+    {
+      "id": "g032",
+      "text": "你開始用放大鏡看藥袋上的字",
+      "stages": [
+        75
+      ],
+      "kind": "humor"
+    },
+    {
+      "id": "g033",
+      "text": "你又找不到鑰匙，後來發現它在你手上",
+      "stages": [
+        75
+      ],
+      "kind": "humor"
+    },
+    {
+      "id": "g034",
+      "text": "你去參加了一場告別式，回程的公車上想了很多",
+      "stages": [
+        65,
+        75,
+        85
+      ],
+      "kind": "time"
+    },
+    {
+      "id": "g035",
+      "text": "你發現通訊錄裡有幾個名字，已經很久不會再撥了",
+      "stages": [
+        75,
+        85
+      ],
+      "kind": "time"
+    },
+    {
+      "id": "g036",
+      "text": "你翻到一張三十年前的合照，照片裡的人有一半你叫不出名字",
+      "stages": [
+        65,
+        75
+      ],
+      "kind": "time"
+    },
+    {
+      "id": "g037",
+      "text": "孩子小時候的房間，現在堆滿了你捨不得丟的東西",
+      "stages": [
+        65,
+        75
+      ],
+      "kind": "time",
+      "conditions": {
+        "kids": true
+      }
+    },
+    {
+      "id": "g038",
+      "text": "你開始把重要的電話號碼寫在冰箱上",
+      "stages": [
+        75
+      ],
+      "kind": "time"
+    },
+    {
+      "id": "g039",
+      "text": "住了三十年的巷子，開了一間你看不懂招牌的咖啡店",
+      "stages": [
+        65,
+        75
+      ],
+      "kind": "time"
+    },
+    {
+      "id": "g040",
+      "text": "小時候常去的柑仔店收了，你在門口站了一下",
+      "stages": [
+        65
+      ],
+      "kind": "time"
+    },
+    {
+      "id": "g041",
+      "text": "你在醫院候診室遇到老同事，你們都假裝是來陪別人的",
+      "stages": [
+        65,
+        75
+      ],
+      "kind": "time",
+      "delta": {
+        "happiness": 1
+      }
+    },
+    {
+      "id": "g042",
+      "text": "你的生日蛋糕上，蠟燭從數字換成了一根",
+      "stages": [
+        75,
+        85
+      ],
+      "kind": "time"
+    },
+    {
+      "id": "g043",
+      "text": "你今年第一次覺得，冬天比以前長了",
+      "stages": [
+        75
+      ],
+      "kind": "time"
+    },
+    {
+      "id": "g044",
+      "text": "你發現自己越來越喜歡講以前的事",
+      "stages": [
+        75,
+        85
+      ],
+      "kind": "time"
+    },
+    {
+      "id": "g045",
+      "text": "你學會了一首新歌，是孫子那一輩的歌",
+      "stages": [
+        65,
+        75
+      ],
+      "kind": "time",
+      "conditions": {
+        "kids": true
+      }
+    },
+    {
+      "id": "g046",
+      "text": "這一年你搭電梯的次數，第一次比走樓梯多",
+      "stages": [
+        75
+      ],
+      "kind": "time",
+      "delta": {
+        "health": -1
+      }
+    },
+    {
+      "id": "g047",
+      "text": "你把年輕時最好的那套衣服拿出來看看，又收了回去",
+      "stages": [
+        65,
+        75
+      ],
+      "kind": "time"
+    },
+    {
+      "id": "g048",
+      "text": "一位老鄰居搬去跟孩子住了，巷子裡少了一個打招呼的聲音",
+      "stages": [
+        75
+      ],
+      "kind": "time",
+      "delta": {
+        "happiness": -1
+      }
+    },
+    {
+      "id": "g049",
+      "text": "你參加了兩場同學會，人數一次比一次少",
+      "stages": [
+        75,
+        85
+      ],
+      "kind": "time"
+    },
+    {
+      "id": "g050",
+      "text": "你開始用手寫的方式記下每天吃了哪些藥",
+      "stages": [
+        75
+      ],
+      "kind": "time"
+    },
+    {
+      "id": "g051",
+      "text": "老家的房子賣掉了，你最後一次走過那條田埂",
+      "stages": [
+        65,
+        75
+      ],
+      "kind": "time"
+    },
+    {
+      "id": "g052",
+      "text": "你在公園看小學生放學，想起自己第一次背書包的樣子",
+      "stages": [
+        65,
+        75,
+        85
+      ],
+      "kind": "time"
+    },
+    {
+      "id": "g053",
+      "text": "你注意到鏡子裡的人，越來越像你的父母",
+      "stages": [
+        65,
+        75
+      ],
+      "kind": "time"
+    },
+    {
+      "id": "g054",
+      "text": "今年的颱風很大，你第一次沒有爬上頂樓檢查水塔",
+      "stages": [
+        75,
+        85
+      ],
+      "kind": "time"
+    },
+    {
+      "id": "g055",
+      "text": "你把收藏多年的唱片，送給了一個喜歡老歌的年輕人",
+      "stages": [
+        75,
+        85
+      ],
+      "kind": "time",
+      "delta": {
+        "happiness": 1
+      }
+    },
+    {
+      "id": "g056",
+      "text": "你練了一年的烏克麗麗，終於可以完整彈完一首〈小星星〉",
+      "stages": [
+        55,
+        65,
+        75
+      ],
+      "kind": "callback",
+      "conditions": {
+        "flags": [
+          "learned_ukulele"
+        ]
+      },
+      "delta": {
+        "happiness": 1
+      }
+    },
+    {
+      "id": "g057",
+      "text": "你在大阪用日文點了一碗拉麵，老闆用中文回你",
+      "stages": [
+        55,
+        65,
+        75
+      ],
+      "kind": "callback",
+      "conditions": {
+        "flags": [
+          "learned_japanese"
+        ]
+      }
+    },
+    {
+      "id": "g058",
+      "text": "你拍的一張夕陽，被社區刊物選為封面",
+      "stages": [
+        55,
+        65,
+        75
+      ],
+      "kind": "callback",
+      "conditions": {
+        "flags": [
+          "learned_photo"
+        ]
+      },
+      "delta": {
+        "happiness": 1
+      }
+    },
+    {
+      "id": "g059",
+      "text": "你煎的蘿蔔糕，終於有老陳的七成功力",
+      "stages": [
+        55,
+        65,
+        75
+      ],
+      "kind": "callback",
+      "conditions": {
+        "flags": [
+          "chen_recipe"
+        ]
+      }
+    },
+    {
+      "id": "g060",
+      "text": "經過早餐店的舊址，你還是會下意識地想喊一聲「蘿蔔糕加蛋」",
+      "stages": [
+        65,
+        75,
+        85
+      ],
+      "kind": "callback",
+      "conditions": {
+        "flags": [
+          "chen_farewell"
+        ]
+      }
+    },
+    {
+      "id": "g061",
+      "text": "花蓮寄來一箱文旦，紙條上寫著：「老陳說要記得吃早餐。」",
+      "stages": [
+        55,
+        65,
+        75,
+        85
+      ],
+      "kind": "callback",
+      "conditions": {
+        "flags": [
+          "visited_chen"
+        ]
+      }
+    },
+    {
+      "id": "g062",
+      "text": "健走團今天又多了兩個新人，你的哨子吹得特別大聲",
+      "stages": [
+        65,
+        75
+      ],
+      "kind": "callback",
+      "conditions": {
+        "flags": [
+          "walking_leader"
+        ]
+      }
+    },
+    {
+      "id": "g063",
+      "text": "你在公園遇到健走團，他們喊你明天記得來",
+      "stages": [
+        55,
+        65,
+        75
+      ],
+      "kind": "callback",
+      "conditions": {
+        "flags": [
+          "joined_walking"
+        ],
+        "notFlags": [
+          "walking_leader"
+        ]
+      }
+    },
+    {
+      "id": "g064",
+      "text": "那箱葉黃素還剩六罐，放在電視櫃上當擺飾",
+      "stages": [
+        55,
+        65,
+        75
+      ],
+      "kind": "callback",
+      "conditions": {
+        "flags": [
+          "lutein_box"
+        ]
+      }
+    },
+    {
+      "id": "g065",
+      "text": "阿明傳了一張釣竿的照片給你，什麼都沒說，你懂",
+      "stages": [
+        55,
+        65,
+        75,
+        85
+      ],
+      "kind": "callback",
+      "conditions": {
+        "flags": [
+          "fished_with_ahming"
+        ]
+      }
+    },
+    {
+      "id": "g066",
+      "text": "你還是會想起那年說好兩年後要去的環島",
+      "stages": [
+        65,
+        75,
+        85
+      ],
+      "kind": "callback",
+      "conditions": {
+        "flags": [
+          "trip_postponed"
+        ],
+        "notFlags": [
+          "did_roundtrip"
+        ]
+      }
+    },
+    {
+      "id": "g067",
+      "text": "環島終點拍的那張照片，你一直放在床頭",
+      "stages": [
+        55,
+        65,
+        75,
+        85
+      ],
+      "kind": "callback",
+      "conditions": {
+        "flags": [
+          "did_roundtrip"
+        ]
+      },
+      "delta": {
+        "happiness": 1
+      }
+    },
+    {
+      "id": "g068",
+      "text": "毛小孩又把你的拖鞋叼進了牠的窩裡",
+      "stages": [
+        55,
+        65,
+        75
+      ],
+      "kind": "callback",
+      "conditions": {
+        "flags": [
+          "has_pet"
+        ],
+        "notFlags": [
+          "pet_memory"
+        ]
+      }
+    },
+    {
+      "id": "g069",
+      "text": "你偶爾還是會先倒一點飼料，然後才想起來",
+      "stages": [
+        65,
+        75,
+        85
+      ],
+      "kind": "callback",
+      "conditions": {
+        "flags": [
+          "pet_memory"
+        ]
+      }
+    },
+    {
+      "id": "g070",
+      "text": "每週日晚上九點，你都準時在群組回那一個字",
+      "stages": [
+        65,
+        75,
+        85
+      ],
+      "kind": "callback",
+      "conditions": {
+        "flags": [
+          "weekly_checkin"
+        ]
+      }
+    },
+    {
+      "id": "g071",
+      "text": "共居的室友們幫你過生日，蛋糕是三個人合買的",
+      "stages": [
+        65,
+        75,
+        85
+      ],
+      "kind": "callback",
+      "conditions": {
+        "flags": [
+          "cohousing"
+        ]
+      },
+      "delta": {
+        "happiness": 1
+      }
+    },
+    {
+      "id": "g072",
+      "text": "隔壁的孩子考了一百分，第一個跑來按你家的電鈴",
+      "stages": [
+        55,
+        65,
+        75
+      ],
+      "kind": "callback",
+      "conditions": {
+        "flags": [
+          "young_neighbors"
+        ]
+      },
+      "delta": {
+        "happiness": 1
+      }
+    },
+    {
+      "id": "g073",
+      "text": "你在課輔班陪過的孩子上國中了，特地回來看你",
+      "stages": [
+        65,
+        75,
+        85
+      ],
+      "kind": "callback",
+      "conditions": {
+        "flags": [
+          "volunteer_tutor"
+        ]
+      }
+    },
+    {
+      "id": "g074",
+      "text": "每週日的視訊，孫子都會先給你看他新畫的畫",
+      "stages": [
+        65,
+        75,
+        85
+      ],
+      "kind": "callback",
+      "conditions": {
+        "flags": [
+          "weekly_video"
+        ]
+      },
+      "delta": {
+        "happiness": 1
+      }
+    },
+    {
+      "id": "g075",
+      "text": "你看著證券 App 裡九成的股票，深呼吸了三次",
+      "stages": [
+        55,
+        65,
+        75
+      ],
+      "kind": "callback",
+      "conditions": {
+        "flags": [
+          "boom_allin"
+        ]
+      }
+    },
+    {
+      "id": "g076",
+      "text": "換成定存之後，你的血壓比較穩了，但你偶爾還是會偷看股市",
+      "stages": [
+        55,
+        65,
+        75
+      ],
+      "kind": "callback",
+      "conditions": {
+        "flags": [
+          "moved_to_deposit"
+        ]
+      }
+    },
+    {
+      "id": "g077",
+      "text": "你在同學群組提醒大家：真正的投資老師，不會私訊你",
+      "stages": [
+        65,
+        75
+      ],
+      "kind": "callback",
+      "conditions": {
+        "flags": [
+          "scam_aware"
+        ]
+      }
+    },
+    {
+      "id": "g078",
+      "text": "你經過那台 ATM，想起那筆錢，心裡還是揪了一下",
+      "stages": [
+        55,
+        65,
+        75
+      ],
+      "kind": "callback",
+      "conditions": {
+        "flags": [
+          "scammed"
+        ]
+      },
+      "delta": {
+        "happiness": -1
+      }
+    },
+    {
+      "id": "g079",
+      "text": "屋頂撐過了今年所有的颱風，你很想打電話跟師傅說謝謝",
+      "stages": [
+        55,
+        65,
+        75
+      ],
+      "kind": "callback",
+      "conditions": {
+        "flags": [
+          "roof_fixed"
+        ]
+      }
+    },
+    {
+      "id": "g080",
+      "text": "搬到小房子以後，你掃地只要十分鐘，剩下的時間拿來發呆",
+      "stages": [
+        65,
+        75,
+        85
+      ],
+      "kind": "callback",
+      "conditions": {
+        "flags": [
+          "moved_small_house"
+        ]
+      }
+    },
+    {
+      "id": "g081",
+      "text": "你在清邁認識的朋友寄了一張明信片來，上面畫了一碗很辣的麵",
+      "stages": [
+        55,
+        65,
+        75
+      ],
+      "kind": "callback",
+      "conditions": {
+        "flags": [
+          "long_stay"
+        ]
+      }
+    },
+    {
+      "id": "g082",
+      "text": "手術後你看得清楚了，發現家裡有一塊磁磚裂了很久",
+      "stages": [
+        75,
+        85
+      ],
+      "kind": "callback",
+      "conditions": {
+        "flags": [
+          "cataract_done"
+        ]
+      }
+    },
+    {
+      "id": "g083",
+      "text": "你和象棋阿伯每週六下午在公園對弈，輸贏五五波",
+      "stages": [
+        55,
+        65,
+        75
+      ],
+      "kind": "callback",
+      "conditions": {
+        "flags": [
+          "chess_friend"
+        ]
+      },
+      "delta": {
+        "happiness": 1
+      }
+    },
+    {
+      "id": "g084",
+      "text": "平靜的一年，你坐在陽台看了很多次夕陽",
+      "stages": [
+        75,
+        85
+      ],
+      "kind": "quiet"
+    },
+    {
+      "id": "g085",
+      "text": "你每天下午三點泡一杯茶，看窗外的樹",
+      "stages": [
+        85
+      ],
+      "kind": "quiet"
+    },
+    {
+      "id": "g086",
+      "text": "這一年沒有什麼特別的事，你覺得這樣很好",
+      "stages": [
+        75,
+        85
+      ],
+      "kind": "quiet",
+      "delta": {
+        "happiness": 1
+      }
+    },
+    {
+      "id": "g087",
+      "text": "你成為家族聚會裡最年長的人，大家輪流跟你合照",
+      "stages": [
+        85
+      ],
+      "kind": "quiet",
+      "delta": {
+        "happiness": 1
+      }
+    },
+    {
+      "id": "g088",
+      "text": "你把常用的東西，都放在伸手拿得到的地方",
+      "stages": [
+        85
+      ],
+      "kind": "quiet"
+    },
+    {
+      "id": "g089",
+      "text": "有一天窗外有鳥在叫，你想了很久是什麼鳥",
+      "stages": [
+        85
+      ],
+      "kind": "quiet"
+    },
+    {
+      "id": "g090",
+      "text": "你開始睡午覺，醒來時常常分不清是早上還是下午",
+      "stages": [
+        85
+      ],
+      "kind": "quiet"
+    },
+    {
+      "id": "g091",
+      "text": "你把相簿一本一本翻完，又從第一本開始翻",
+      "stages": [
+        85
+      ],
+      "kind": "quiet"
+    },
+    {
+      "id": "g092",
+      "text": "今年你只出了幾次門，每一次都記得很清楚",
+      "stages": [
+        85
+      ],
+      "kind": "quiet"
+    },
+    {
+      "id": "g093",
+      "text": "你學會了慢慢吃飯，一碗粥可以吃半個小時",
+      "stages": [
+        85
+      ],
+      "kind": "quiet"
+    },
+    {
+      "id": "g094",
+      "text": "雨下了一整天，你聽了一整天",
+      "stages": [
+        75,
+        85
+      ],
+      "kind": "quiet"
+    },
+    {
+      "id": "g095",
+      "text": "你在紙上寫下幾個想說謝謝的人",
+      "stages": [
+        85
+      ],
+      "kind": "quiet",
+      "delta": {
+        "happiness": 1
+      }
+    },
+    {
+      "id": "g096",
+      "text": "樓下的小孩長大了，現在換他們先跟你打招呼",
+      "stages": [
+        75,
+        85
+      ],
+      "kind": "quiet"
+    },
+    {
+      "id": "g097",
+      "text": "你把收音機開著，不是為了聽，是為了有一點聲音",
+      "stages": [
+        85
+      ],
+      "kind": "quiet"
+    },
+    {
+      "id": "g098",
+      "text": "今天陽光照進客廳的角度，跟三十年前一樣",
+      "stages": [
+        85
+      ],
+      "kind": "quiet"
+    },
+    {
+      "id": "g099",
+      "text": "你記不太清楚昨天吃了什麼，但記得六十年前的一首歌",
+      "stages": [
+        85
+      ],
+      "kind": "quiet"
+    },
+    {
+      "id": "g100",
+      "text": "這一年，你說了很多次「好」",
+      "stages": [
+        85
+      ],
+      "kind": "quiet"
+    },
+    {
+      "id": "g101",
+      "text": "有人問你最近好不好，你想了一下，說「還不錯」",
+      "stages": [
+        75,
+        85
+      ],
+      "kind": "quiet"
+    },
+    {
+      "id": "g102",
+      "text": "你在陽台曬了一整個冬天的太陽",
+      "stages": [
+        85
+      ],
+      "kind": "quiet",
+      "delta": {
+        "health": 1
+      }
+    },
+    {
+      "id": "g103",
+      "text": "窗台上的那盆花，開了又謝，謝了又開",
+      "stages": [
+        75,
+        85
+      ],
+      "kind": "quiet"
+    }
+  ]
+}

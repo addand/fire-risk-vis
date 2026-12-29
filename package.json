@@ -9,7 +9,10 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "data:us": "python3 -I scripts/preprocess_shiller.py data-raw/ie_data.xls public/data/us_shiller_annual.json",
-    "data:tw": "python3 -I scripts/preprocess_taiwan.py data-raw/tw public/data/tw_annual.json && python3 -I scripts/preprocess_tw_investor.py data-raw public/data/tw_annual.json public/data/tw_investor_annual.json"
+    "data:tw": "python3 -I scripts/preprocess_taiwan.py data-raw/tw public/data/tw_annual.json && python3 -I scripts/preprocess_tw_investor.py data-raw public/data/tw_annual.json public/data/tw_investor_annual.json",
+    "test:game": "vitest run tests/game",
+    "test:sim": "GAME_BOT_RUNS=1000 vitest run tests/game/bots.test.js && node game/sim.js --bot all --runs 1000 --seed 20261230 --json sim-report/sim-report.json",
+    "test:e2e": "playwright test"
   },
   "keywords": [],
   "author": "",
@@ -18,6 +21,8 @@
     "d3": "^7.9.2"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "happy-dom": "^21.0.4",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"
   },
