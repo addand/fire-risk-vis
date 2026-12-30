@@ -6,6 +6,8 @@ import { INDEX_KEYS, INDEX_NAMES } from '../format.js';
 const SIZE_WORDS = { 1: '小', 2: '中', 3: '大' };
 
 export function hintDots(hints = []) {
+  // 三個指標都不動的選項：寫「維持現狀」，不要看起來像漏畫（Alex 2026-12-30）
+  if (!hints.length) return h('span', { class: 'hints hints-none', testid: 'hint-none' }, '維持現狀，三個指標都不變');
   const cols = INDEX_KEYS.map((key) => {
     const mine = hints.filter((x) => x.index === key);
     const desc = mine.length

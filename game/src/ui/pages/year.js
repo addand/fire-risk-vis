@@ -12,10 +12,26 @@ const LOG_YEARS = 3;
 
 const TRIGGER_NOTES = { mandatory: '指標跌破門檻觸發', threshold: '指標到了門檻', world: '今年市場真的這樣走', chain: '故事的下一段' };
 
+/** 家庭狀況一行：另一半在不在、有沒有兒女、毛小孩（Alex 2026-12-30）。 */
+export function familyText(state) {
+  const f = state.family || {};
+  const fl = state.flags || {};
+  const parts = [];
+  if (f.partner) parts.push(f.partnerAlive ? '另一半在身邊' : '另一半已離開');
+  else parts.push('單身');
+  parts.push(f.kids ? '有兒女' : '沒有兒女');
+  if (fl.has_grandchild) parts.push('有孫子');
+  if (fl.has_pet && !fl.pet_memory) parts.push('養了毛小孩');
+  else if (fl.second_pet) parts.push('又養了一隻毛小孩');
+  else if (fl.pet_memory) parts.push('毛小孩已離開');
+  return parts.join('・');
+}
+
 export function createYearPage(root, { band, handlers }) {
   const ageEl = h('span', { class: 'big-age', testid: 'year-age' });
   const calEl = h('span', { testid: 'year-calendar' });
   const codeEl = h('span', { class: 'codename' });
+  const familyEl = h('span', { class: 'family-line', testid: 'year-family' });
   const assetsEl = h('span', { class: 'head-assets-num', testid: 'year-assets' });
   const stockEl = h('span', { testid: 'year-stock' });
   const bondEl = h('span', { testid: 'year-bond' });
@@ -54,6 +70,7 @@ export function createYearPage(root, { band, handlers }) {
           h('p', { class: 'head-assets' }, h('span', { class: 'quiet small' }, '總資產'), assetsEl),
         ),
         h('p', { class: 'meta-line' }, calEl, ' 年・', codeEl),
+        h('p', { class: 'meta-line family' }, familyEl),
         h('div', { class: 'mix-line' }, mixBar, h('span', { class: 'mix-text' }, '股票 ', stockEl, '・債券 ', bondEl, cashWrap)),
       ),
       h('div', { class: 'controls', role: 'toolbar', 'aria-label': '播放速度' }, pauseBtn, speedBtns, nextBtn),
@@ -72,9 +89,12 @@ export function createYearPage(root, { band, handlers }) {
   function update(state, view) {
     // Header = "now" straight from getState(): after a year is lived the engine has already moved
     // age/calendarYear forward, and the 退休紀錄 below labels each past year with its own age.
-    ageEl.textContent = String(state.age);
-    calEl.textContent = String(state.calendarYear);
+    // 跳出事件時，上方年紀顯示事件那一年（Alex 2026-12-30：68 歲的事件配 69 歲的標頭）
+    const at = view.shown && view.shown.pending ? view.shown.pending : state;
+    ageEl.textContent = String(at.age);
+    calEl.textContent = String(at.calendarYear);
     codeEl.textContent = state.codename || '';
+    familyEl.textContent = familyText(state);
     assetsEl.textContent = wan(state.assets);
     // 引擎只記總資產和比例（每年照比例算報酬），股票金額 = 總資產 × 股票比例
     const a = Math.max(0, state.assets || 0);

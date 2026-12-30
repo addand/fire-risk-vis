@@ -303,6 +303,9 @@ function textVars(state, card, wld) {
     age: state.age,
     year: state.calendarYear,
     stockPct: wld ? Math.round(Math.abs(wld.stock) * 100) : undefined,
+    // 你的資產今年因為市場變了多少（萬、%），和紀錄、資產線用同一個數字
+    marketWan: state.yearMarketGain !== undefined ? Math.round(Math.abs(state.yearMarketGain)).toLocaleString('en-US') : undefined,
+    portfolioPct: wld && wld.portfolio !== null ? Math.round(Math.abs(wld.portfolio) * 100) : undefined,
     inflationPct: wld ? Math.round(wld.inflation * 1000) / 10 : undefined,
     npc: n ? n.name : undefined,
     // 跟錢有關的事件寫出真的數字：存款幾萬、照現在花法還能撐幾年（和財富指數同一套算法）
@@ -403,6 +406,10 @@ export function createGame({ inputs, seed, library, market }) {
     if (card.rarity === 'legend') marker = 'legend';
     else if (card.trigger === 'world' && wld.crash && worldCats(card).has('crash')) marker = 'crash';
     else if (card.trigger === 'world' && wld.boom && worldCats(card).has('boom')) marker = 'boom';
+    // 第二次以後出現：用 textAgain，並標出上次選了什麼（Alex 2026-12-30）
+    const prev = [...state.log].reverse().find((l) => l.kind === 'decision' && l.eventId === card.id);
+    const last = prev && prev.choice ? { optionId: prev.choice.optionId, label: prev.choice.label.replace(/（上次選的）|（錢不夠，跟.+借）/g, '') } : null;
+    const again = !!(last && card.textAgain);
     state.pending = {
       eventId: card.id,
       severity: card.severity,
@@ -410,7 +417,7 @@ export function createGame({ inputs, seed, library, market }) {
       trigger: card.trigger,
       source,
       title: card.title,
-      text: fillTemplate(textFor(byLifestyle(card, 'text', state), state.age), textVars(state, card, wld)),
+      text: fillTemplate(again ? card.textAgain : textFor(byLifestyle(card, 'text', state), state.age), { ...textVars(state, card, wld), lastChoice: last ? last.label : '' }),
       lifestyle: state.lifestyle,
       ...(card.npc ? { npc: card.npc } : {}),
       ...(marker ? { marker } : {}),
@@ -419,7 +426,7 @@ export function createGame({ inputs, seed, library, market }) {
       calendarYear: state.calendarYear,
       options: walletCheck(state, card.options).map(({ o, cost, disabled, borrow, lender }) => ({
         id: o.id,
-        label: byLifestyle(o, 'label', state) + (borrow ? `（錢不夠，跟${lender}借）` : ''),
+        label: byLifestyle(o, 'label', state) + (last && last.optionId === o.id ? '（上次選的）' : '') + (borrow ? `（錢不夠，跟${lender}借）` : ''),
         cost,
         ...(disabled ? { disabled: true } : {}),
         ...(borrow ? { borrow: true } : {}),
@@ -439,7 +446,7 @@ export function createGame({ inputs, seed, library, market }) {
     const my = market[world.seq[world.preYears + yi]];
     const r = realReturn(my, state.stockShare, state.bondShare, state.cashShare);
     const stock = stockReturn(my);
-    const wld = worldOf(stock, my.inflation);
+    const wld = worldOf(stock, my.inflation, r);
 
     // 1. 市場與現金流
     const before = snap(state);
@@ -457,6 +464,7 @@ export function createGame({ inputs, seed, library, market }) {
     let assetsBase;
     const gap = Math.max(0, -base) + (carried - carriedPaid);
     state.flows.out.other += carriedPaid;
+    state.yearMarketGain = 0;
     if (base < 0) {
       scale = sp.total > 0 ? Math.max(0, available - carriedPaid) / sp.total : 0;
       state.assets = 0;
@@ -468,12 +476,15 @@ export function createGame({ inputs, seed, library, market }) {
     } else {
       assetsBase = base;
       const gain = base * r;
+      state.yearMarketGain = gain;
       state.assets = Math.max(0, base + gain);
       // 市場損益：淨值為正記在 in.market，為負記在 out.marketLoss（桑基圖兩邊加總相等）
       const net = state.flows.in.market - state.flows.out.marketLoss + gain;
       state.flows.in.market = Math.max(0, net);
       state.flows.out.marketLoss = Math.max(0, -net);
     }
+    // 今年錢在付完支出後就用完了：市場漲跌跟你的錢無關，股市大跌、狂潮的決定不會出
+    if (!(assetsBase > 0)) wld.portfolio = null;
     const f = state.flows;
     f.in.laborInsurance += inc.labor;
     f.in.work += inc.work;
@@ -588,10 +599,13 @@ export function createGame({ inputs, seed, library, market }) {
       const pct = Math.round(stock * 100);
       // 錢用完以後手上沒有股票，股市的漲跌只是新聞（Alex 2026-12-30 回報）
       const broke = state.assets <= 0;
+      // 新聞寫股市的漲跌，也寫你的資產因為市場實際變了多少，兩個數字都是引擎當年用的
+      const g = state.yearMarketGain || 0;
+      const mine = Math.abs(g) < 0.5 ? '你的資產幾乎沒受影響。' : g < 0 ? `你的資產因為市場少了大約 ${Math.round(-g).toLocaleString('en-US')} 萬。` : `你的資產因為市場反而多了大約 ${Math.round(g).toLocaleString('en-US')} 萬。`;
       const text = wld.crash
-        ? broke ? `股市跌了 ${-pct}%。你手上已經沒有股票，這次跌的不是你的錢。` : `股市跌了 ${-pct}%。新聞主播的表情比你還難看。`
+        ? broke ? `股市跌了 ${-pct}%。你手上已經沒有股票，這次跌的不是你的錢。` : `股市跌了 ${-pct}%。${mine}`
         : wld.boom
-          ? broke ? `股市漲了 ${pct}%，連菜市場都在聊股票。你手上已經沒有股票，只能聽聽。` : `股市漲了 ${pct}%，連菜市場都在聊股票。`
+          ? broke ? `股市漲了 ${pct}%，連菜市場都在聊股票。你手上已經沒有股票，只能聽聽。` : `股市漲了 ${pct}%，連菜市場都在聊股票。${mine}`
           : `通膨 ${Math.round(my.inflation * 100)}%，便當又漲價了。`;
       logEntry(state, { kind: 'world', text, marker: broke ? undefined : wld.crash ? 'crash' : wld.boom ? 'boom' : undefined });
     }
@@ -627,6 +641,7 @@ export function createGame({ inputs, seed, library, market }) {
       marketYear: my.year,
       income: inc.total,
       spending: sp.total * scale,
+      marketGain: state.yearMarketGain || 0,
       need: state.yearNeed ?? sp.total,
       gap: state.yearGap || 0,
       gapDeltas: state.yearGapDeltas || null,

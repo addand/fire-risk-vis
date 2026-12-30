@@ -143,8 +143,10 @@ describe('第 3、4 頁', () => {
         q('btn-next-year').click();
         if (document.body.dataset.phase !== 'year') break;
         const now = app.api.getState();
-        expect(q('year-age').textContent).toBe(String(now.age));
-        expect(q('year-calendar').textContent).toBe(String(now.calendarYear));
+        // 跳出事件時，上方年紀是事件那一年
+        const at = now.phase === 'decision' ? now.pending : now;
+        expect(q('year-age').textContent).toBe(String(at.age));
+        expect(q('year-calendar').textContent).toBe(String(at.calendarYear));
         for (const k of ['wealth', 'health', 'happiness']) expect(q(`bar-${k}`).getAttribute('data-value')).toBe(String(Math.round(now.indices[k])));
         for (const el of qa('log-entry')) expect(el.getAttribute('data-kind')).toBeTruthy();
         // 頂列：股票、債券金額 = 總資產 × 比例；紀錄最多列 3 年

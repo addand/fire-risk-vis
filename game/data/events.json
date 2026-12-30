@@ -2272,15 +2272,16 @@
       "id": "market_crash",
       "title": "股市大跌",
       "text": {
-        "55": "新聞台跑馬燈一整天都是綠色的數字，主播的表情比你還難看。你打開證券 App，關掉，又打開。",
-        "75": "電視上的財經專家說這是「百年一遇」，你記得這句話你已經聽過三次了。你把證券 App 打開，看了很久。"
+        "55": "今年股市跌了 {stockPct}%，你的股票和債券加起來少了大約 {marketWan} 萬（−{portfolioPct}%）。新聞台跑馬燈一整天都是綠色的數字，主播的表情比你還難看。你打開證券 App，關掉，又打開。",
+        "75": "今年股市跌了 {stockPct}%，你的股票和債券加起來少了大約 {marketWan} 萬（−{portfolioPct}%）。電視上的財經專家說這是「百年一遇」，你記得這句話你已經聽過三次了。你把證券 App 打開，看了很久。"
       },
       "severity": "big",
       "rarity": "common",
       "trigger": "world",
       "conditions": {
         "world": {
-          "stockBelow": -0.2
+          "stockBelow": -0.2,
+          "portfolioBelow": -0.08
         },
         "min": {
           "assets": 1
@@ -2398,19 +2399,22 @@
           ],
           "resultText": "你把股票砍到剩兩成。那天晚上你睡了八個小時。這樣做划不划算，明年的市場會告訴你。"
         }
-      ]
+      ],
+      "repeat": 3,
+      "textAgain": "又跌了。今年股市跌了 {stockPct}%，你的股票和債券加起來少了大約 {marketWan} 萬（−{portfolioPct}%）。上次你選了「{lastChoice}」，這次手比較不抖了，但你還是把證券 App 打開，看了很久。"
     },
     {
       "id": "market_boom",
       "title": "AI 狂潮",
-      "text": "所有新聞都在講 AI，連菜市場的豬肉攤老闆都在討論晶片股的財報。你的對帳單數字漂亮得不太真實。",
+      "text": "今年股市漲了 {stockPct}%，你的股票和債券加起來多了大約 {marketWan} 萬（+{portfolioPct}%）。所有新聞都在講 AI，連菜市場的豬肉攤老闆都在討論晶片股的財報。你的對帳單數字漂亮得不太真實。",
       "severity": "big",
       "rarity": "uncommon",
       "trigger": "world",
       "once": true,
       "conditions": {
         "world": {
-          "stockAbove": 0.25
+          "stockAbove": 0.25,
+          "portfolioAbove": 0.1
         },
         "min": {
           "assets": 1
@@ -2484,7 +2488,7 @@
     {
       "id": "tsmc_party",
       "title": "護國神山行情",
-      "text": "台股創新高，連巷口的計程車司機都在聊護國神山。你的積極組合今年漂亮到你想把對帳單裱框。",
+      "text": "今年股市漲了 {stockPct}%，你的資產因為市場多了大約 {marketWan} 萬（+{portfolioPct}%）。台股創新高，連巷口的計程車司機都在聊護國神山。你的積極組合今年漂亮到你想把對帳單裱框。",
       "severity": "small",
       "rarity": "uncommon",
       "trigger": "world",
@@ -2493,7 +2497,8 @@
           "aggressive"
         ],
         "world": {
-          "stockAbove": 0.25
+          "stockAbove": 0.25,
+          "portfolioAbove": 0.15
         },
         "min": {
           "assets": 1
@@ -2536,7 +2541,9 @@
           "resultText": "你什麼都沒說。只有你自己知道，今天走路的步伐輕了一點。"
         }
       ],
-      "cooldown": 8
+      "cooldown": 8,
+      "repeat": 2,
+      "textAgain": "台股又創新高，今年股市漲了 {stockPct}%，你的資產因為市場多了大約 {marketWan} 萬。上次你選了「{lastChoice}」，這次你決定怎麼辦？"
     },
     {
       "id": "inflation_hit",
@@ -2612,7 +2619,9 @@
           "resultText": "你每年的開銷省了 3%。你們成立了「巷口合買團」，群組比家族群組還熱鬧。"
         }
       ],
-      "cooldown": 8
+      "cooldown": 8,
+      "repeat": 2,
+      "textAgain": "便當又漲了。上次你選了「{lastChoice}」，這次老闆看到你，先嘆了一口氣。"
     },
     {
       "id": "care_needed",
@@ -3835,7 +3844,9 @@
           ],
           "resultText": "你們聊了兩個小時，手機燙到可以煎蛋。掛電話前，他說：「下次換我打給你。」"
         }
-      ]
+      ],
+      "repeat": 2,
+      "textAgain": "老同事又打電話來了：「上次聊得很開心，最近好嗎？」"
     },
     {
       "id": "rescue_community",
@@ -3890,7 +3901,9 @@
           ],
           "resultText": "里長幫你填了三張表，申請到一筆小小的補助，每年大約 1 萬。他說：「這本來就是你的。」"
         }
-      ]
+      ],
+      "repeat": 2,
+      "textAgain": "里長伯又來敲門，說社區又多了幾個新的補助和活動。"
     },
     {
       "id": "rescue_parttime",
@@ -3956,7 +3969,9 @@
           ],
           "resultText": "你週末去補貨，每年多賺大約 5 萬。平日的公園，還是你的。"
         }
-      ]
+      ],
+      "repeat": 2,
+      "textAgain": "社區超市又貼出徵人啟事，店長還記得你。"
     },
     {
       "id": "kid_wedding",
@@ -6628,7 +6643,9 @@
       "textByLifestyle": {
         "frugal": "過年了。你提早一個月開始存紅包錢，把每一張新鈔都夾在書裡壓平。",
         "comfortable": "過年了。你在餐廳訂了三桌圍爐，服務生上菜上到第十二道，小孩已經在包廂裡跑了三圈。"
-      }
+      },
+      "repeat": 3,
+      "textAgain": "又過年了。上次你選了「{lastChoice}」，今年的紅包袋你已經先買好了。"
     },
     {
       "id": "mid_autumn",
@@ -6700,7 +6717,9 @@
       "textByLifestyle": {
         "frugal": "中秋節，社區在中庭烤肉。你帶了一盒自己醃的肉片，連烤肉醬都是用剩下的醬油調的。",
         "comfortable": "中秋節，你在頂樓辦了一場小烤肉，訂了和牛和生蠔，鄰居經過都忍不住探頭。"
-      }
+      },
+      "repeat": 3,
+      "textAgain": "又到中秋。上次你選了「{lastChoice}」，今年鄰居已經在樓下架好烤肉架了。"
     },
     {
       "id": "mazu",
@@ -6774,7 +6793,9 @@
           ],
           "resultText": "你準備了水果和餅乾，等了兩個小時，轎子經過只用了十秒。你覺得很值得。"
         }
-      ]
+      ],
+      "repeat": 2,
+      "textAgain": "媽祖又經過你家附近了。上次你選了「{lastChoice}」，今年的鞭炮聲還是一樣大。"
     },
     {
       "id": "house_leak",
@@ -7587,7 +7608,9 @@
           ],
           "resultText": "沙發比你記得的還短。隔天早上，你們都裝作沒事。"
         }
-      ]
+      ],
+      "repeat": 2,
+      "textAgain": "冷氣溫度又吵起來了。上次你選了「{lastChoice}」，這次遙控器被藏在冰箱裡。"
     },
     {
       "id": "partner_checkup",
@@ -7727,7 +7750,9 @@
             }
           }
         }
-      ]
+      ],
+      "repeat": 3,
+      "textAgain": "又一年的結婚紀念日。上次你選了「{lastChoice}」，今年另一半先開口問你要怎麼過。"
     },
     {
       "id": "partner_dream",
@@ -7961,7 +7986,9 @@
           ],
           "resultText": "你們在餐廳吃了 1 萬 5。結帳時孩子搶著付，你搶贏了。"
         }
-      ]
+      ],
+      "repeat": 3,
+      "textAgain": "孩子又說週末要回家吃飯。上次你選了「{lastChoice}」，這次孫子先在群組點了菜。"
     },
     {
       "id": "kids_loan",
@@ -8185,7 +8212,9 @@
           ],
           "resultText": "你說週末可以。孫子每個週六都在門口大喊你的名字。"
         }
-      ]
+      ],
+      "repeat": 2,
+      "textAgain": "孩子又問你下學期能不能幫忙帶孫。上次你選了「{lastChoice}」。"
     },
     {
       "id": "safety_allowance",
