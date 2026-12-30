@@ -24,7 +24,7 @@ export function moneyCategory(card) {
  * @property {string|null} marker
  */
 export function makeCtx(card, yi, age, enjoyFactor = 1) {
-  return { card, yi, age, enjoyFactor, notes: [], money: 0, happyGain: false, marker: null };
+  return { card, yi, age, enjoyFactor, notes: [], money: 0, happyGain: false, marker: null, borrow: false, borrowed: 0, pocket: 0 };
 }
 
 export function changeAssets(state, amount, ctx) {
@@ -39,6 +39,22 @@ export function changeAssets(state, amount, ctx) {
   state.assets -= paid;
   state.flows.out[moneyCategory(ctx.card)] += paid;
   ctx.money -= paid;
+  // 存款不夠付的部分不會憑空消失：跟孩子借（記成欠款），或從之後的生活費裡省（記進明年的缺口）
+  const rest = -amount - paid;
+  if (rest > 1e-9) {
+    if (ctx.borrow) {
+      // 借來的錢：同時記一筆進、一筆出
+      state.familyDebt = (state.familyDebt || 0) + rest;
+      ctx.borrowed += rest;
+      state.flows.in.windfall += rest;
+      state.flows.out[moneyCategory(ctx.card)] += rest;
+    } else {
+      // 明年從生活費裡省；真的付出去那年才記在流向裡
+      state.pocketShort = (state.pocketShort || 0) + rest;
+      ctx.pocket += rest;
+    }
+    ctx.money -= rest;
+  }
   if (state.assets <= 1e-9) {
     state.assets = 0;
     if (state.moneyOutAge === null) {

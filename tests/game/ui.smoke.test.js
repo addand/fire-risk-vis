@@ -109,22 +109,35 @@ describe('第 3、4 頁', () => {
       expect(q(id), id).toBeTruthy();
     }
     const seen = new Set();
+    let diceSeen = 0;
     for (let guard = 0; guard < 300 && document.body.dataset.phase === 'year'; guard++) {
       const s = app.api.getState();
       if (s.phase === 'decision') {
         seen.add(s.pending.severity);
-        if (s.pending.severity === 'small') expect(q('inline-choice')).toBeTruthy();
-        else {
-          const d = q('decision-dialog');
-          expect(d.getAttribute('role')).toBe('dialog');
-          expect(d.getAttribute('data-severity')).toBe(s.pending.severity);
-          expect(document.activeElement).toBe(d);
-        }
-        const opts = qa('decision-option');
-        expect(opts.map((o) => o.getAttribute('data-option-id'))).toEqual(s.pending.options.map((o) => o.id));
+        // 小事件也是對話框（Alex 2026-12-30）
+        expect(q('inline-choice')).toBeNull();
+        const d = q('decision-dialog');
+        expect(d.getAttribute('role')).toBe('dialog');
+        expect(d.getAttribute('data-severity')).toBe(s.pending.severity);
+        if (s.pending.severity === 'small') expect(d.classList.contains('dialog-small')).toBe(true);
+        expect(document.activeElement).toBe(d);
+        const all = qa('decision-option');
+        expect(all.map((o) => o.getAttribute('data-option-id'))).toEqual(s.pending.options.map((o) => o.id));
+        // 付不起的選項是停用的
+        for (const o of s.pending.options) expect(all.find((b) => b.getAttribute('data-option-id') === o.id).disabled).toBe(!!o.disabled);
+        const opts = all.filter((b) => !b.disabled);
+        const chosen = opts.at(-1).getAttribute('data-option-id');
         opts.at(-1).click();
         if (document.body.dataset.phase !== 'year') break;
         expect(q('decision-result')).toBeTruthy();
+        // 有擲骰的選項：結果畫面有風險檢定條、指針上的點數和大字結果
+        const card = events.events.find((e) => e.id === s.pending.eventId);
+        if (card?.options.find((o) => o.id === chosen)?.dice) {
+          diceSeen++;
+          expect(q('dice-block')).toBeTruthy();
+          expect(q('dice-roll').textContent).toMatch(/^\d{1,3}$/);
+          expect(q('dice-headline').textContent.length).toBeGreaterThan(0);
+        }
         q('btn-continue')?.click();
       } else if (s.phase === 'running') {
         q('btn-next-year').click();
@@ -134,15 +147,22 @@ describe('第 3、4 頁', () => {
         expect(q('year-calendar').textContent).toBe(String(now.calendarYear));
         for (const k of ['wealth', 'health', 'happiness']) expect(q(`bar-${k}`).getAttribute('data-value')).toBe(String(Math.round(now.indices[k])));
         for (const el of qa('log-entry')) expect(el.getAttribute('data-kind')).toBeTruthy();
+        // 頂列：股票、債券金額 = 總資產 × 比例；紀錄最多列 3 年
+        const pos = Math.max(0, now.assets);
+        expect(q('year-stock').textContent).toBe(`${Math.round(pos * now.stockShare).toLocaleString('en-US')} 萬`);
+        expect(q('year-bond').textContent).toBe(`${Math.round(pos * now.bondShare).toLocaleString('en-US')} 萬`);
+        expect(document.querySelectorAll('.log-year').length).toBeLessThanOrEqual(3);
         // 每年那一行寫出這一年花了多少和生活等級，和引擎一致
         const last = now.history.at(-1);
         if (last && q('log-spend')) {
-          expect(q('log-spend').textContent).toContain(`這一年花了 ${Math.round(last.spending)} 萬`);
+          const spendText = (last.gap || 0) > 0.5 ? `這一年只花得起 ${Math.round(last.spending)} 萬，原本要 ${Math.round(last.need)} 萬` : `這一年花了 ${Math.round(last.spending)} 萬`;
+          expect(q('log-spend').textContent).toContain(spendText);
           expect(q('log-spend').getAttribute('data-lifestyle')).toBe(last.lifestyle);
         }
       } else break;
     }
     expect(seen.size).toBeGreaterThan(0);
+    expect(diceSeen).toBeGreaterThan(0);
     if (document.body.dataset.phase !== 'ending') app.api.runToEnd('neutral');
     expect(document.body.dataset.phase).toBe('ending');
     const s = app.api.getState();

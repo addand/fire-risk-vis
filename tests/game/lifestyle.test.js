@@ -58,7 +58,7 @@ describe('生活等級：依年花費（不含房租房貸保險）和人數，�
               expect(s.pending.text).toBe(card.textByLifestyle[tier]);
               found[tier]++;
             }
-            g.choose(s.pending.options[0].id);
+            g.choose(s.pending.options.find((o) => !o.disabled).id);
           } else g.nextYear();
         }
       }

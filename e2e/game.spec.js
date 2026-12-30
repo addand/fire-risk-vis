@@ -4,6 +4,11 @@
  * 桌面與手機兩個 project 都跑（playwright.config.js）。失敗時印出種子和選擇紀錄。
  */
 import { test, expect } from '@playwright/test';
+import fs from 'node:fs';
+
+/** 事件庫裡有擲骰的選項（eventId.optionId）。 */
+const DICE_OPTIONS = JSON.parse(fs.readFileSync(new URL('../game/data/events.json', import.meta.url), 'utf8'))
+  .events.flatMap((e) => e.options.filter((o) => o.dice).map((o) => `${e.id}.${o.id}`));
 
 const ENDING_TYPES = ['full', 'poor_happy', 'rich_quiet', 'memories', 'laughing', 'long_road', 'kept_money', 'impermanence'];
 const tid = (id) => `[data-testid="${id}"]`;
@@ -51,7 +56,7 @@ async function setField(page, testid, value) {
 }
 
 /**
- * 一路玩到結局頁：遇到小事件（inline-choice）、對話框（decision-dialog）、結果（btn-continue）就處理，
+ * 一路玩到結局頁：遇到事件對話框（decision-dialog，小中大事件都是）、結果（btn-continue）就處理，
  * 其他時候讓遊戲自己跑；如果停著不動就按 btn-next-year。
  * @param {import('@playwright/test').Page} page
  * @param {{ pick?: (n: number, i: number) => number, maxIters?: number }} opts
@@ -64,16 +69,9 @@ async function playToEnding(page, { pick = () => 0, maxIters = 2000 } = {}) {
     if (await cont.isVisible().catch(() => false)) { await cont.click(); continue; }
     const dialog = page.locator(tid('decision-dialog')).first();
     if (await dialog.isVisible().catch(() => false)) {
-      const opts = dialog.locator(tid('decision-option'));
+      const opts = dialog.locator(`${tid('decision-option')}:not([disabled])`);
       const n = await opts.count();
       if (n > 0) { await opts.nth(pick(n, decisions++) % n).click(); continue; }
-    }
-    const inline = page.locator(`${tid('inline-choice')} ${tid('decision-option')}`);
-    const nInline = await inline.count();
-    if (nInline > 0) {
-      const visible = [];
-      for (let k = 0; k < nInline; k++) if (await inline.nth(k).isVisible().catch(() => false) && await inline.nth(k).isEnabled().catch(() => false)) visible.push(k);
-      if (visible.length) { await inline.nth(visible[pick(visible.length, decisions++) % visible.length]).click(); continue; }
     }
     const next = page.locator(tid('btn-next-year')).first();
     const before = await page.evaluate(() => /** @type {any} */ (window).__game?.getState().yearIndex ?? null);
@@ -185,6 +183,34 @@ test('從開頭表單一路玩到結局頁', async ({ page }) => {
   expect(errors, errors.join('\n')).toEqual([]);
 });
 
+test('只處理對話框、不按暫停或下一年，也一定會跑到結局頁', async ({ page }) => {
+  // 96 歲卡住的 bug：稀有、傳說事件選完後遊戲默默暫停。這裡只按對話框裡的選項和「繼續」。
+  test.setTimeout(120_000);
+  for (const seed of [7, 2026]) {
+    await page.goto(`/game/?seed=${seed}&entry=random&speed=4`);
+    await page.locator(tid('btn-start')).click();
+    await expect(page.locator(tid('year-page'))).toBeVisible();
+    let lastYear = -1;
+    let still = 0;
+    for (let i = 0; i < 4000 && (await phase(page)) !== 'ending'; i++) {
+      const cont = page.locator(tid('btn-continue')).first();
+      if (await cont.isVisible().catch(() => false)) { await cont.click(); continue; }
+      const opt = page.locator(`${tid('decision-dialog')} ${tid('decision-option')}:not([disabled])`).first();
+      if (await opt.isVisible().catch(() => false)) { await opt.click(); continue; }
+      // 稀有的年份會停下來，畫面上有提示「按『繼續』往下走」：照提示按
+      const note = await page.locator('.stop-note').first().textContent().catch(() => '');
+      if (note && note.includes('繼續')) { await page.locator(tid('btn-pause')).click(); continue; }
+      const age = await page.locator(tid('year-age')).first().textContent().catch(() => '');
+      if (age === lastYear) still++;
+      else { still = 0; lastYear = age; }
+      // 沒有對話框時，畫面最多停 6 秒（4 倍速一年遠少於這個時間）
+      expect(still, `seed ${seed} 停在 ${age} 歲沒有往下走`).toBeLessThan(60);
+      await page.waitForTimeout(100);
+    }
+    await expect(page.locator(tid('ending-page'))).toBeVisible();
+  }
+});
+
 test('網址參數 ?seed=42&autoplay=frugal&speed=max 自動跑完', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
@@ -215,7 +241,7 @@ test('window.__game 測試介面：逐年操作、同步畫面、決定論', asy
     let s = g.reset(123);
     let guard = 0;
     while (s.phase !== 'over' && guard++ < 600) {
-      s = s.phase === 'decision' ? g.choose(s.pending.options[0].id) : g.nextYear();
+      s = s.phase === 'decision' ? g.choose(s.pending.options.find((o) => !o.disabled).id) : g.nextYear();
       for (const k of ['wealth', 'health', 'happiness']) if (!(s.indices[k] >= 0 && s.indices[k] <= 100)) problems.push(`${k}=${s.indices[k]} at ${s.age}`);
     }
     const first = { ending: s.ending, record: g.getRecord() };
@@ -237,7 +263,7 @@ test('window.__game 測試介面：逐年操作、同步畫面、決定論', asy
     const g = /** @type {any} */ (window).__game;
     g.reset(77);
     let s = g.nextYear();
-    if (s.phase === 'decision') s = g.choose(s.pending.options[0].id);
+    if (s.phase === 'decision') s = g.choose(s.pending.options.find((o) => !o.disabled).id);
     return { age: s.age, phase: s.phase, wealth: Math.round(s.indices.wealth) };
   });
   await page.waitForFunction(() => document.body.dataset.phase === 'year', null, { timeout: 15_000 });
@@ -266,7 +292,7 @@ test.describe('畫面比對（固定種子）', () => {
       let s = g.getState();
       let guard = 0;
       while ((s.yearIndex < 4 || s.phase === 'decision') && s.phase !== 'over' && guard++ < 100) {
-        s = s.phase === 'decision' ? g.choose(s.pending.options[0].id) : g.nextYear();
+        s = s.phase === 'decision' ? g.choose(s.pending.options.find((o) => !o.disabled).id) : g.nextYear();
       }
     });
     const cont = page.locator(tid('btn-continue')).first();
@@ -274,6 +300,76 @@ test.describe('畫面比對（固定種子）', () => {
     await page.waitForTimeout(800);
     await expect(page.locator(tid('year-page'))).toBeVisible();
     await expect(page).toHaveScreenshot('page3-year.png', { fullPage: true });
+  });
+
+  test('第 3 頁 手機一個畫面：頂列、指標、資產圖和紀錄開頭都不用往下捲', async ({ page }, testInfo) => {
+    await page.goto('/game/?seed=42&entry=random&speed=1&test=1');
+    await page.locator(tid('btn-start')).click();
+    await expect(page.locator(tid('year-page'))).toBeVisible();
+    await page.locator(tid('btn-pause')).click();
+    await gameReady(page);
+    await page.evaluate(() => {
+      const g = /** @type {any} */ (window).__game;
+      let s = g.getState();
+      let guard = 0;
+      while ((s.yearIndex < 6 || s.phase === 'decision') && s.phase !== 'over' && guard++ < 100) {
+        s = s.phase === 'decision' ? g.choose(s.pending.options.find((o) => !o.disabled).id) : g.nextYear();
+      }
+    });
+    const cont = page.locator(tid('btn-continue')).first();
+    if (await cont.isVisible().catch(() => false)) await cont.click();
+    await page.waitForTimeout(600);
+    // 股票、債券金額
+    await expect(page.locator(tid('year-stock'))).toContainText('萬');
+    await expect(page.locator(tid('year-bond'))).toContainText('萬');
+    // 紀錄只列最近 3 年，其餘收進「看全部」
+    await expect(page.locator('.log-year')).toHaveCount(3);
+    await expect(page.locator(tid('btn-log-all'))).toBeVisible();
+    await page.locator(tid('btn-log-all')).click();
+    expect(await page.locator('.log-year').count()).toBeGreaterThan(3);
+    await page.locator(tid('btn-log-all')).click();
+    await expect(page.locator('.log-year')).toHaveCount(3);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const vh = page.viewportSize().height;
+    for (const id of ['year-age', 'year-assets', 'year-mix', 'btn-next-year', 'bar-happiness', 'year-chart']) {
+      const box = await page.locator(tid(id)).first().boundingBox();
+      expect(box, id).toBeTruthy();
+      expect(box.y + box.height, `${id} 在第一個畫面內（${testInfo.project.name}）`).toBeLessThanOrEqual(vh);
+    }
+    const latest = await page.locator('.log-year.latest').first().boundingBox();
+    expect(latest.y, '最新一年的紀錄在第一個畫面裡開始').toBeLessThan(vh);
+    await expect(page).toHaveScreenshot('page3-year-onescreen.png');
+  });
+
+  test('擲骰結果：確定發生、風險檢定條和指針、繼續按鈕', async ({ page }) => {
+    await page.goto('/game/?seed=42&entry=random&speed=1&test=1');
+    await page.locator(tid('btn-start')).click();
+    await expect(page.locator(tid('year-page'))).toBeVisible();
+    await page.locator(tid('btn-pause')).click();
+    await gameReady(page);
+    // 走到第一個有擲骰選項的決定，選那個選項
+    const picked = await page.evaluate((diceOptions) => {
+      const g = /** @type {any} */ (window).__game;
+      const withDice = new Set(diceOptions);
+      let s = g.getState();
+      for (let guard = 0; guard < 400 && s.phase !== 'over'; guard++) {
+        if (s.phase === 'decision') {
+          const o = s.pending.options.find((x) => !x.disabled && withDice.has(`${s.pending.eventId}.${x.id}`));
+          if (o) { g.choose(o.id); return o.id; }
+          s = g.choose(s.pending.options.find((o) => !o.disabled).id);
+        } else s = g.nextYear();
+      }
+      return null;
+    }, DICE_OPTIONS);
+    expect(picked).toBeTruthy();
+    const dlg = page.locator(tid('decision-dialog'));
+    await expect(dlg).toBeVisible();
+    await expect(dlg.locator(tid('sure-effect'))).toBeVisible();
+    await expect(dlg.locator(tid('dice-block'))).toBeVisible();
+    await expect(dlg.locator(tid('dice-headline'))).toBeVisible();
+    await expect(dlg.locator(tid('dice-roll'))).toHaveText(/^\d{1,3}$/);
+    await expect(dlg.locator(tid('btn-continue'))).toBeVisible();
+    await expect(page).toHaveScreenshot('dice-result.png');
   });
 
   test('第 4 頁 結局', async ({ page }) => {

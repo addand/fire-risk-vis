@@ -477,7 +477,7 @@
     },
     {
       "id": "g051",
-      "text": "老家的房子賣掉了，你最後一次走過那條田埂",
+      "text": "兄弟姊妹把鄉下老家賣掉了，錢給了照顧爸媽最久的那一位。你最後一次走過那條田埂",
       "stages": [
         65,
         75
@@ -1500,6 +1500,188 @@
         "lifestyle": [
           "normal"
         ]
+      }
+    },
+    {
+      "id": "gp01",
+      "text": "你們一起追了一整季韓劇，對結局的意見分歧比當年選房子還嚴重",
+      "stages": [
+        55,
+        65,
+        75
+      ],
+      "kind": "humor",
+      "conditions": {
+        "partner": true,
+        "partnerAlive": true
+      }
+    },
+    {
+      "id": "gp02",
+      "text": "早上另一半泡的茶溫度剛好，你沒說出口，但記得",
+      "stages": [
+        55,
+        65,
+        75,
+        85
+      ],
+      "kind": "quiet",
+      "conditions": {
+        "partner": true,
+        "partnerAlive": true
+      }
+    },
+    {
+      "id": "gp03",
+      "text": "你們開始每天傍晚一起散步，路線三十年沒換過",
+      "stages": [
+        65,
+        75,
+        85
+      ],
+      "kind": "quiet",
+      "conditions": {
+        "partner": true,
+        "partnerAlive": true
+      }
+    },
+    {
+      "id": "gp04",
+      "text": "另一半學會用手機修圖，你的照片從此都比本人年輕十歲",
+      "stages": [
+        55,
+        65,
+        75
+      ],
+      "kind": "humor",
+      "conditions": {
+        "partner": true,
+        "partnerAlive": true
+      }
+    },
+    {
+      "id": "gp05",
+      "text": "去市場時你負責提菜，另一半負責殺價，分工比上班時還清楚",
+      "stages": [
+        55,
+        65,
+        75
+      ],
+      "kind": "humor",
+      "conditions": {
+        "partner": true,
+        "partnerAlive": true
+      }
+    },
+    {
+      "id": "gp06",
+      "text": "半夜醒來聽到旁邊的呼吸聲，你翻個身，又安心睡著了",
+      "stages": [
+        75,
+        85
+      ],
+      "kind": "time",
+      "conditions": {
+        "partner": true,
+        "partnerAlive": true
+      }
+    },
+    {
+      "id": "gp07",
+      "text": "你還是習慣買兩人份的菜，冰箱常常多出一盒",
+      "stages": [
+        65,
+        75,
+        85
+      ],
+      "kind": "callback",
+      "conditions": {
+        "partner": true,
+        "partnerAlive": false
+      }
+    },
+    {
+      "id": "gp08",
+      "text": "另一半種的那盆蘭花，今年又開花了",
+      "stages": [
+        65,
+        75,
+        85
+      ],
+      "kind": "callback",
+      "conditions": {
+        "partner": true,
+        "partnerAlive": false
+      }
+    },
+    {
+      "id": "gp09",
+      "text": "麵店老闆還記得你們以前點什麼，你這次點了兩樣",
+      "stages": [
+        65,
+        75,
+        85
+      ],
+      "kind": "callback",
+      "conditions": {
+        "partner": true,
+        "partnerAlive": false
+      }
+    },
+    {
+      "id": "gk01",
+      "text": "孩子的 LINE 訊息總是很短，但每天都有",
+      "stages": [
+        55,
+        65,
+        75,
+        85
+      ],
+      "kind": "quiet",
+      "conditions": {
+        "kids": true
+      }
+    },
+    {
+      "id": "gk02",
+      "text": "孩子幫你把手機字體調大，順便偷偷刪掉了三個購物 App",
+      "stages": [
+        55,
+        65,
+        75
+      ],
+      "kind": "humor",
+      "conditions": {
+        "kids": true
+      }
+    },
+    {
+      "id": "gk03",
+      "text": "孫子在電話裡叫你，聲音比去年低了一點",
+      "stages": [
+        65,
+        75,
+        85
+      ],
+      "kind": "time",
+      "conditions": {
+        "kids": true,
+        "flags": [
+          "has_grandchild"
+        ]
+      }
+    },
+    {
+      "id": "gk04",
+      "text": "孩子說下個月要帶你去健檢，已經幫你掛好號了",
+      "stages": [
+        65,
+        75,
+        85
+      ],
+      "kind": "quiet",
+      "conditions": {
+        "kids": true
       }
     }
   ]

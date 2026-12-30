@@ -94,8 +94,6 @@ describe('happy-dom：用 data-testid 從表單玩到結局', () => {
       const dlg = q('decision-dialog');
       const dlgOpts = dlg ? qa('decision-option', dlg).filter((b) => !b.disabled) : [];
       if (visible(dlg) && dlgOpts.length) { dlgOpts[clicks % dlgOpts.length].click(); clicks++; await sleep(0); continue; }
-      const inl = qa('inline-choice').flatMap((c) => qa('decision-option', c)).filter((b) => !b.disabled && visible(b));
-      if (inl.length) { inl[clicks % inl.length].click(); clicks++; await sleep(0); continue; }
       const next = q('btn-next-year');
       if (visible(next) && !next.disabled && window.__game.getState().phase === 'running') next.click();
       await sleep(5);

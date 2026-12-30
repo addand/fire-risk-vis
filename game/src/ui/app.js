@@ -167,6 +167,8 @@ export function createApp({ root, engine, library, market, raw, params, currentY
       shown: ui.shown,
       stopNote: ui.stopNote,
       botControlled: !!ui.bot,
+      // 0.5 秒開獎：測試模式、自動玩、最快速度都不播
+      animate: !params.test && !ui.bot && !isMax(),
       canNext: !ui.shown || !!ui.shown.result,
     });
   }
@@ -246,13 +248,9 @@ export function createApp({ root, engine, library, market, raw, params, currentY
     if (!pending) throw new Error('no pending decision');
     const s = ui.game.choose(optionId);
     ui.shown = { pending, result: findDecisionEntry(s, pending.eventId) };
-    if (!ui.bot && !isMax() && STOP_RARITIES.has(pending.rarity)) ui.playing = false;
+    // 稀有、傳說的決定本身已經停下來讓你選了，選完按「繼續」就接著跑，不再另外默默暫停（Alex 2026-12-30：96 歲卡住）
     render();
-    if (pending.severity === 'small') {
-      if (ui.playing) later(() => dismissResult(), delay(1));
-    } else if (ui.bot) {
-      later(() => onContinue(), delay(1));
-    }
+    if (ui.bot) later(() => onContinue(), delay(1));
     return s;
   }
 
@@ -279,7 +277,6 @@ export function createApp({ root, engine, library, market, raw, params, currentY
     ui.playing = !ui.playing;
     ui.stopNote = '';
     render();
-    if (ui.playing && ui.shown?.result && ui.shown.pending.severity === 'small') return dismissResult();
     schedule();
   }
   function onSpeed(s) {
@@ -287,7 +284,6 @@ export function createApp({ root, engine, library, market, raw, params, currentY
     ui.playing = true;
     ui.stopNote = '';
     render();
-    if (ui.shown?.result && ui.shown.pending.severity === 'small') return dismissResult();
     schedule();
   }
   function onNext() {

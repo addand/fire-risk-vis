@@ -4,9 +4,9 @@ import { INDEX_KEYS, INDEX_NAMES, int } from '../format.js';
 
 const LOW = 30;
 
-export function createBars() {
+export function createBars({ compact = false } = {}) {
   const rows = {};
-  const root = h('div', { class: 'bars', role: 'group', 'aria-label': '三個指標' });
+  const root = h('div', { class: `bars${compact ? ' bars-row' : ''}`, role: 'group', 'aria-label': '三個指標' });
   for (const key of INDEX_KEYS) {
     const fill = h('span', { class: `bar-fill bar-${key}` });
     const val = h('span', { class: 'bar-value' });
