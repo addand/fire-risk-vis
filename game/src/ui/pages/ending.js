@@ -7,7 +7,7 @@ import { drawRevealChart } from '../charts/revealChart.js';
 import { drawSankey } from '../charts/sankey.js';
 import { drawScatter } from '../charts/scatter.js';
 import { whatIfView } from '../charts/whatIf.js';
-import { SEVERITY_LABELS } from '../shared/format.js';
+import { SEVERITY_LABELS, INDEX_KEYS, INDEX_NAMES, int } from '../shared/format.js';
 import { endingPalette } from '../shared/palette.js';
 import { diceChipText, diceTone } from '../components/dice.js';
 
@@ -93,6 +93,21 @@ export function afterMoneyView(state, lasts) {
   );
 }
 
+/** 結局怎麼判斷的（Alex 2026-12-30）：一生平均 50 以上算 ✓，例如「財富 ✓ 68・健康 ✗ 42・幸福 ✓ 57」。 */
+function verdictLine(type, averages = {}) {
+  if (type === 'dependent') {
+    return h('p', { class: 'ending-verdict', testid: 'ending-verdict', 'data-type': type }, '這個結局不看三個指標：錢和退路都用完了，之後要靠別人照顧。');
+  }
+  const parts = INDEX_KEYS.map((k) => {
+    const raw = averages[k] ?? 0;
+    const ok = raw >= 50; // 跟 endingType 同一個門檻，看原始平均，不看四捨五入後
+    const v = ok ? Math.max(50, int(raw)) : Math.min(49, int(raw));
+    return h('span', { class: `verdict-item ${ok ? 'ok' : 'low'}`, 'data-index': k, 'data-ok': String(ok) }, `${INDEX_NAMES[k]} ${ok ? '✓' : '✗'} ${v}`);
+  });
+  const joined = parts.flatMap((p, i) => (i ? ['・', p] : [p]));
+  return h('p', { class: 'ending-verdict', testid: 'ending-verdict', 'data-type': type }, ...joined, h('span', { class: 'verdict-note' }, '（一生平均 50 以上算 ✓）'));
+}
+
 export function renderEnding(root, { state, lives, band, names, getWhatIf, getMoneyLasts, eventTitle, handlers, fullAnalysisHref }) {
   const ending = state.ending || {};
   const type = ending.type || 'impermanence';
@@ -114,6 +129,7 @@ export function renderEnding(root, { state, lives, band, names, getWhatIf, getMo
     // 過世原因（Alex 2026-12-30：黑色幽默，從這一生的經歷挑一句）
     ending.deathLine ? h('p', { class: 'ending-death', testid: 'ending-death', 'data-line': ending.deathLine.id }, ending.deathLine.text) : null,
     h('p', { class: 'ending-type', testid: 'ending-type', 'data-type': type }, ending.name || names[type] || type),
+    verdictLine(type, ending.averages),
     h('p', { class: 'ending-reflection', testid: 'ending-reflection' }, ending.reflection || ''),
     averageBars(ending.averages),
   );

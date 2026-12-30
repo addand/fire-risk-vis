@@ -35,6 +35,12 @@ export const cvdDeltaE = (a, b) => Math.min(deltaE(a, b, 'protan'), deltaE(a, b,
 /** OKLCH 的亮度 L（0～1）。灰階印出來時，亮度差不多的顏色會變成差不多的灰。 */
 export const lightness = (hex) => oklabFromLin(lin(hex))[0];
 
+/** OKLCH 色相（度）。 */
+export function hue(hex) {
+  const [, a, b] = oklabFromLin(lin(hex));
+  return ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360;
+}
+
 /** WCAG 對比。 */
 export function contrast(a, b) {
   const y = (hex) => {

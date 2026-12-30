@@ -2,7 +2,7 @@
 // 市場紅漲綠跌加 ▲▼；100 格只上色你的結局和最多的 3 種，其餘灰色「其他」。
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
-import { deltaE, cvdDeltaE, lightness, contrast, worstPair } from '../../game/tools/color-check.js';
+import { deltaE, cvdDeltaE, lightness, contrast, worstPair, hue } from '../../game/tools/color-check.js';
 import { YOU_COLOR, CATEGORY_COLORS, OTHER_COLOR, endingPalette } from '../../game/src/ui/shared/palette.js';
 import { ENDING_TYPES } from '../../game/src/ui/shared/format.js';
 
@@ -41,6 +41,18 @@ describe('三層配色', () => {
     expect(worstPair(CATEGORY_COLORS, (a, b) => deltaE(a, b)).value).toBeGreaterThanOrEqual(15);
     expect(worstPair(CATEGORY_COLORS, cvdDeltaE).value).toBeGreaterThanOrEqual(8);
     for (const c of CATEGORY_COLORS) expect(deltaE(c, OTHER_COLOR)).toBeGreaterThanOrEqual(15);
+  });
+
+  it('結局色不跟財富、健康、幸福和焦點紅撞色（Alex：紫色的結局看起來像幸福）', () => {
+    const hd = (a, b) => { const d = Math.abs(hue(a) - hue(b)) % 360; return Math.min(d, 360 - d); };
+    for (const c of [...CATEGORY_COLORS, OTHER_COLOR]) {
+      for (const k of ['wealth', 'health', 'happiness', 'you']) {
+        const t = token(k);
+        expect(deltaE(c, t), `${c} vs ${k}`).toBeGreaterThanOrEqual(15);
+        // 同一個色系（色相差不到 20 度）時，亮度要差 0.2 以上，一眼看得出不是同一個顏色
+        if (hd(c, t) < 20) expect(Math.abs(lightness(c) - lightness(t)), `${c} vs ${k} 同色系`).toBeGreaterThanOrEqual(0.2);
+      }
+    }
   });
 
   it('淺底上的字色對比都 ≥ 4.5', () => {
