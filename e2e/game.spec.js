@@ -130,18 +130,29 @@ test('從開頭表單一路玩到結局頁', async ({ page }) => {
   await page.goto('/game/?seed=42&speed=max&test=1');
   await expect(page.locator(tid('entry-page'))).toBeVisible();
   expect(await phase(page)).toBe('entry');
-  for (const id of ['input-age', 'input-retire-age', 'input-assets', 'input-home', 'input-loan-balance', 'input-loan-monthly', 'input-spend', 'input-insurance', 'input-family', 'btn-retire-now', 'btn-random-life', 'assumptions-toggle']) {
-    await expect(page.locator(tid(id)).first(), id).toBeAttached();
+  // 封面：抽人生在最上面，表單預設收起
+  await expect(page.locator(tid('btn-random-life'))).toBeVisible();
+  await expect(page.locator(tid('entry-form'))).toBeHidden();
+  await page.locator(tid('btn-own-conditions')).click();
+  await expect(page.locator(tid('entry-form'))).toBeVisible();
+  for (const id of ['input-retire-age', 'input-assets', 'input-spend', 'opt-home-own', 'opt-partner-yes', 'opt-kids-yes', 'opt-insurance-yes', 'opt-portfolio-balanced', 'monthly-summary', 'btn-retire-now', 'assumptions-toggle']) {
+    await expect(page.locator(tid(id)).first(), id).toBeVisible();
   }
-  await setField(page, 'input-age', 58);
   await setField(page, 'input-retire-age', 60);
   await setField(page, 'input-assets', 1200);
-  await setField(page, 'input-home', 'own');
-  await setField(page, 'input-loan-balance', 0);
-  await setField(page, 'input-loan-monthly', 0);
-  await setField(page, 'input-spend', 40000);
-  await setField(page, 'input-insurance', true);
-  await setField(page, 'input-family', 'partner_kids');
+  await setField(page, 'input-spend', 48);
+  await page.locator(tid('opt-home-own')).click();
+  await page.locator(tid('opt-mortgage-paying')).click();
+  await setField(page, 'input-mortgage-monthly', 20000);
+  await setField(page, 'input-mortgage-years', 5);
+  await expect(page.locator(tid('mortgage-end-note'))).toHaveText('預計 64 歲繳完房貸');
+  await page.locator(tid('opt-partner-yes')).click();
+  await page.locator(tid('opt-kids-yes')).click();
+  await page.locator(tid('opt-insurance-yes')).click();
+  await setField(page, 'input-premium', 3);
+  await expect(page.locator(tid('opt-kids-yes'))).toHaveAttribute('aria-checked', 'true');
+  // 手機：不能左右捲動
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
   await page.locator(tid('btn-retire-now')).click();
 
   // 第 2 頁：退休通知單，編號還是問號，不放三個指標
@@ -154,7 +165,6 @@ test('從開頭表單一路玩到結局頁', async ({ page }) => {
   await expect(page.locator(tid('bar-wealth'))).toBeHidden();
   const inputs = await page.evaluate(() => /** @type {any} */ (window).__game?.getState().inputs);
   if (inputs) {
-    expect(inputs.age).toBe(58);
     expect(inputs.retireAge).toBe(60);
     expect(inputs.assets).toBe(1200);
     expect(inputs.family).toBe('partner_kids');

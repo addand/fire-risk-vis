@@ -53,7 +53,7 @@ export function validateConditions(c, where, errors, ctx) {
   }
   for (const k of Object.keys(c)) if (!COND_KEYS.has(k)) errors.push(`${where}: unknown condition "${k}"`);
   for (const k of ['minAge', 'maxAge']) if (k in c && !isNum(c[k])) errors.push(`${where}: ${k} must be a number`);
-  if ('home' in c && !['own', 'rent'].includes(c.home)) errors.push(`${where}: home must be own|rent`);
+  if ('home' in c && !['own', 'rent', 'family'].includes(c.home)) errors.push(`${where}: home must be own|rent|family`);
   for (const k of ['kids', 'partner', 'partnerAlive', 'insurance', 'moneyOut']) {
     if (k in c && !isBool(c[k])) errors.push(`${where}: ${k} must be boolean`);
   }

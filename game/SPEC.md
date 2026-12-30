@@ -33,24 +33,25 @@
 ## 2. 引擎輸入
 
 ```js
-/** @typedef {Object} Inputs */
+/** @typedef {Object} Inputs  （第 1 頁 v4，2026-12-30 起；遊戲從今年退休開始，沒有「現在幾歲」） */
 {
-  age: 55,                 // 現在幾歲（20–80）
-  retireAge: 60,           // 幾歲退休（>= age，<= 80）
-  assets: 1500,            // 可投資資產（萬，不含房）
-  home: 'own' | 'rent',
-  loanBalance: 300,        // 剩餘貸款（萬）
-  loanMonthly: 20000,      // 每月還款（元）
-  monthlySpend: 40000,     // 退休後每月想花（元，不含房租與貸款）
-  insurance: true,         // 有醫療或長照險
-  family: 'single' | 'single_kids' | 'partner' | 'partner_kids',
+  retireAge: 60,           // 幾歲退休（40–80）
+  assets: 1500,            // 可投資資產（萬；存款、股票、ETF、債券，不含自住房）
+  annualSpend: 48,         // 預計年花費（萬；家庭支出，不含房貸、保險，跟著通膨）
+  home: 'own' | 'rent' | 'family',   // 自有房／租屋／和家人同住（免租）
+  mortgageMonthly: 20000,  // 自有房還在繳：每月繳（元，固定名目金額）；已繳清 = 0
+  mortgageYears: 5,        // 房貸還剩幾年；最後一年 = retireAge + mortgageYears − 1
+  rentMonthly: 15000,      // 租屋：每月租金（元，跟著通膨）
+  partner: true, kids: true,
+  insurancePremium: 3,     // 醫療或長照保險每年繳（萬，固定名目金額）；0 = 沒有
   portfolio: 'conservative' | 'balanced' | 'aggressive',   // 30/70, 60/40, 90/10
-  currentYear: 2026,       // 由畫面傳入（今年），引擎不自己讀時間
+  currentYear: 2026,
 }
+// normalizeInputs 推導：age = retireAge、family（4 種）、insurance、loanMonthly、loanBalance。
+// 房貸和保費在今天的錢裡每年除以 (1 + 抽到的通膨)；房租和生活費維持今天的錢。
 ```
 
-`randomInputs(seed)`：「幫我抽一個人生」用，從種子抽一組台灣常見起始條件（年齡 50–62、退休 55–65、資產 300–3000 萬、
-七成有房、family 四種都可能、portfolio 預設 balanced 為主），回傳合法的 `Inputs`。
+`randomInputs(seed)`：「幫我抽一個人生」用，先從 `ARCHETYPES` 抽一種典型人物（提早退休的工程師、平凡上班族、租屋的自由工作者、退休金有限的勞工、資產充裕的退休族），再在它的範圍內小幅隨機，回傳合法的 `Inputs`（多帶 `archetype`、`archetypeName`）。
 
 ## 3. 假設（全部放在 `game/src/engine/assumptions.js`，`ASSUMPTIONS` 物件附中文說明，畫面列出）
 
@@ -308,8 +309,10 @@ relive(game) -> Game                                             // 同種子、
 畫面透過同一個 Game 物件操作，`__game` 的操作要同步更新畫面。
 
 `data-testid`（必須有）：
-- 第 1 頁：`entry-page`, `input-age`, `input-retire-age`, `input-assets`, `input-home`, `input-loan-balance`, `input-loan-monthly`,
-  `input-spend`, `input-insurance`, `input-family`, `input-portfolio`, `btn-retire-now`, `btn-random-life`, `assumptions-toggle`
+- 第 1 頁（封面 + 展開的表單）：`entry-page`, `entry-cover`, `cover-chart`, `btn-random-life`, `btn-own-conditions`（帶 `aria-expanded`）, `entry-form`,
+  `input-retire-age`, `input-assets`, `input-spend`, `opt-home-own|rent|family`, `opt-mortgage-paid|paying`, `input-mortgage-monthly`, `input-mortgage-years`,
+  `mortgage-end-note`, `input-rent`, `opt-partner-yes|no`, `opt-kids-yes|no`, `opt-insurance-yes|no`, `input-premium`, `opt-portfolio-conservative|balanced|aggressive`,
+  `portfolio-note`, `monthly-summary`, `btn-retire-now`（「退休！」）, `assumptions-toggle`, `assumptions-panel`, `form-errors`。選項按鈕是 `role="radio"`，選中的 `aria-checked="true"` 並顯示 ✓。
 - 第 2 頁：`notice-page`, `notice-number`, `notice-codename`, `notice-summary`, `notice-chart`, `btn-start`
 - 第 3 頁：`year-page`, `year-age`, `year-calendar`, `year-assets`, `bar-wealth`, `bar-health`, `bar-happiness`（各有 `data-value` 整數屬性），
   `year-chart`, `year-log`, `log-entry`（每筆，帶 `data-kind`、`data-severity`），`btn-pause`, `btn-speed-1`, `btn-speed-2`, `btn-speed-4`, `btn-next-year`,

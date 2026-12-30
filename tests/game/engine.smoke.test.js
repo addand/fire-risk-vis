@@ -40,7 +40,7 @@ function miniLibrary() {
   };
 }
 
-const inputs = { age: 55, retireAge: 60, assets: 800, home: 'rent', loanBalance: 0, loanMonthly: 0, monthlySpend: 45000, insurance: false, family: 'single', portfolio: 'balanced', currentYear: 2026 };
+const inputs = { retireAge: 60, assets: 800, home: 'rent', loanBalance: 0, annualSpend: 54, insurancePremium: 0, family: 'single', portfolio: 'balanced', currentYear: 2026 };
 
 describe('engine smoke (mini library)', () => {
   const library = E.loadLibrary(miniLibrary());

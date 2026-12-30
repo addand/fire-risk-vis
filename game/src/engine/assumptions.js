@@ -37,7 +37,9 @@ export const ASSUMPTIONS = Object.freeze({
     laborRule: a('statutory', '請領年齡依出生年（60–65 歲）；早退休就等到請領年齡才開始領；年金固定實質', '年資未滿 15 年改領一次金，退休當年加進資產'),
   }),
   spending: Object.freeze({
-    rentMonthly: a(15000, '租屋：房租每月 15,000 元，加在生活開銷上'),
+    defaultRentMonthly: a(15000, '沒填租金時的預設：每月 15,000 元'),
+    rentFromForm: a(true, '租屋：你填的月租金加在生活開銷上，跟著通膨漲（金額都是今天的錢）'),
+    familyHome: a(true, '和家人同住：不用付房租，也沒有房貸'),
     nhiAnnual: a((NHI_CLASS6_MONTHLY * 12) / 10000, '健保第六類保費（萬／年）'),
     medicalAt65: a(1.5, '自付醫療：65 歲每年 1.5 萬', '其他年齡依每年 6% 推算（65 歲前較少）'),
     medicalGrowth: a(0.06, '自付醫療每年實質增加 6%'),
@@ -45,7 +47,9 @@ export const ASSUMPTIONS = Object.freeze({
     lowHealthLine: a(40, '醫療翻倍的健康門檻'),
     insuranceMult: a(0.7, '有醫療或長照保險：醫療與照顧開銷打 7 折'),
     care: a({ aide: 36, facility: 42, family: 0 }, '照顧開銷（萬／年）：看護 36、安養中心 42、家人照顧 0'),
-    loanNoInterest: a(true, '貸款依每月還款額逐年還完，不另計利息（月付額已含息）', '退休前由薪水支付'),
+    loanFromForm: a(true, '房貸：照你填的月繳付到剩下的年數結束，之後就不用付；月繳是固定金額，換成今天的錢每年依通膨縮水', '財富往前推算會算進繳完的那一年'),
+    premiumYearly: a(true, '醫療或長照保險：每年照你填的保費繳（固定金額，換成今天的錢每年依通膨縮水），有繳才有醫療和照顧 7 折'),
+    ltcOnCpi: a(true, '長照費只跟一般通膨走，不另外加醫療通膨'),
     minAnnualSpend: a(6, '基本生活開銷最低 6 萬／年（事件砍開銷時的下限）'),
   }),
   preRetire: Object.freeze({
