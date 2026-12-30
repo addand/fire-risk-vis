@@ -6,12 +6,13 @@ export { prepareMarket, realReturn, stockReturn, portfolioName } from './core/ma
 export { laborInsuranceSetup, medicalCost, careCost, wealthScore, yearsOfRunway, lifestyleOf, lifestyleRatio, LIFESTYLES, LIFESTYLE_LABELS } from './core/finance.js';
 export { validateLibrary } from './content/schema.js';
 export { loadLibrary } from './content/library.js';
+export { diceTextFor, familyKind } from './content/text.js';
 export { checkConditions, depletedLine, inDeficit } from './rules/director.js';
 export { PATHS as LIFELINE_PATHS, pathLock, anyLifelineOpen, debtCap, usesOf as lifelineUses, materialize } from './rules/survival.js';
 export { DISEASES } from './game/fate.js';
 export { textFor } from './content/text.js';
 export { optionHints, estimateOption } from './rules/hints.js';
-export { createGame, randomInputs, normalizeInputs, replay, relive, ARCHETYPES, diceLuck, laterEffects } from './game/createGame.js';
+export { createGame, randomInputs, normalizeInputs, replay, relive, ARCHETYPES, laterEffects, walletCheck, LOCK_TEXT, lockKind } from './game/createGame.js';
 export { endingType, computeEnding } from './rules/ending.js';
 export { BOTS, runToEnd } from './sim/bots.js';
 export { parallelLives, fanBand, whatIf, moneyLasts, firstDecadeReturn, assetLine } from './sim/parallel.js';

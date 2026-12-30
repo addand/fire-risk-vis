@@ -36,8 +36,8 @@ function* allEffects(option) {
   }
   yield* walk(option.effects, 'effects');
   if (option.dice) {
-    yield* walk(option.dice.success?.effects, 'dice.success');
-    yield* walk(option.dice.fail?.effects, 'dice.fail');
+    yield* walk(option.dice.good?.effects, 'dice.good');
+    yield* walk(option.dice.bad?.effects, 'dice.bad');
   }
 }
 const cardEffects = (card) => card.options.flatMap((o) => [...allEffects(o)].map((x) => ({ ...x, option: o.id })));

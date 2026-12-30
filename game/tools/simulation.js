@@ -126,12 +126,17 @@ export function playGame({ engine, library, market, cards, seed, inputs, bot = '
           if (o.locked && !o.disabled) err(`lifeline ${o.id} locked but not disabled`);
         }
       }
-      // 付得起檢查：能選的選項付得起，或是借錢、或是全部付不起時留下的那一個
+      // 付得起檢查（路線 A）：能選的選項付得起，或花費在 1 萬以內；付不起的鎖住帶吐槽；不會改成借錢、也不用留後路
       const room = p.wallet ? p.wallet.room : Infinity;
+      const free = engine.V.broke.freeExit;
       for (const o of p.options || []) {
         const need = o.need ?? o.cost ?? 0;
-        if (!o.disabled && need > room + 0.1 && !o.borrow && !o.fallback) err(`option ${card.id}/${o.id} needs ${need} but wallet ${room}, not borrow or fallback`);
+        if (!o.disabled && need > room + 0.1 && need > free + 1e-9) err(`option ${card.id}/${o.id} needs ${need} but wallet ${room}`);
+        if (o.disabled && !o.locked && !o.lockText) err(`option ${card.id}/${o.id} locked without a lock text`);
+        if (o.borrow) err(`option ${card.id}/${o.id} turned into borrowing`);
+        if (o.fallback) err(`card ${card.id} had no affordable exit (fallback used for ${o.id})`);
       }
+      if (!(p.options || []).some((o) => !o.disabled)) err(`card ${card.id} has no choosable option`);
       if (card.npc && leftNpcs.has(card.npc)) err(`NPC ${card.npc} left but reappeared in ${card.id}`);
       if (card.once) {
         seenOnce.set(card.id, (seenOnce.get(card.id) || 0) + 1);
@@ -199,6 +204,15 @@ export function playGame({ engine, library, market, cards, seed, inputs, bot = '
   const sumOut = Object.values(s.flows?.out || {}).reduce((x, y) => x + y, 0);
   if (Math.abs(sumIn - sumOut) > 0.0001) err(`flows do not balance: in ${sumIn.toFixed(4)} out ${sumOut.toFixed(4)} (diff ${(sumIn - sumOut).toFixed(4)} 萬)`);
   if (Math.abs((s.flows?.out?.remaining ?? NaN) - s.assets) > 1e-6) err(`flows.out.remaining ${s.flows?.out?.remaining} != assets ${s.assets}`);
+  // 擲骰（Alex 2026-12-30）：好結果的擲骰效果不扣分、壞結果不加分；文字不提這個家庭沒有的人
+  for (const e of s.log || []) {
+    if (e.kind !== 'decision' || !e.dice) continue;
+    const d = e.dice.deltas || {};
+    if (e.dice.good && ((d.happiness || 0) < -1e-9 || (d.health || 0) < -1e-9)) err(`dice good outcome lowered an index in ${e.eventId}`);
+    if (!e.dice.good && ((d.happiness || 0) > 1e-9 || (d.health || 0) > 1e-9)) err(`dice bad outcome raised an index in ${e.eventId}`);
+    if (!s.family?.partner && /另一半|伴侶|老伴/.test(e.dice.text || '')) err(`dice text mentions a partner without one in ${e.eventId}`);
+    if (!s.family?.kids && /孩子|兒女|孫/.test(e.dice.text || '')) err(`dice text mentions kids without any in ${e.eventId}`);
+  }
   // 欠款：借來的錢 − 還掉的錢 = 欠款
   const debtFlow = (s.flows?.in?.borrowed || 0) - (s.flows?.out?.repaid || 0);
   if (Math.abs(debtFlow - (s.familyDebt || 0)) > 0.0001) err(`debt ${s.familyDebt} != borrowed − repaid ${debtFlow}`);

@@ -98,7 +98,7 @@ export const ASSUMPTIONS = Object.freeze({
     happinessAtFullGap: a(8, '少花的比例 × 8 = 幸福每年多掉的點數（缺口一半就 −4）'),
     healthAtFullCareGap: a(6, '醫療和長照沒付的比例 × 6 = 健康每年多掉的點數'),
     pocketShare: a(0.05, '錢用完後，零用錢 = 一年收入的 5%；選項花費在存款加零用錢以內才付得起'),
-    borrowHappiness: a(-2, '錢不夠、跟孩子借錢那次幸福 −2'),
+    freeExit: a(1, '花費（一次 + 每年 × 年數）在 1 萬以內的選項永遠可以選，存款不夠的部分從明年的生活費裡省（Alex 2026-12-30 路線 A：每張卡至少留一個出口）'),
     repayShare: a(0.2, '欠家人的錢，之後有存款時每年最多還存款的 20%'),
     basicMonthly: a(
       15515,

@@ -37,9 +37,8 @@ describe('錢用完以後的日子', () => {
     expect(A === null || typeof A === 'object').toBe(true);
   });
 
-  it('選項看錢包：付不起的選項停用；有兒女可以跟孩子借，借了會記成欠款', () => {
+  it('選項看錢包（路線 A）：付不起的選項停用、帶吐槽；選了也不會偷偷跟孩子借', () => {
     let disabled = 0;
-    let borrowed = 0;
     for (let seed = 1; seed <= 120; seed++) {
       for (const fam of [{ kids: true }, { kids: false, partner: false }]) {
         const g = E.createGame({ inputs: { ...DEFAULT_INPUTS, ...poor, ...fam }, seed, library: ctx.library, market: flat });
@@ -51,23 +50,21 @@ describe('錢用完以後的日子', () => {
           for (const o of opts) {
             if (o.disabled) {
               disabled++;
-              // 一次花的錢有兒女可以借；每年都要付的（看護、安養中心）付不起就不能選，有兒女也一樣
-              // 救命索走不了的路（健康不夠、沒有兒女、用完了）也停用，帶著原因
+              // 救命索走不了的路（健康不夠、沒有兒女、用完了）帶著原因；其他付不起的帶一句吐槽
               if (o.locked) expect(s.pending.eventId).toBe('lifeline');
-              else if (fam.kids) expect(o.perYear, `${s.pending.eventId}/${o.id}`).toBeGreaterThan(0);
+              else expect(o.lockText, `${s.pending.eventId}/${o.id}`).toMatch(/\S/);
               expect(() => g.choose(o.id)).toThrow(/not affordable/);
             }
           }
-          const b = opts.find((o) => o.borrow);
-          const pick = b || opts.find((o) => !o.disabled);
+          const pick = opts.find((o) => !o.disabled);
           const before = s.familyDebt || 0;
+          const ev = s.pending.eventId;
           s = g.choose(pick.id);
-          if (b && (s.familyDebt || 0) > before + 0.05) borrowed++;
+          if (ev !== 'lifeline') expect(s.familyDebt || 0, `${ev}/${pick.id}`).toBeLessThanOrEqual(before + 1e-9);
         }
       }
     }
     expect(disabled).toBeGreaterThan(0);
-    expect(borrowed).toBeGreaterThan(0);
     // 240 局都用公開 API 一步一步走（每一步都複製整個狀態），本機約 2.5 秒、CI 約 5.5 秒，超過預設的 5 秒
   }, 30000);
 
@@ -88,8 +85,8 @@ describe('錢用完以後的日子', () => {
     const card = ctx.raw.events.events.find((e) => e.id === 'lifeline');
     expect(card.source).toBe('official');
     const aid = card.options.find((o) => o.path === 'aid');
-    expect(aid.dice.success.text).toContain('5,142');
-    const later = aid.dice.success.effects.find((e) => e.type === 'delayed').effects.find((e) => e.target === 'extraIncome').amount;
+    expect(aid.dice.good.text).toContain('5,142');
+    const later = aid.dice.good.effects.find((e) => e.type === 'delayed').effects.find((e) => e.target === 'extraIncome').amount;
     expect(later).toBeCloseTo((5142 * 12) / 10000, 1);
     expect(ctx.engine.V.survival.aidAnnual).toBeCloseTo((5142 * 12) / 10000, 1);
   });

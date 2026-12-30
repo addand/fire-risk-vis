@@ -1,5 +1,5 @@
 // 結果畫面：確定效果的膠囊標籤、風險檢定（d100 條＋指針）、0.5 秒開獎，紀錄裡的短膠囊。
-// Alex 2026-12-30 確認的樣子：先給情緒結果（逃過一劫！），再給規則（風險檢定 40%・熱水器又壞）。
+// Alex 2026-12-30：每一骰都分好結果、壞結果兩條路，各有自己的故事；先給結果標題，再給故事和效果。
 import { h } from '../shared/dom.js';
 import { signed } from '../shared/format.js';
 
@@ -37,51 +37,25 @@ function fmt(v) {
   return Number.isInteger(v) ? String(v) : v.toFixed(1);
 }
 
-/** 好運 good、壞運 bad、普通 even。 */
+/** 好結果 good、壞結果 bad。 */
 export function diceTone(dice) {
-  return dice.lucky === true ? 'good' : dice.lucky === false ? 'bad' : 'even';
+  return dice.good ? 'good' : 'bad';
 }
 
-/** 機率那一邊（success）是壞事、好事還是說不上。 */
-function stakeTone(dice) {
-  if (dice.lucky === null || dice.lucky === undefined) return 'even';
-  const successGood = dice.success ? dice.lucky : !dice.lucky;
-  return successGood ? 'good' : 'bad';
-}
-
-/** 運氣好的那一邊，其實還是小扣了一點：寫「還好，只是…」，不要寫逃過一劫配一個 −1（Alex 2026-12-30）。 */
-function smallLoss(dice) {
-  const d = dice.deltas || {};
-  if (Math.round(d.happiness || 0) < 0) return '還好，只是小小不開心';
-  if (Math.round(d.health || 0) < 0) return '還好，只是有點累';
-  if ((dice.money || 0) <= -0.05) return '還好，只花了一點小錢';
-  return '';
-}
-
-/** 大字結果：逃過一劫！／好運！／運氣不好…／可惜，沒中。 */
+/** 大字結果：好結果或壞結果的標題，例如「神清氣爽」「心情很差」（Alex 2026-12-30）。 */
 export function diceHeadline(dice) {
-  if (dice.lucky === true && smallLoss(dice)) return smallLoss(dice);
-  if (dice.lucky === true) return dice.success ? '好運！' : '逃過一劫！';
-  if (dice.lucky === false) return dice.success ? '運氣不好…' : '可惜，沒中';
-  return dice.success ? '發生了' : '沒發生';
+  return dice.title || (dice.good ? '好結果' : '壞結果');
 }
 
-/** 標題寫明骰的是什麼：🎲 這一骰：「熱水器又壞」的機率 40%（Alex 2026-12-30：看不出在骰什麼）。 */
+/** 標題：🎲 這一骰：會往哪邊走（好結果 70%）。 */
 export function diceLabel(dice) {
-  const pct = Math.round(dice.p * 100);
-  if (dice.stake) return `🎲 這一骰：「${dice.stake}」的機率 ${pct}%`;
-  const kind = stakeTone(dice) === 'bad' ? '風險檢定' : stakeTone(dice) === 'good' ? '好運檢定' : '機率檢定';
-  return `🎲 ${kind} ${pct}%`;
+  return `🎲 這一骰：會往哪邊走（好結果 ${Math.round(dice.p * 100)}%）`;
 }
 
-/** 紀錄裡的短膠囊：🎲 逃過熱水器又壞（40%）。 */
+/** 紀錄裡的短膠囊：🎲 好結果・神清氣爽（70%）。 */
 export function diceChipText(dice) {
   const pct = Math.round(dice.p * 100);
-  const stake = dice.stake || '擲骰';
-  let head;
-  if (dice.success) head = stake;
-  else head = stakeTone(dice) === 'bad' ? `逃過${stake}` : `沒中「${stake}」`;
-  return `🎲 ${head}（${pct}%）`;
+  return `🎲 ${dice.good ? '好結果' : '壞結果'}・${diceHeadline(dice)}（${dice.good ? pct : 100 - pct}%）`;
 }
 
 /**
@@ -90,30 +64,28 @@ export function diceChipText(dice) {
 export function diceBlock(dice, { key = '', animate = false, revealMs = REVEAL_MS } = {}) {
   const pct = Math.round(dice.p * 100);
   const tone = diceTone(dice);
-  const zone = stakeTone(dice); // success 區（1..pct）的顏色
-  const roll = Number.isFinite(dice.roll) ? dice.roll : dice.success ? Math.max(1, Math.round(pct / 2)) : Math.round((pct + 100) / 2);
+  // 1..pct 是好結果，pct+1..100 是壞結果
+  const roll = Number.isFinite(dice.roll) ? dice.roll : dice.good ? Math.max(1, Math.round(pct / 2)) : Math.round((pct + 100) / 2);
   const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const play = animate && !reduce && key && !revealed.has(key);
   if (key) revealed.add(key);
 
-  const zoneName = (z, a, b) => `${z === 'bad' ? '危險' : z === 'good' ? '好運' : '發生'} ${a}–${b}`;
-  const otherName = (z, a, b) => `${z === 'bad' ? '安全' : z === 'good' ? '沒中' : '不發生'} ${a}–${b}`;
   const pointer = h('span', { class: 'roll-pointer', style: `left: ${play ? 0 : roll - 0.5}%; transition-duration: ${revealMs}ms` }, h('span', { class: 'roll-bubble', testid: 'dice-roll' }, String(roll)));
   const bar = h(
     'div',
-    { class: 'roll-bar', role: 'img', 'aria-label': `擲出 ${roll}，${dice.success ? `落在 1 到 ${pct}` : `落在 ${pct + 1} 到 100`}` },
-    h('span', { class: `roll-zone zone-${zone}`, style: `width: ${pct}%` }),
-    h('span', { class: `roll-zone zone-${zone === 'bad' ? 'good' : zone === 'good' ? 'bad' : 'even'} rest`, style: `width: ${100 - pct}%` }),
+    { class: 'roll-bar', role: 'img', 'aria-label': `擲出 ${roll}，${dice.good ? `落在好結果 1 到 ${pct}` : `落在壞結果 ${pct + 1} 到 100`}` },
+    h('span', { class: 'roll-zone zone-good', style: `width: ${pct}%` }),
+    h('span', { class: 'roll-zone zone-bad rest', style: `width: ${100 - pct}%` }),
     h('span', { class: 'roll-threshold', style: `left: ${pct}%` }),
     pointer,
   );
   const scale = h(
     'div',
     { class: 'roll-scale' },
-    h('span', { class: `scale-a zone-text-${zone}` }, zoneName(zone, 1, pct)),
+    h('span', { class: 'scale-a zone-text-good' }, `好結果 1–${pct}`),
     // 門檻數字靠近兩端時會和範圍文字疊在一起（Alex 2026-12-30：好運 1–2020），範圍文字已經寫了，就不另外標
     pct >= 30 && pct <= 70 ? h('span', { class: 'scale-mid', testid: 'scale-mid', style: `left: ${pct}%` }, String(pct)) : null,
-    h('span', { class: `scale-b zone-text-${zone === 'bad' ? 'good' : zone === 'good' ? 'bad' : 'even'}` }, otherName(zone, pct + 1, 100)),
+    h('span', { class: 'scale-b zone-text-bad' }, `壞結果 ${pct + 1}–100`),
   );
   const words = [dice.text, ...(dice.notes || [])].filter(Boolean).join(' ');
   const after = h(

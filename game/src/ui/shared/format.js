@@ -45,24 +45,17 @@ export function deltaLine(deltas) {
     .join('、');
 }
 
-/**
- * 擲骰說明：「擲骰 40%「熱水器又壞」：沒發生，逃過一劫」。
- * stake 說的是機率那一邊（success）的事；lucky 是擲到的這邊比另一邊好或差。
- */
+/** 擲骰說明：「擲骰：好結果（70%）・神清氣爽」。 */
 export function diceTag(dice) {
   if (!dice) return '';
   const pct = Math.round(dice.p * 100);
-  const lucky = dice.lucky;
-  if (dice.stake) {
-    const tone = lucky === true ? (dice.success ? '，運氣不錯' : '，逃過一劫') : lucky === false ? (dice.success ? '，運氣不好' : '，可惜') : '';
-    return `擲骰 ${pct}%「${dice.stake}」：${dice.success ? '發生了' : '沒發生'}${tone}`;
-  }
-  return `擲骰 ${pct}%：${lucky === true ? '運氣不錯' : lucky === false ? '運氣不好' : dice.success ? '發生了' : '沒發生'}`;
+  const name = dice.good ? '好結果' : '壞結果';
+  return `擲骰：${name}（${dice.good ? pct : 100 - pct}%）${dice.title ? `・${dice.title}` : ''}`;
 }
 
-/** dice-tag 的 class：好運、壞運、普通。 */
+/** dice-tag 的 class：好結果、壞結果。 */
 export function diceClass(dice) {
-  return `dice-tag ${dice.lucky === true ? 'good' : dice.lucky === false ? 'bad' : 'even'} ${dice.success ? 'hit' : 'miss'}`;
+  return `dice-tag ${dice.good ? 'good' : 'bad'}`;
 }
 
 /** 擲骰那一邊造成的變化，給「擲骰結果：…」那一行。 */
