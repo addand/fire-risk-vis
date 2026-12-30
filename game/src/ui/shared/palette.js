@@ -4,10 +4,14 @@ import { ENDING_TYPES } from './format.js';
 
 /** 焦點色：只給「你」。 */
 export const YOU_COLOR = '#e03131';
-/** 結局分類色：你的結局用第 1 色，其餘依人數多寡用第 2～4 色。四色兩兩都過紅綠／藍黃色盲檢查。 */
-export const CATEGORY_COLORS = ['#257de0', '#f47230', '#00a383', '#b04ab8'];
+/**
+ * 結局分類色：你的結局用第 1 色（深藍），其餘依人數多寡用第 2～4 色（橘、粉紅、黃）。
+ * 四色兩兩都過色盲檢查，而且刻意避開財富（金）、健康（藍綠）、幸福（紫）和焦點紅，
+ * 免得玩家以為某種結局和某個指標有關（Alex 2026-12-30）。
+ */
+export const CATEGORY_COLORS = ['#1f3f7a', '#fd7e14', '#f783ac', '#ffd43b'];
 /** 沒上色的結局都歸「其他」。 */
-export const OTHER_COLOR = '#ced4da';
+export const OTHER_COLOR = '#dee2e6';
 
 /**
  * 100 個平行的你：只讓你的結局和其他人最多的 3 種結局有顏色，其餘歸成灰色「其他」。

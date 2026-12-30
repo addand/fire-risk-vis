@@ -85,12 +85,12 @@ export const RARITY_LABELS = { common: '', uncommon: '不常見', rare: '稀有'
 export const ENDING_TYPES = ['full', 'poor_happy', 'rich_quiet', 'memories', 'laughing', 'long_road', 'kept_money', 'impermanence', 'dependent'];
 export const ENDING_FALLBACK_NAMES = {
   full: '圓滿的一生',
-  poor_happy: '錢少笑聲多',
-  rich_quiet: '存摺很厚的安靜日子',
-  memories: '把錢換成回憶',
-  laughing: '一路笑著撐過來',
-  long_road: '走得很遠的路',
-  kept_money: '守住了錢，少了點日子',
-  impermanence: '人生無常',
-  dependent: '靠別人過完下半生',
+  poor_happy: '錢不多，但健康又開心',
+  rich_quiet: '錢夠身體好，就是不開心',
+  memories: '錢夠又開心，身體先投降',
+  laughing: '錢少身體差，還是笑著過',
+  long_road: '身體硬朗，但錢少不開心',
+  kept_money: '守住了錢，賠上身體和心情',
+  impermanence: '錢、身體、心情都沒撐住',
+  dependent: '錢先用完，靠別人過下半生',
 };

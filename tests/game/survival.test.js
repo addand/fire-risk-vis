@@ -94,7 +94,7 @@ describe('靠別人過完下半生（破產結局）', () => {
       if (s.fate.cause !== 'bankrupt') continue;
       n++;
       expect(s.ending.type).toBe('dependent');
-      expect(s.ending.name).toBe('靠別人過完下半生');
+      expect(s.ending.name).toBe('錢先用完，靠別人過下半生');
       expect(s.familyDebt).toBeGreaterThan(E.debtCap(s));
       expect(E.anyLifelineOpen(s, lib)).toBe(false);
       expect(s.fate.deathAge).toBeLessThan(s.fate.tableDeathAge);
