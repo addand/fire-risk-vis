@@ -201,9 +201,10 @@ test('只處理對話框、不按暫停或下一年，也一定會跑到結局�
       const opt = page.locator(`${tid('decision-dialog')} ${tid('decision-option')}:not([disabled])`).first();
       if (await opt.isVisible().catch(() => false)) { await opt.click(); continue; }
       // 稀有的年份會停下來，畫面上有提示「按『繼續』往下走」：照提示按
-      const note = await page.locator('.stop-note').first().textContent().catch(() => '');
+      // （到了結局頁就沒有這些元素，textContent 只等 0.5 秒，不然會等到測試逾時）
+      const note = await page.locator('.stop-note').first().textContent({ timeout: 500 }).catch(() => '');
       if (note && note.includes('繼續')) { await page.locator(tid('btn-pause')).click(); continue; }
-      const age = await page.locator(tid('year-age')).first().textContent().catch(() => '');
+      const age = await page.locator(tid('year-age')).first().textContent({ timeout: 500 }).catch(() => '');
       if (age === lastYear) still++;
       else { still = 0; lastYear = age; }
       // 沒有對話框時，畫面最多停 6 秒（4 倍速一年遠少於這個時間）
@@ -329,8 +330,9 @@ test('年底結算畫面：1× 停下來等按「進入 N+1 歲」，點畫面�
     await expect(card).toHaveAttribute('data-year-index', yi);
     // 和引擎一樣：年初 + 各列 = 年底
     const ok = await page.evaluate(() => {
+      // 市場、生活花費、收入一定列出來，其他不是 0 才列
       const rows = [...document.querySelectorAll('[data-testid="settle-card-ledger"] li[data-value]')].map((el) => Number(el.dataset.value));
-      return rows.length >= 4;
+      return rows.length >= 3 && rows.every(Number.isFinite);
     });
     expect(ok).toBe(true);
     await page.locator(tid('btn-settle-next')).click();
@@ -352,7 +354,7 @@ test('年底結算畫面：4× 跳過，不會停下來', async ({ page }) => {
     if (await cont.isVisible().catch(() => false)) { await cont.click(); continue; }
     const opt = page.locator(`${tid('decision-dialog')} ${tid('decision-option')}:not([disabled])`).first();
     if (await opt.isVisible().catch(() => false)) { await opt.click(); continue; }
-    const note = await page.locator('.stop-note').first().textContent().catch(() => '');
+    const note = await page.locator('.stop-note').first().textContent({ timeout: 500 }).catch(() => '');
     if (note && note.includes('繼續')) { await page.locator(tid('btn-pause')).click(); continue; }
     await page.waitForTimeout(100);
   }
