@@ -2282,7 +2282,9 @@
         "world": {
           "stockBelow": -0.2
         },
-        "moneyOut": false
+        "min": {
+          "assets": 1
+        }
       },
       "cooldown": 4,
       "tags": [
@@ -2410,7 +2412,9 @@
         "world": {
           "stockAbove": 0.25
         },
-        "moneyOut": false
+        "min": {
+          "assets": 1
+        }
       },
       "tags": [
         "boom",
@@ -2491,7 +2495,9 @@
         "world": {
           "stockAbove": 0.25
         },
-        "moneyOut": false
+        "min": {
+          "assets": 1
+        }
       },
       "tags": [
         "boom",
@@ -3045,7 +3051,7 @@
     {
       "id": "money_low_own",
       "title": "資產見底",
-      "text": "你的存摺開始比你的皺紋還薄。照現在的花法，錢撐不了幾年了。",
+      "text": "存款剩 {assets} 萬。照現在的花法，扣掉勞保，大約只夠再撐 {runway} 年。你的存摺開始比你的皺紋還薄。",
       "severity": "big",
       "rarity": "common",
       "trigger": "mandatory",
@@ -3186,7 +3192,7 @@
     {
       "id": "money_low_rent",
       "title": "資產見底",
-      "text": "你的存摺開始比你的皺紋還薄。照現在的花法，錢撐不了幾年了，房租是每個月最先扣掉的那一筆。",
+      "text": "存款剩 {assets} 萬。照現在的花法，扣掉勞保，大約只夠再撐 {runway} 年，房租是每個月最先扣掉的那一筆。",
       "severity": "big",
       "rarity": "common",
       "trigger": "mandatory",
@@ -3338,7 +3344,7 @@
     {
       "id": "money_low_family",
       "title": "資產見底",
-      "text": "你的存摺開始比你的皺紋還薄。照現在的花法，錢撐不了幾年了，你開始注意家裡誰在付水電。",
+      "text": "存款剩 {assets} 萬。照現在的花法，扣掉勞保，大約只夠再撐 {runway} 年，你開始注意家裡誰在付水電。",
       "severity": "big",
       "rarity": "common",
       "trigger": "mandatory",
@@ -3480,7 +3486,7 @@
     {
       "id": "th_wealth_30",
       "title": "一張一張對發票",
-      "text": "你開始把發票一張一張對完，連 200 元的也不放過。你也開始注意到，帳戶的數字比以前少了。",
+      "text": "帳戶還有 {assets} 萬，照現在的花法大約夠用 {runway} 年。你開始把發票一張一張對完，連 200 元的也不放過。",
       "severity": "small",
       "rarity": "common",
       "trigger": "threshold",
@@ -3525,7 +3531,7 @@
         }
       ],
       "textByLifestyle": {
-        "comfortable": "你開始把發票一張一張對完。上個月的餐廳發票有一疊，你第一次覺得那一疊有點厚。"
+        "comfortable": "帳戶還有 {assets} 萬，照現在的花法大約夠用 {runway} 年。你翻出上個月的餐廳發票，第一次覺得那一疊有點厚。"
       }
     },
     {

@@ -3,7 +3,7 @@ import { survival } from '../../../src/domain/lifeTable.js';
 import { V, clampIndex } from './assumptions.js';
 import { streamFor, randomInt, shuffled, hash32 } from './streams.js';
 import { bootstrapIndices, realReturn, stockReturn } from './market.js';
-import { laborInsuranceSetup, spendingFor, incomeFor, wealthScore, lifestyleOf } from './finance.js';
+import { laborInsuranceSetup, spendingFor, incomeFor, wealthScore, yearsOfRunway, lifestyleOf } from './finance.js';
 import { updateHealth, updateHappiness } from './indices.js';
 import { applyEffects, makeCtx } from './effects.js';
 import { optionHints, optionHasFuture, estimateOption } from './hints.js';
@@ -251,6 +251,11 @@ function estimateForBots(o, state, age) {
 }
 
 /** 事件文字可用的佔位符：{age} {year} {stockPct} {inflationPct} {npc}。 */
+function runwayText(y) {
+  if (y < 1) return '不到 1';
+  return String(Math.round(y));
+}
+
 function textVars(state, card, wld) {
   const n = card.npc ? state.npcs.find((x) => x.id === card.npc) : null;
   return {
@@ -259,6 +264,9 @@ function textVars(state, card, wld) {
     stockPct: wld ? Math.round(Math.abs(wld.stock) * 100) : undefined,
     inflationPct: wld ? Math.round(wld.inflation * 1000) / 10 : undefined,
     npc: n ? n.name : undefined,
+    // 跟錢有關的事件寫出真的數字：存款幾萬、照現在花法還能撐幾年（和財富指數同一套算法）
+    assets: Math.round(Math.max(0, state.assets)).toLocaleString('en-US'),
+    runway: runwayText(yearsOfRunway(state, state.age + 1, state.yearIndex + 1)),
   };
 }
 

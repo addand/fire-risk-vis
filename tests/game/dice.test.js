@@ -75,13 +75,14 @@ describe('擲骰結果畫面的文字（Alex 確認的設計）', () => {
 });
 
 describe('錢用完以後，股市事件不再找上你', () => {
-  it('market_crash / market_boom / tsmc_party 只在還有錢時出現', () => {
+  it('market_crash / market_boom / tsmc_party 只在還有錢的年份出現', () => {
     for (let seed = 1; seed <= 200; seed++) {
       const s = E.runToEnd(start({ assets: 200, annualSpend: 60 }, seed), 'random');
       const out = s.moneyOutAge;
       if (out === null) continue;
-      for (const d of s.decisions) if (['market_crash', 'market_boom', 'tsmc_party'].includes(d.eventId)) expect(d.age, `seed ${seed}`).toBeLessThanOrEqual(out);
       const assetsAt = (age) => s.history.find((h) => h.age === age)?.assets;
+      // 股市事件只在當年還有錢時出現（錢歸零後又有錢，例如勞保有剩、孩子還錢，可以再出現）
+      for (const d of s.decisions) if (['market_crash', 'market_boom', 'tsmc_party'].includes(d.eventId)) expect(assetsAt(d.age), `seed ${seed} age ${d.age}`).toBeGreaterThan(0);
       for (const e of s.log) {
         if (e.kind !== 'world' || !/股市/.test(e.text)) continue;
         if (assetsAt(e.age - 1) <= 0 && assetsAt(e.age) <= 0) expect(e.text, `seed ${seed} age ${e.age}`).toMatch(/手上已經沒有股票/);
