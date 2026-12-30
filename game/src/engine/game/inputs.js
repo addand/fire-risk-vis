@@ -1,7 +1,7 @@
 /** 起始條件：檢查表單 inputs、隨機抽一個人生（典型人物）。 */
 import { V } from '../config/assumptions.js';
 import { streamFor, randomInt } from '../core/streams.js';
-import { FAMILY, PORTFOLIOS } from '../content/library.js';
+import { FAMILY, PORTFOLIOS } from '../content/schema.js';
 
 /**
  * 檢查並整理 inputs；不合法就丟 Error。表單（第 1 頁 v4）：

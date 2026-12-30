@@ -3,8 +3,10 @@ export { ASSUMPTIONS, V, ENDING_NAMES, STAGES, stageOf } from './config/assumpti
 export { hash32, streamFor } from './core/streams.js';
 export { prepareMarket, realReturn, stockReturn, portfolioName } from './core/market.js';
 export { laborInsuranceSetup, medicalCost, careCost, wealthScore, yearsOfRunway, lifestyleOf, lifestyleRatio, LIFESTYLES, LIFESTYLE_LABELS } from './core/finance.js';
-export { validateLibrary, loadLibrary } from './content/library.js';
-export { checkConditions, textFor } from './rules/director.js';
+export { validateLibrary } from './content/schema.js';
+export { loadLibrary } from './content/library.js';
+export { checkConditions } from './rules/director.js';
+export { textFor } from './content/text.js';
 export { optionHints, estimateOption } from './rules/hints.js';
 export { createGame, randomInputs, normalizeInputs, replay, relive, ARCHETYPES, diceLuck, laterEffects } from './game/createGame.js';
 export { endingType, computeEnding } from './rules/ending.js';

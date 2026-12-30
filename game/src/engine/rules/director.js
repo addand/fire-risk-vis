@@ -1,4 +1,3 @@
-import { lifestyleOf } from '../core/finance.js';
 /**
  * 事件導演（SPEC §6 步驟 5–9）。
  *
@@ -24,24 +23,9 @@ import { lifestyleOf } from '../core/finance.js';
  * 金流分類用到的標籤：scam、kids、travel、care、health/medical（其他歸 other）。
  */
 import { V, clamp, stageOf } from '../config/assumptions.js';
+import { lifestyleOf } from '../core/finance.js';
 import { portfolioName } from '../core/market.js';
 import { weightedIndex } from '../core/streams.js';
-
-/** 依年齡挑事件文字。 */
-/** 依生活等級挑版本：obj[field + 'ByLifestyle'][等級] 有就用它，否則用 obj[field]。 */
-export function byLifestyle(obj, field, state) {
-  const v = obj && obj[`${field}ByLifestyle`];
-  const k = state.lifestyle ?? lifestyleOf(state);
-  return v && v[k] !== undefined ? v[k] : obj[field];
-}
-
-export function textFor(text, age) {
-  if (typeof text === 'string') return text;
-  const keys = Object.keys(text).map(Number).sort((a, b) => a - b);
-  let k = keys[0];
-  for (const kk of keys) if (age >= kk) k = kk;
-  return text[String(k)];
-}
 
 /** 今年的世界狀態：{ stock, inflation, crash, boom, inflationHigh } */
 export function worldOf(stock, inflation, portfolio = null) {
