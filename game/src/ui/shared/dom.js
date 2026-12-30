@@ -12,7 +12,13 @@ export function h(tag, attrs = {}, ...children) {
     else if (k === 'testid') el.setAttribute('data-testid', v);
     else if (k === 'text') el.textContent = v;
     else if (k === 'on') for (const [ev, fn] of Object.entries(v)) el.addEventListener(ev, fn);
-    else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+    else if (k === 'style' && typeof v === 'object') {
+      // CSS 自訂屬性（--ending-color）要用 setProperty；Object.assign 在瀏覽器裡會被忽略
+      for (const [sk, sv] of Object.entries(v)) {
+        if (sk.startsWith('--')) el.style.setProperty(sk, sv);
+        else el.style[sk] = sv;
+      }
+    }
     else if (k === 'dataset') for (const [dk, dv] of Object.entries(v)) el.dataset[dk] = String(dv);
     else if (v === true) el.setAttribute(k, '');
     else el.setAttribute(k, String(v));
