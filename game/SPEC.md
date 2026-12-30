@@ -264,6 +264,9 @@ relive(game) -> Game                                             // 同種子、
 換股比（`portfolio` + `callback`）的選項要寫 `reveal: { good, bad }`（各有 `title`、`text`、選填 `textByFamily`，文字要有 `{pct}` 和 `{n}`）：
 隔年年底結算時揭曉，差額 =（新配置報酬 − 原配置報酬）× 付完開銷後還在市場上的錢，≥ 0 是賭對、< 0 是賭輸。
 
+結局頁的過世原因：`story.json` 的 `deathLines`（id、text 含 `{age}`、weight、when：cause table／health／bankrupt、disease、flags、chose、kids、partner、minAge、maxAge、moneyOut、minAssets）。
+符合條件的句子依 weight 抽一句，只看種子；`ending.deathLine = { id, text }`。破產結局寫生命表那一年（tableDeathAge）。
+
 年底結算畫面：history 每年有 `ledger`（start、market、income、borrowed、spending、carried、repaid、eventIn、eventOut、end，
 start + 各項 = end）、`shares`、`returns`（stock、bond、cash、portfolio，實質）與 `reveal`。1×、2× 每年停下來等按「進入 N+1 歲 →」，4× 以上跳過。
 

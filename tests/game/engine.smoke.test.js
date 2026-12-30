@@ -36,6 +36,7 @@ function miniLibrary() {
       endings: Object.fromEntries(Object.entries(E.ENDING_NAMES).map(([k, name]) => [k, { name, lines: [] }])),
       reflections: { moneyOutlived: '錢多活 {n} 年', youOutlived: '你多活 {n} 年', even: '差不多' },
       story: { biggestMoney: ['{age} 歲，你{choice}。'], bestSpend: [], longestBond: ['{npc}'], missed: [] },
+      deathLines: [{ id: 'g', when: {}, text: '{age} 歲那年，你走了。' }, { id: 'h', when: { cause: 'health' }, text: '{age} 歲那年，你病了。' }, { id: 'bk', when: { cause: 'bankrupt', kids: true }, text: '{age} 歲。' }, { id: 'bs', when: { cause: 'bankrupt', kids: false }, text: '{age} 歲。' }],
     },
   };
 }

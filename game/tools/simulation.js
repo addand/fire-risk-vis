@@ -204,6 +204,11 @@ export function playGame({ engine, library, market, cards, seed, inputs, bot = '
   const sumOut = Object.values(s.flows?.out || {}).reduce((x, y) => x + y, 0);
   if (Math.abs(sumIn - sumOut) > 0.0001) err(`flows do not balance: in ${sumIn.toFixed(4)} out ${sumOut.toFixed(4)} (diff ${(sumIn - sumOut).toFixed(4)} 萬)`);
   if (Math.abs((s.flows?.out?.remaining ?? NaN) - s.assets) > 1e-6) err(`flows.out.remaining ${s.flows?.out?.remaining} != assets ${s.assets}`);
+  // 結局頁的過世原因（Alex 2026-12-30）：每個結局剛好一句，年紀對得上
+  const dl = s.ending && s.ending.deathLine;
+  const dAge = s.fate.cause === 'bankrupt' ? s.fate.tableDeathAge ?? s.fate.deathAge : s.fate.deathAge;
+  if (!dl || !dl.text) err('ending has no death line');
+  else if (!dl.text.includes(`${dAge} 歲`)) err(`death line "${dl.id}" does not say ${dAge} 歲`);
   // 年底結算畫面的明細（Alex 2026-12-30）：年初 + 各項 = 年底（誤差 ≤ 1 元）
   for (const h of s.history || []) {
     const L = h.ledger;
