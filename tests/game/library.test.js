@@ -220,7 +220,7 @@ describe('條件', () => {
       }
       const both = (c.flags || []).filter((f) => (c.notFlags || []).includes(f));
       if (both.length) bad.push(`${id}: flag both required and forbidden: ${both}`);
-      if (c.home && !['own', 'rent'].includes(c.home)) bad.push(`${id}: home ${c.home}`);
+      if (c.home && !['own', 'rent', 'family'].includes(c.home)) bad.push(`${id}: home ${c.home}`);
       for (const p of c.portfolio || []) if (!['conservative', 'balanced', 'aggressive'].includes(p)) bad.push(`${id}: portfolio ${p}`);
       if (c.partnerAlive === true && c.partner === false) bad.push(`${id}: partnerAlive without partner`);
       if (c.npcAffinity) {

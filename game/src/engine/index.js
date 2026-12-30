@@ -6,7 +6,7 @@ export { laborInsuranceSetup, medicalCost, careCost, wealthScore, yearsOfRunway 
 export { validateLibrary, loadLibrary } from './library.js';
 export { checkConditions, textFor } from './director.js';
 export { optionHints, estimateOption } from './hints.js';
-export { createGame, randomInputs, normalizeInputs, replay, relive } from './game.js';
+export { createGame, randomInputs, normalizeInputs, replay, relive, ARCHETYPES } from './game.js';
 export { endingType, computeEnding } from './ending.js';
 export { BOTS, runToEnd } from './bots.js';
 export { parallelLives, fanBand, whatIf, firstDecadeReturn } from './parallel.js';

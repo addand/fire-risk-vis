@@ -3298,6 +3298,145 @@
       ]
     },
     {
+      "id": "money_low_family",
+      "title": "資產見底",
+      "text": "你的存摺開始比你的皺紋還薄。照現在的花法，錢撐不了幾年了，你開始注意家裡誰在付水電。",
+      "severity": "big",
+      "rarity": "common",
+      "trigger": "mandatory",
+      "conditions": {
+        "home": "family"
+      },
+      "once": true,
+      "tags": [
+        "money_low",
+        "money"
+      ],
+      "source": "calibrated",
+      "options": [
+        {
+          "id": "share",
+          "label": "跟家人說實話，請大家一起分攤生活費",
+          "effects": [
+            {
+              "type": "ongoing",
+              "target": "annualSpend",
+              "amount": -5
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -5
+            }
+          ],
+          "resultText": "你在晚餐時開口，家人安靜了一下，然後開始分工。之後每年你少花 5 萬。",
+          "dice": {
+            "p": 0.5,
+            "success": {
+              "text": "說開之後反而輕鬆，大家開始一起煮飯。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": 8
+                }
+              ]
+            },
+            "fail": {
+              "text": "那陣子家裡的氣氛有點僵，大家都很小心說話。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": -4
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "cut",
+          "label": "開銷砍到只剩便當和電費",
+          "effects": [
+            {
+              "type": "ongoing",
+              "target": "annualSpendPct",
+              "amount": -0.25
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -15
+            },
+            {
+              "type": "flag",
+              "flag": "cut_spending",
+              "value": true
+            }
+          ],
+          "resultText": "你每年的開銷砍掉四分之一。你開始知道每一家便當店的價錢，也開始拒絕大部分的邀約。",
+          "dice": {
+            "p": 0.25,
+            "success": {
+              "text": "吃得太省，體檢時醫生說你營養不良。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "health",
+                  "amount": -10
+                }
+              ]
+            },
+            "fail": {
+              "text": "你學會了用很少的錢把日子過得很整齊。",
+              "effects": []
+            }
+          }
+        },
+        {
+          "id": "work",
+          "label": "重出江湖，去超商打工",
+          "effects": [
+            {
+              "type": "timed",
+              "target": "extraIncome",
+              "amount": 20,
+              "years": 5
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 5
+            }
+          ],
+          "resultText": "你在超商排白天的班，接下來五年每年多賺大約 20 萬。你學會了繳費、寄貨和微波便當的所有按鈕。",
+          "dice": {
+            "p": 0.4,
+            "success": {
+              "text": "站了兩年櫃台，你的腰先抗議了。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "health",
+                  "amount": -8
+                }
+              ]
+            },
+            "fail": {
+              "text": "你撐得住，還成了常客口中「很會聊天的那位」。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": 3
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
       "id": "th_wealth_30",
       "title": "一張一張對發票",
       "text": "你開始把發票一張一張對完，連 200 元的也不放過。你也開始注意到，帳戶的數字比以前少了。",

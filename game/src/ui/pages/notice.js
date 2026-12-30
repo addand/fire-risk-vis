@@ -7,14 +7,22 @@ export function hiddenNumber(state) {
   return `No. TW-${state.retireYear}-????`;
 }
 
+const yuanN = (v) => `${Math.round(v).toLocaleString('en-US')} 元`;
+
+function housingText(inp) {
+  if (inp.home === 'rent') return `租屋住，每月房租 ${yuanN(inp.rentMonthly)}`;
+  if (inp.home === 'family') return '和家人同住，不用付房租';
+  if (inp.mortgageMonthly > 0) return `住在自己的房子，房貸每月 ${yuanN(inp.mortgageMonthly)}，預計 ${inp.retireAge + inp.mortgageYears - 1} 歲繳完`;
+  return '住在自己的房子，房貸已經繳清';
+}
+
 function summaryText(inp, s) {
   const parts = [];
+  if (inp.archetypeName) parts.push(`這次抽到的是「${inp.archetypeName}」。`);
   parts.push(`${s.retireYear} 年，你 ${inp.retireAge} 歲，正式退休。`);
-  parts.push(`手上有 ${wan(inp.assets)}可以投資，${inp.home === 'own' ? '住在自己的房子' : '租屋住'}`);
-  parts.push(inp.loanBalance > 0 ? `，還有 ${wan(inp.loanBalance)}貸款、每月還 ${yuan(inp.loanMonthly)}。` : '，沒有貸款。');
-  parts.push(`退休後每月想花 ${yuan(inp.monthlySpend)}，${inp.insurance ? '有' : '沒有'}醫療或長照保險。`);
+  parts.push(`手上有 ${wan(inp.assets)}可以投資，${housingText(inp)}。`);
+  parts.push(`退休後一年預計花 ${wan(inp.annualSpend)}，${inp.insurancePremium > 0 ? `醫療或長照保險一年繳 ${inp.insurancePremium} 萬` : '沒有醫療或長照保險'}。`);
   if (s.laborInsurance) parts.push(`勞保年金從 ${s.laborInsurance.startAge} 歲開始領，${wanPerYearAsMonthly(s.laborInsurance.annual)}。`);
-  if (inp.age < inp.retireAge) parts.push(`（從現在 ${inp.age} 歲到退休這幾年，資產會先跟著市場走。）`);
   return parts.join('');
 }
 
@@ -24,12 +32,12 @@ export function renderNotice(root, { state, lives, band, onStart }) {
     ['退休年紀', `${inp.retireAge} 歲（${state.retireYear} 年）`],
     ['可投資資產', wan(inp.assets)],
     ['房子', HOME_LABELS[inp.home] || inp.home],
-    ['貸款', inp.loanBalance > 0 ? `${wan(inp.loanBalance)}，每月 ${yuan(inp.loanMonthly)}` : '沒有'],
-    ['每月花費', yuan(inp.monthlySpend)],
-    ['保險', inp.insurance ? '有醫療或長照險' : '沒有'],
+    inp.home === 'rent' ? ['房租', `每月 ${yuanN(inp.rentMonthly)}`] : ['房貸', inp.mortgageMonthly > 0 ? `每月 ${yuanN(inp.mortgageMonthly)}，還剩 ${inp.mortgageYears} 年` : '沒有'],
+    ['年支出', wan(inp.annualSpend)],
+    ['保險', inp.insurancePremium > 0 ? `年繳 ${inp.insurancePremium} 萬` : '沒有'],
     ['投資組合', PORTFOLIO_LABELS[inp.portfolio] || inp.portfolio],
     ['推估勞保年資', `${Math.max(0, inp.retireAge - 22)} 年`],
-    ['家裡', FAMILY_LABELS[inp.family] || inp.family],
+    ['家庭', FAMILY_LABELS[inp.family] || inp.family],
   ];
   const chart = h('div', { class: 'chart', testid: 'notice-chart' });
   const page = h(

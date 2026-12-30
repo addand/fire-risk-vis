@@ -27,15 +27,15 @@ export const MAX_AGE = 110;
 
 /** 一組固定的典型起始條件（--inputs default）。 */
 export const DEFAULT_INPUTS = Object.freeze({
-  age: 60,
   retireAge: 60,
   assets: 1500,
+  annualSpend: 48,
   home: 'own',
-  loanBalance: 0,
-  loanMonthly: 0,
-  monthlySpend: 40000,
-  insurance: true,
-  family: 'partner_kids',
+  mortgageMonthly: 0,
+  mortgageYears: 0,
+  partner: true,
+  kids: true,
+  insurancePremium: 3,
   portfolio: 'balanced',
   currentYear: 2026,
 });

@@ -58,25 +58,29 @@ beforeAll(async () => {
 
 describe('happy-dom：用 data-testid 從表單玩到結局', () => {
   it('表單 → 通知單', async () => {
-    for (const id of ['input-age', 'input-retire-age', 'input-assets', 'input-home', 'input-loan-balance', 'input-loan-monthly', 'input-spend', 'input-insurance', 'input-family', 'input-portfolio', 'btn-retire-now', 'btn-random-life', 'assumptions-toggle']) {
+    for (const id of ['btn-random-life', 'btn-own-conditions', 'input-retire-age', 'input-assets', 'input-spend', 'opt-home-own', 'opt-home-rent', 'opt-home-family',
+      'opt-partner-yes', 'opt-kids-yes', 'opt-insurance-yes', 'opt-portfolio-balanced', 'btn-retire-now', 'assumptions-toggle']) {
       expect(q(id), id).toBeTruthy();
     }
-    setValue('input-age', 58);
+    q('btn-own-conditions').click();
     setValue('input-retire-age', 60);
     setValue('input-assets', 1200);
-    setValue('input-home', 'own');
-    setValue('input-loan-balance', 0);
-    setValue('input-loan-monthly', 0);
-    setValue('input-spend', 40000);
-    setValue('input-insurance', 'yes');
-    setValue('input-family', 'partner_kids');
+    setValue('input-spend', 48);
+    q('opt-home-own').click();
+    q('opt-mortgage-paying').click();
+    setValue('input-mortgage-monthly', 20000);
+    setValue('input-mortgage-years', 5);
+    q('opt-partner-yes').click();
+    q('opt-kids-yes').click();
+    q('opt-insurance-yes').click();
+    setValue('input-premium', 3);
     q('btn-retire-now').click();
     await waitFor(() => document.body.dataset.phase === 'notice', 5000, 'notice page');
     for (const id of ['notice-page', 'notice-number', 'notice-codename', 'notice-summary', 'notice-chart', 'btn-start']) expect(q(id), id).toBeTruthy();
     expect(q('notice-number').textContent).toMatch(/\?{4}/);
     expect(q('bar-wealth')).toBeFalsy();
     const s = window.__game.getState();
-    expect(s.inputs).toMatchObject({ age: 58, retireAge: 60, assets: 1200, home: 'own', family: 'partner_kids', insurance: true, monthlySpend: 40000 });
+    expect(s.inputs).toMatchObject({ retireAge: 60, assets: 1200, annualSpend: 48, home: 'own', mortgageMonthly: 20000, mortgageYears: 5, family: 'partner_kids', insurance: true, insurancePremium: 3 });
     expect(s.seed).toBe(42);
   });
 

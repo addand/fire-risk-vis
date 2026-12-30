@@ -50,7 +50,7 @@ export function diceTag(dice) {
   return `擲骰 ${Math.round(dice.p * 100)}%：${dice.success ? '中了' : '沒中'}`;
 }
 
-export const HOME_LABELS = { own: '自己有房', rent: '租屋' };
+export const HOME_LABELS = { own: '自有房', rent: '租屋', family: '和家人同住' };
 export const FAMILY_LABELS = {
   single: '單身，沒有兒女',
   single_kids: '單身，有兒女',

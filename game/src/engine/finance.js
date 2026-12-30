@@ -48,11 +48,15 @@ export function timedSum(state, target, yi) {
 export function spendingFor(state, age, yi, loanBalance = state.loan.balance) {
   const mult = Math.max(0, 1 + timedSum(state, 'annualSpendPct', yi));
   const living = Math.max(0, state.annualSpend * mult);
-  const loan = state.loan.annualPayment > 0 ? Math.min(loanBalance, state.loan.annualPayment) : 0;
+  // 房貸和保費是固定名目金額：換成今天的錢，每年依抽到的通膨縮水（往前推算時用今年的折算，不假設未來通膨）
+  const nf = state.nominalFactor ?? 1;
+  const loanNominal = state.loan.annualPayment > 0 ? Math.min(loanBalance, state.loan.annualPayment) : 0;
+  const loan = loanNominal * nf;
   const nhi = V.spending.nhiAnnual;
-  const medical = medicalCost(age, state.indices.health, state.inputs.insurance) + nhi;
+  const premium = (state.inputs.insurancePremium || 0) * nf;
+  const medical = medicalCost(age, state.indices.health, state.inputs.insurance) + nhi + premium;
   const care = careCost(state.care, state.inputs.insurance);
-  return { living, loan, medical, care, total: living + loan + medical + care };
+  return { living, loan, loanNominal, medical, care, total: living + loan + medical + care };
 }
 
 /** 某一年的收入明細（萬）。 */
@@ -74,7 +78,7 @@ export function yearsOfRunway(state, fromAge, fromYi, horizon = V.wealth.horizon
     const age = fromAge + t;
     const yi = fromYi + t;
     const sp = spendingFor(state, age, yi, loan);
-    loan = Math.max(0, loan - sp.loan);
+    loan = Math.max(0, loan - sp.loanNominal);
     const net = sp.total - incomeFor(state, age, yi).total;
     if (net <= 0) {
       A -= net;

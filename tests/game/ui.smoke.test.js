@@ -39,24 +39,53 @@ describe('第 1、2 頁', () => {
   it('表單有必要的 testid、會擋不合理的輸入、送出後到通知單', () => {
     mount();
     expect(document.body.dataset.phase).toBe('entry');
-    for (const id of ['entry-page', 'input-age', 'input-retire-age', 'input-assets', 'input-home', 'input-loan-balance', 'input-loan-monthly',
-      'input-spend', 'input-insurance', 'input-family', 'input-portfolio', 'btn-retire-now', 'btn-random-life', 'assumptions-toggle']) {
+    for (const id of ['entry-page', 'entry-cover', 'cover-chart', 'btn-random-life', 'btn-own-conditions', 'entry-form', 'input-retire-age', 'input-assets', 'input-spend',
+      'opt-home-own', 'opt-home-rent', 'opt-home-family', 'opt-mortgage-paid', 'opt-mortgage-paying', 'opt-partner-yes', 'opt-partner-no', 'opt-kids-yes', 'opt-kids-no',
+      'opt-insurance-yes', 'opt-insurance-no', 'input-premium', 'opt-portfolio-conservative', 'opt-portfolio-balanced', 'opt-portfolio-aggressive',
+      'monthly-summary', 'btn-retire-now', 'assumptions-toggle']) {
       expect(q(id), id).toBeTruthy();
     }
+    // 封面：抽人生按鈕在表單前面，表單預設收起，封面的 100 條線是示意
+    const btns = [...document.querySelectorAll('[data-testid="btn-random-life"], [data-testid="btn-own-conditions"], [data-testid="btn-retire-now"]')].map((b) => b.dataset.testid);
+    expect(btns).toEqual(['btn-random-life', 'btn-own-conditions', 'btn-retire-now']);
+    expect(q('entry-form').hidden).toBe(true);
+    expect(q('cover-chart').querySelectorAll('path.gray-line').length).toBe(100);
+    q('btn-own-conditions').click();
+    expect(q('entry-form').hidden).toBe(false);
+    expect(q('btn-own-conditions').getAttribute('aria-expanded')).toBe('true');
+    expect(q('btn-retire-now').textContent).toBe('退休！');
+
     q('assumptions-toggle').click();
     expect(q('assumptions-panel').hidden).toBe(false);
     expect(q('assumptions-panel').querySelectorAll('li').length).toBeGreaterThan(10);
 
-    q('input-age').value = '90';
+    // 選了才展開：租屋 → 月租金；自有房還在繳 → 每月繳、還剩幾年、幾歲繳完；選中的有 ✓
+    q('opt-home-rent').click();
+    expect(q('input-rent')).toBeTruthy();
+    expect(q('opt-mortgage-paid')).toBeNull();
+    expect(q('opt-home-rent').getAttribute('aria-checked')).toBe('true');
+    expect(q('opt-home-rent').textContent).toContain('✓');
+    q('opt-home-family').click();
+    expect(q('input-rent')).toBeNull();
+    q('opt-home-own').click();
+    q('opt-mortgage-paying').click();
+    expect(q('input-mortgage-monthly')).toBeTruthy();
+    q('input-mortgage-years').value = '8';
+    q('input-mortgage-years').dispatchEvent(new Event('input'));
+    expect(q('mortgage-end-note').textContent).toBe('預計 67 歲繳完房貸');
+    expect(q('monthly-summary').textContent).toContain('房貸');
+    q('opt-insurance-no').click();
+    expect(q('input-premium')).toBeNull();
+    q('opt-portfolio-aggressive').click();
+    expect(q('portfolio-note').textContent).toContain('起伏很大');
+
+    q('input-retire-age').value = '90';
     q('btn-retire-now').click();
     expect(document.body.dataset.phase).toBe('entry');
-    expect(q('input-age').getAttribute('aria-invalid')).toBe('true');
-    q('input-age').value = '55';
-    q('input-retire-age').value = '50';
-    q('btn-retire-now').click();
-    expect(document.body.dataset.phase).toBe('entry');
+    expect(q('input-retire-age').getAttribute('aria-invalid')).toBe('true');
     q('input-retire-age').value = '60';
-    q('input-family').value = 'single';
+    q('opt-partner-no').click();
+    q('opt-kids-no').click();
     q('btn-retire-now').click();
 
     expect(document.body.dataset.phase).toBe('notice');

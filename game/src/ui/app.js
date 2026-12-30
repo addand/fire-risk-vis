@@ -84,12 +84,22 @@ export function createApp({ root, engine, library, market, raw, params, currentY
   }
 
   // ---------- pages ----------
+  // 封面的 100 條示意線：固定用預設條件和固定種子，永遠不是玩家自己的
+  function coverLives() {
+    if (!ui.cover) {
+      const lives = engine.parallelLives({ inputs: { ...DEFAULT_INPUTS, currentYear }, seed: 2026, library, market, n: 100 });
+      ui.cover = { lives, band: engine.fanBand(lives) };
+    }
+    return ui.cover;
+  }
+
   function showEntry() {
     setPhase('entry');
     renderEntry(root, {
       initial: ui.inputs || DEFAULT_INPUTS,
       currentYear,
       assumptions,
+      cover: coverLives(),
       onSubmit: (inputs) => {
         newGame(inputs);
         showNotice();

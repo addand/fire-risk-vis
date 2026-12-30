@@ -61,14 +61,19 @@ describe('ASSUMPTIONS 與起始狀態', () => {
     for (let i = 0; i < 200; i++) {
       const a = ctx.engine.randomInputs(seedFor(9, i), 2026);
       expect(a).toEqual(ctx.engine.randomInputs(seedFor(9, i), 2026));
-      expect(a.age).toBeGreaterThanOrEqual(20);
-      expect(a.retireAge).toBeGreaterThanOrEqual(a.age);
+      expect(a.retireAge).toBeGreaterThanOrEqual(40);
       expect(a.retireAge).toBeLessThanOrEqual(80);
       expect(a.assets).toBeGreaterThanOrEqual(0);
-      expect(['own', 'rent']).toContain(a.home);
-      expect(['single', 'single_kids', 'partner', 'partner_kids']).toContain(a.family);
+      expect(['own', 'rent', 'family']).toContain(a.home);
+      expect(typeof a.partner).toBe('boolean');
+      expect(typeof a.kids).toBe('boolean');
       expect(['conservative', 'balanced', 'aggressive']).toContain(a.portfolio);
-      expect(typeof a.insurance).toBe('boolean');
+      expect(a.insurancePremium).toBeGreaterThanOrEqual(0);
+      if (a.home !== 'own') expect(a.mortgageMonthly).toBe(0);
+      if (a.home === 'rent') expect(a.rentMonthly).toBeGreaterThan(0);
+      expect(ctx.engine.ARCHETYPES.map((x) => x.id)).toContain(a.archetype);
+      // 合法：引擎接得下
+      expect(() => ctx.engine.normalizeInputs(a)).not.toThrow();
       expect(a.currentYear).toBe(2026);
     }
   });
@@ -114,7 +119,7 @@ describe('區塊拔靴（3–5 年一塊，循環取）', () => {
     const shortInterior = [];
     for (let k = 0; k < 40; k++) {
       const seed = seedFor(200, k);
-      const { state } = play(seed, { ...DEFAULT_INPUTS, age: 55, retireAge: 55 }, 'neutral');
+      const { state } = play(seed, { ...DEFAULT_INPUTS, retireAge: 55 }, 'neutral');
       const idx = state.history.map(idxOf);
       expect(idx.every((i) => i >= 0)).toBe(true);
       const runs = [];
@@ -168,7 +173,7 @@ describe('財富：往前推算淨現金流 × 4，上限 100', () => {
   }
 
   it('勞保 65 歲開始領：64 → 65 歲財富不會往上跳', () => {
-    const inputs = { ...DEFAULT_INPUTS, age: 60, retireAge: 60, assets: 400, monthlySpend: 40000, loanBalance: 0, loanMonthly: 0 };
+    const inputs = { ...DEFAULT_INPUTS, retireAge: 60, assets: 400, annualSpend: 48, loanBalance: 0 };
     const s0 = ctx.engine.createGame({ inputs, seed: 1, library: ctx.library, market: zero }).getState();
     expect(s0.laborInsurance.startAge).toBe(65);
     const d = transitionDeltas(inputs, 65);
@@ -181,7 +186,7 @@ describe('財富：往前推算淨現金流 × 4，上限 100', () => {
 
   it('貸款還完那年財富不會往上跳', () => {
     // 66 歲退休（勞保已開始）、100 萬貸款、每月 2 萬 ⇒ 約 4.2 年還完（70→71 歲附近）
-    const inputs = { ...DEFAULT_INPUTS, age: 66, retireAge: 66, assets: 600, loanBalance: 100, loanMonthly: 20000, monthlySpend: 50000 };
+    const inputs = { ...DEFAULT_INPUTS, retireAge: 66, assets: 600, loanBalance: 100, annualSpend: 60 };
     const payoffAge = 66 + Math.ceil(100 / 24);
     const d = [];
     for (const a of [payoffAge, payoffAge + 1]) d.push(...transitionDeltas(inputs, a, 40));
@@ -190,7 +195,7 @@ describe('財富：往前推算淨現金流 × 4，上限 100', () => {
   });
 
   it('報酬 0 的乾淨年份，財富每年大約少 4 分（少撐一年）', () => {
-    const inputs = { ...DEFAULT_INPUTS, age: 66, retireAge: 66, assets: 300, monthlySpend: 50000 };
+    const inputs = { ...DEFAULT_INPUTS, retireAge: 66, assets: 300, annualSpend: 60 };
     const deltas = [];
     for (let k = 0; k < 20; k++) {
       const { steps } = play(seedFor(400, k), inputs, 'neutral', zero);
@@ -210,7 +215,7 @@ describe('財富：往前推算淨現金流 × 4，上限 100', () => {
   });
 
   it('勞保年金夠付全部開銷 ⇒ 財富 100', () => {
-    const inputs = { ...DEFAULT_INPUTS, age: 65, retireAge: 65, assets: 200, monthlySpend: 5000, home: 'own', loanBalance: 0, loanMonthly: 0, insurance: true };
+    const inputs = { ...DEFAULT_INPUTS, retireAge: 65, assets: 200, annualSpend: 6, home: 'own', loanBalance: 0, insurancePremium: 3 };
     const g = ctx.engine.createGame({ inputs, seed: 11, library: ctx.library, market: zero });
     const s = g.getState();
     expect(s.laborInsurance.annual).toBeGreaterThan(s.annualSpend + 2);
@@ -220,7 +225,7 @@ describe('財富：往前推算淨現金流 × 4，上限 100', () => {
   });
 
   it('資產 0 且開銷大於收入 ⇒ 財富 0', () => {
-    const inputs = { ...DEFAULT_INPUTS, age: 60, retireAge: 60, assets: 0, monthlySpend: 60000 };
+    const inputs = { ...DEFAULT_INPUTS, retireAge: 60, assets: 0, annualSpend: 72 };
     const s = ctx.engine.createGame({ inputs, seed: 12, library: ctx.library, market: zero }).getState();
     expect(s.indices.wealth).toBeLessThanOrEqual(4);
   });
@@ -252,7 +257,7 @@ describe('壽命：只看生命表，開局決定', () => {
     for (let i = 0; i < 30; i++) {
       const seed = seedFor(600, i);
       const a = ctx.engine.createGame({ inputs: { ...DEFAULT_INPUTS }, seed, library: ctx.library, market: ctx.market }).getState();
-      const b = ctx.engine.createGame({ inputs: { ...DEFAULT_INPUTS, assets: 50, monthlySpend: 90000, insurance: false }, seed, library: ctx.library, market: ctx.market }).getState();
+      const b = ctx.engine.createGame({ inputs: { ...DEFAULT_INPUTS, assets: 50, annualSpend: 108, insurancePremium: 0 }, seed, library: ctx.library, market: ctx.market }).getState();
       expect(b.fate.deathAge).toBe(a.fate.deathAge);
     }
   });
@@ -280,7 +285,7 @@ describe('健康：自然衰退 × 幸福倍率 + 隨機 −2..+1', () => {
     let checked = 0;
     const base = (age) => (age < 70 ? 1 : age < 80 ? 2 : 3);
     for (let k = 0; k < 40; k++) {
-      const { steps, game } = play(seedFor(800, k), { ...DEFAULT_INPUTS, age: 62, retireAge: 62 }, 'random');
+      const { steps, game } = play(seedFor(800, k), { ...DEFAULT_INPUTS, retireAge: 62 }, 'random');
       for (const st of steps) {
         if (!cleanYear(st, 'health')) continue;
         const age = st.before.age;
@@ -302,7 +307,7 @@ describe('健康：自然衰退 × 幸福倍率 + 隨機 −2..+1', () => {
   it('平均衰退隨年齡變快（<70、70–79、≥80）', () => {
     const byBand = { a: [], b: [], c: [] };
     for (let k = 0; k < 40; k++) {
-      const { steps } = play(seedFor(900, k), { ...DEFAULT_INPUTS, age: 62, retireAge: 62 }, 'neutral');
+      const { steps } = play(seedFor(900, k), { ...DEFAULT_INPUTS, retireAge: 62 }, 'neutral');
       for (const st of steps) {
         if (!cleanYear(st, 'health')) continue;
         const age = st.before.age;
