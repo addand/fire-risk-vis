@@ -108,7 +108,7 @@ describe('happy-dom：用 data-testid 從表單玩到結局', () => {
   });
 
   it('紀錄可以在引擎重播（畫面上的選擇＝引擎紀錄）', async () => {
-    const { loadAll } = await import('../../game/sim.js');
+    const { loadAll } = await import('../../game/tools/simulation.js');
     const ctx = await loadAll();
     const rec = window.__game.getRecord();
     const replayed = ctx.engine.replay(JSON.parse(JSON.stringify(rec)), { library: ctx.library, market: ctx.market }).getState();

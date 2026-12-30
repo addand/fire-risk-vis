@@ -1,6 +1,6 @@
 /**
  * 不變量檢查（設計文件第 13 節第 2 層、事件庫分頁「必過檢查」）。
- * 逐步的檢查（指標範圍、資產會計、兒女／金婚／配角／傳說）寫在 game/sim.js 的 playGame，
+ * 逐步的檢查（指標範圍、資產會計、兒女／金婚／配角／傳說）寫在 game/tools/simulation.js 的 playGame，
  * CLI 和這裡共用；這個檔再加上決定論、重播、快轉、世界不變等跨局檢查。
  */
 import { describe, it, expect, beforeAll } from 'vitest';

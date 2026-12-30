@@ -1,5 +1,4 @@
 // window.__game：測試模式（?test=1）給 agent 和 E2E 用的 API。只透過控制器的函式動作，不自己改畫面。
-import { DEFAULT_INPUTS } from '../pages/entry.js';
 import { randomSeed, writeSeed } from '../shared/params.js';
 
 /**
@@ -14,7 +13,7 @@ export function createTestApi(c) {
       stopTimer();
       ui.seed = Number.isFinite(Number(seed)) ? Number(seed) : randomSeed();
       writeSeed(ui.seed);
-      newGame(inputs ?? (params.entry === 'random' ? engine.randomInputs(ui.seed, currentYear) : { ...DEFAULT_INPUTS, currentYear }));
+      newGame(inputs ?? (params.entry === 'random' ? engine.randomInputs(ui.seed, currentYear) : { ...engine.DEFAULT_INPUTS, currentYear }));
       showYear(false);
       return state();
     },

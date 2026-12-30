@@ -1,8 +1,8 @@
 /**
- * 共用的測試載入器：引擎、事件庫、市場資料，以及 game/sim.js 的不變量工具。
+ * 共用的測試載入器：引擎、事件庫、市場資料，以及 game/tools/simulation.js 的不變量工具。
  * 不是測試檔（檔名不是 *.test.js），由各測試 import。
  */
-import { loadAll, playGame, runBatch, DEFAULT_INPUTS, seedFor } from '../../game/sim.js';
+import { loadAll, playGame, runBatch, DEFAULT_INPUTS, seedFor } from '../../game/tools/simulation.js';
 
 let cached;
 /** 每個測試檔載入一次。 */

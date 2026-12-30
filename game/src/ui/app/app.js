@@ -1,7 +1,7 @@
 // Controller: owns the Game object, the page flow (entry → notice → year → ending), pacing and window.__game.
 // Reads numbers only from game.getState() / engine helpers; formatting happens in the page modules.
 import { clear } from '../shared/dom.js';
-import { renderEntry, DEFAULT_INPUTS } from '../pages/entry.js';
+import { renderEntry } from '../pages/entry.js';
 import { renderNotice } from '../pages/notice.js';
 import { createYearPage } from '../pages/year.js';
 import { renderEnding } from '../pages/ending.js';
@@ -93,7 +93,7 @@ export function createApp({ root, engine, library, market, raw, params, currentY
   // 封面的 100 條示意線：固定用預設條件和固定種子，永遠不是玩家自己的
   function coverLives() {
     if (!ui.cover) {
-      const lives = engine.parallelLives({ inputs: { ...DEFAULT_INPUTS, currentYear }, seed: 2026, library, market, n: 100 });
+      const lives = engine.parallelLives({ inputs: { ...engine.DEFAULT_INPUTS, currentYear }, seed: 2026, library, market, n: 100 });
       ui.cover = { lives, band: engine.fanBand(lives) };
     }
     return ui.cover;
@@ -102,7 +102,7 @@ export function createApp({ root, engine, library, market, raw, params, currentY
   function showEntry() {
     setPhase('entry');
     renderEntry(root, {
-      initial: ui.inputs || DEFAULT_INPUTS,
+      initial: ui.inputs || engine.DEFAULT_INPUTS,
       currentYear,
       assumptions,
       cover: coverLives(),
@@ -372,7 +372,7 @@ export function createApp({ root, engine, library, market, raw, params, currentY
   // ---------- autoplay entry ----------
   function boot() {
     if (ui.bot && !(params.entryExplicit && params.entry === 'form')) {
-      const inputs = params.entry === 'random' ? engine.randomInputs(ui.seed, currentYear) : { ...DEFAULT_INPUTS, currentYear };
+      const inputs = params.entry === 'random' ? engine.randomInputs(ui.seed, currentYear) : { ...engine.DEFAULT_INPUTS, currentYear };
       newGame(inputs);
       if (isMax()) {
         engine.runToEnd(ui.game, ui.bot);
