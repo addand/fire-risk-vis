@@ -68,7 +68,8 @@ describe('錢用完以後的日子', () => {
     }
     expect(disabled).toBeGreaterThan(0);
     expect(borrowed).toBeGreaterThan(0);
-  });
+    // 240 局都用公開 API 一步一步走（每一步都複製整個狀態），本機約 2.5 秒、CI 約 5.5 秒，超過預設的 5 秒
+  }, 30000);
 
   it('求生模式：錢用完、連基本開銷都要借的局，大多會遇到救命索', () => {
     let broke = 0;
