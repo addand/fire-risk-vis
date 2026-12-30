@@ -1,6 +1,6 @@
 // 退休紀錄 timeline: newest year on top and largest, older years smaller.
 import { h, clear } from '../dom.js';
-import { deltaLine, diceTag, RARITY_LABELS } from '../format.js';
+import { deltaLine, diceTag, RARITY_LABELS, LIFESTYLE_LABELS } from '../format.js';
 
 function sumDeltas(entries) {
   const out = { wealth: 0, health: 0, happiness: 0 };
@@ -60,6 +60,9 @@ export function renderLog(container, state, inline = null) {
           { class: 'log-body' },
           h('ul', { class: 'log-entries' }, entries.map(entryNode)),
           moved ? h('span', { class: 'log-moved' }, moved) : null,
+          hist && Number.isFinite(hist.spending)
+            ? h('span', { class: 'log-spend', testid: 'log-spend', 'data-lifestyle': hist.lifestyle || '' }, `這一年花了 ${Math.round(hist.spending)} 萬${hist.lifestyle ? `・${LIFESTYLE_LABELS[hist.lifestyle]}的日子` : ''}`)
+            : null,
           i === 0 && inline ? inline : null,
         ),
       ),

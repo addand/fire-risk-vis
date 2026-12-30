@@ -3,11 +3,11 @@ import { survival } from '../../../src/domain/lifeTable.js';
 import { V, clampIndex } from './assumptions.js';
 import { streamFor, randomInt, shuffled, hash32 } from './streams.js';
 import { bootstrapIndices, realReturn, stockReturn } from './market.js';
-import { laborInsuranceSetup, spendingFor, incomeFor, wealthScore } from './finance.js';
+import { laborInsuranceSetup, spendingFor, incomeFor, wealthScore, lifestyleOf } from './finance.js';
 import { updateHealth, updateHappiness } from './indices.js';
 import { applyEffects, makeCtx } from './effects.js';
 import { optionHints, optionHasFuture, estimateOption } from './hints.js';
-import { selectDecision, pickGray, pruneChains, textFor, worldOf, worldCats } from './director.js';
+import { selectDecision, pickGray, pruneChains, textFor, worldOf, worldCats, byLifestyle } from './director.js';
 import { computeEnding, fillTemplate } from './ending.js';
 import { FAMILY, PORTFOLIOS } from './library.js';
 
@@ -236,6 +236,7 @@ function initialState(seed, inputs, library, market, world) {
   };
   state.flows.out.remaining = assets;
   state.indices.wealth = wealthScore(state, state.age, 0);
+  state.lifestyle = lifestyleOf(state); // 生活等級（只影響文字）
   return state;
 }
 
@@ -338,7 +339,8 @@ export function createGame({ inputs, seed, library, market }) {
       trigger: card.trigger,
       source,
       title: card.title,
-      text: fillTemplate(textFor(card.text, state.age), textVars(state, card, wld)),
+      text: fillTemplate(textFor(byLifestyle(card, 'text', state), state.age), textVars(state, card, wld)),
+      lifestyle: lifestyleOf(state),
       ...(card.npc ? { npc: card.npc } : {}),
       ...(marker ? { marker } : {}),
       yearIndex: yi,
@@ -346,7 +348,7 @@ export function createGame({ inputs, seed, library, market }) {
       calendarYear: state.calendarYear,
       options: card.options.map((o) => ({
         id: o.id,
-        label: o.label,
+        label: byLifestyle(o, 'label', state),
         hints: optionHints(o, state, state.age),
         future: optionHasFuture(o, state, state.age),
         estimate: estimateForBots(o, state, state.age),
@@ -368,6 +370,7 @@ export function createGame({ inputs, seed, library, market }) {
     // 1. 市場與現金流
     const before = snap(state);
     const inc = incomeFor(state, age, yi);
+    state.lifestyle = lifestyleOf(state);
     const sp = spendingFor(state, age, yi);
     let scale = 1;
     const base = state.assets - sp.total + inc.total;
@@ -513,6 +516,8 @@ export function createGame({ inputs, seed, library, market }) {
       marketYear: my.year,
       income: inc.total,
       spending: sp.total * scale,
+      living: sp.living * scale,
+      lifestyle: state.lifestyle,
       deltas: diff(before, after),
     });
     state.flows.out.remaining = state.assets;
@@ -554,7 +559,7 @@ export function createGame({ inputs, seed, library, market }) {
     if (card.enjoyTag && ctx.happyGain) state.enjoyCounts[card.enjoyTag] = (state.enjoyCounts[card.enjoyTag] || 0) + 1;
     state.indices.wealth = wealthScore(state, age + 1, yi + 1);
     const deltas = diff(b, snap(state));
-    const parts = [opt.resultText, diceText, ...ctx.notes].filter(Boolean);
+    const parts = [byLifestyle(opt, 'resultText', state), diceText, ...ctx.notes].filter(Boolean);
     if (ctx.money < -0.05) parts.push(`（花了 ${fmtMoney(ctx.money)} 萬）`);
     else if (ctx.money > 0.05) parts.push(`（多了 ${fmtMoney(ctx.money)} 萬）`);
     logEntry(state, {
@@ -565,7 +570,7 @@ export function createGame({ inputs, seed, library, market }) {
       title: p.title,
       text: p.text,
       resultText: parts.join(' '),
-      choice: { optionId: opt.id, label: opt.label },
+      choice: { optionId: opt.id, label: byLifestyle(opt, 'label', state) },
       dice,
       deltas,
       marker: ctx.marker || p.marker || null,

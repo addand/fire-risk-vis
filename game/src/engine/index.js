@@ -2,7 +2,7 @@
 export { ASSUMPTIONS, V, ENDING_NAMES, STAGES, stageOf } from './assumptions.js';
 export { hash32, streamFor } from './streams.js';
 export { prepareMarket, realReturn, stockReturn, portfolioName } from './market.js';
-export { laborInsuranceSetup, medicalCost, careCost, wealthScore, yearsOfRunway } from './finance.js';
+export { laborInsuranceSetup, medicalCost, careCost, wealthScore, yearsOfRunway, lifestyleOf, LIFESTYLES, LIFESTYLE_LABELS } from './finance.js';
 export { validateLibrary, loadLibrary } from './library.js';
 export { checkConditions, textFor } from './director.js';
 export { optionHints, estimateOption } from './hints.js';

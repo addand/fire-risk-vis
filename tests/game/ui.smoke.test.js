@@ -134,6 +134,12 @@ describe('第 3、4 頁', () => {
         expect(q('year-calendar').textContent).toBe(String(now.calendarYear));
         for (const k of ['wealth', 'health', 'happiness']) expect(q(`bar-${k}`).getAttribute('data-value')).toBe(String(Math.round(now.indices[k])));
         for (const el of qa('log-entry')) expect(el.getAttribute('data-kind')).toBeTruthy();
+        // 每年那一行寫出這一年花了多少和生活等級，和引擎一致
+        const last = now.history.at(-1);
+        if (last && q('log-spend')) {
+          expect(q('log-spend').textContent).toContain(`這一年花了 ${Math.round(last.spending)} 萬`);
+          expect(q('log-spend').getAttribute('data-lifestyle')).toBe(last.lifestyle);
+        }
       } else break;
     }
     expect(seen.size).toBeGreaterThan(0);

@@ -323,3 +323,12 @@ relive(game) -> Game                                             // 同種子、
 - 全頁：`<body data-phase="entry|notice|year|ending">`
 
 畫面只讀 `getState()` 來畫，不自己算數字（格式化除外）。引擎跑在主執行緒即可（parallelLives 100 局要在 1 秒內）。
+
+## 11. 生活等級（只影響文字，2026-12-30）
+
+- `lifestyleOf(state)`：今年的生活花費（`annualSpend` 扣掉房租，乘上限時倍率）÷（每人 32.4 萬 × 人數），人數 = 1 + 還在的伴侶。
+  低於 0.8 倍 `frugal`（精打細算）、高於 1.25 倍 `comfortable`（寬裕），其他 `normal`。參考值：主計總處 2023 年家庭收支調查，經濟戶長 65 歲以上家庭每戶消費支出 62.2 萬、1.92 人。
+- 狀態：`state.lifestyle`（每年年初更新）、`history[].lifestyle`、`history[].living`；`pending.lifestyle`。
+- 事件卡：`textByLifestyle`、選項 `labelByLifestyle`、`resultTextByLifestyle`，值的鍵是 `frugal|normal|comfortable`，缺的用原本的 `text`／`label`／`resultText`。效果和金額不分等級。
+- 條件：`conditions.lifestyle: ['frugal', ...]`（事件卡和灰字都可用）；有這個條件的灰字權重 ×2。
+- 畫面：每年那一行加 `log-spend`（「這一年花了 N 萬・精打細算的日子」，帶 `data-lifestyle`）；通知單寫出這一段退休生活的等級。

@@ -1154,6 +1154,353 @@
         85
       ],
       "kind": "quiet"
+    },
+    {
+      "id": "gl01",
+      "text": "你發現全聯的即期品區比自己的生日還準時",
+      "stages": [
+        55,
+        65
+      ],
+      "kind": "humor",
+      "conditions": {
+        "lifestyle": [
+          "frugal"
+        ]
+      }
+    },
+    {
+      "id": "gl02",
+      "text": "你把每一張集點貼紙都貼好，終於換到一個不鏽鋼鍋",
+      "stages": [
+        55,
+        65,
+        75
+      ],
+      "kind": "humor",
+      "conditions": {
+        "lifestyle": [
+          "frugal"
+        ]
+      }
+    },
+    {
+      "id": "gl03",
+      "text": "你算出騎 YouBike 去市場比搭公車省 7 元，從此每天都騎",
+      "stages": [
+        55,
+        65
+      ],
+      "kind": "humor",
+      "conditions": {
+        "lifestyle": [
+          "frugal"
+        ]
+      }
+    },
+    {
+      "id": "gl04",
+      "text": "你用敬老卡搭了一整天的公車，從起點坐到終點，再坐回來",
+      "stages": [
+        65,
+        75
+      ],
+      "kind": "time",
+      "conditions": {
+        "lifestyle": [
+          "frugal"
+        ]
+      }
+    },
+    {
+      "id": "gl05",
+      "text": "你學會了在家做豆花，成本一碗 8 元，你很得意",
+      "stages": [
+        55,
+        65,
+        75
+      ],
+      "kind": "humor",
+      "conditions": {
+        "lifestyle": [
+          "frugal"
+        ]
+      }
+    },
+    {
+      "id": "gl06",
+      "text": "你把冬天的衣服補了又補，針腳歪歪的，但很暖",
+      "stages": [
+        65,
+        75,
+        85
+      ],
+      "kind": "quiet",
+      "conditions": {
+        "lifestyle": [
+          "frugal"
+        ]
+      }
+    },
+    {
+      "id": "gl07",
+      "text": "你成為圖書館的常客，連館員都知道你下一本想借什麼",
+      "stages": [
+        55,
+        65
+      ],
+      "kind": "humor",
+      "conditions": {
+        "lifestyle": [
+          "frugal"
+        ]
+      }
+    },
+    {
+      "id": "gl08",
+      "text": "你在市場收攤前買了一把青菜，老闆多塞了兩根蔥給你",
+      "stages": [
+        75,
+        85
+      ],
+      "kind": "quiet",
+      "conditions": {
+        "lifestyle": [
+          "frugal"
+        ]
+      }
+    },
+    {
+      "id": "gl09",
+      "text": "平凡的一年，你把電費單貼在冰箱上，每個月比較一次",
+      "stages": [
+        65,
+        75
+      ],
+      "kind": "time",
+      "conditions": {
+        "lifestyle": [
+          "frugal"
+        ]
+      }
+    },
+    {
+      "id": "gl10",
+      "text": "你發現一壺自己泡的茶，可以陪你坐一整個下午",
+      "stages": [
+        55,
+        65,
+        75,
+        85
+      ],
+      "kind": "quiet",
+      "conditions": {
+        "lifestyle": [
+          "frugal"
+        ]
+      }
+    },
+    {
+      "id": "gl11",
+      "text": "你第三次訂了同一家日本料理，老闆開始記得你的名字",
+      "stages": [
+        55,
+        65
+      ],
+      "kind": "humor",
+      "conditions": {
+        "lifestyle": [
+          "comfortable"
+        ]
+      }
+    },
+    {
+      "id": "gl12",
+      "text": "你報名了高爾夫課，教練說你的揮桿很有「退休的氣勢」",
+      "stages": [
+        55,
+        65
+      ],
+      "kind": "humor",
+      "conditions": {
+        "lifestyle": [
+          "comfortable"
+        ]
+      }
+    },
+    {
+      "id": "gl13",
+      "text": "你換了一台按摩椅，現在它是家裡最常被坐的位子",
+      "stages": [
+        55,
+        65,
+        75
+      ],
+      "kind": "humor",
+      "conditions": {
+        "lifestyle": [
+          "comfortable"
+        ]
+      }
+    },
+    {
+      "id": "gl14",
+      "text": "你搭郵輪繞了日本一圈，回來發現最想念的是巷口的蛋餅",
+      "stages": [
+        65,
+        75
+      ],
+      "kind": "time",
+      "conditions": {
+        "lifestyle": [
+          "comfortable"
+        ]
+      }
+    },
+    {
+      "id": "gl15",
+      "text": "你訂閱了四個影音平台，每天晚上都在選要看什麼，選完就睡著了",
+      "stages": [
+        55,
+        65
+      ],
+      "kind": "humor",
+      "conditions": {
+        "lifestyle": [
+          "comfortable"
+        ]
+      }
+    },
+    {
+      "id": "gl16",
+      "text": "你請人每週來家裡打掃一次，家裡從來沒有這麼乾淨過",
+      "stages": [
+        65,
+        75,
+        85
+      ],
+      "kind": "quiet",
+      "conditions": {
+        "lifestyle": [
+          "comfortable"
+        ]
+      }
+    },
+    {
+      "id": "gl17",
+      "text": "你買了一台很貴的咖啡機，結果最常用它來泡熱水",
+      "stages": [
+        55,
+        65,
+        75
+      ],
+      "kind": "humor",
+      "conditions": {
+        "lifestyle": [
+          "comfortable"
+        ]
+      }
+    },
+    {
+      "id": "gl18",
+      "text": "你在常去的餐廳有了固定的靠窗位子，服務生不用問就端來你的茶",
+      "stages": [
+        75,
+        85
+      ],
+      "kind": "quiet",
+      "conditions": {
+        "lifestyle": [
+          "comfortable"
+        ]
+      }
+    },
+    {
+      "id": "gl19",
+      "text": "平凡的一年，你發現行李箱一年拿出來的次數，比雨傘還多",
+      "stages": [
+        65,
+        75
+      ],
+      "kind": "time",
+      "conditions": {
+        "lifestyle": [
+          "comfortable"
+        ]
+      }
+    },
+    {
+      "id": "gl20",
+      "text": "你送了孫輩一人一台平板，他們視訊時終於不是只拍到鼻孔",
+      "stages": [
+        55,
+        65,
+        75,
+        85
+      ],
+      "kind": "quiet",
+      "conditions": {
+        "lifestyle": [
+          "comfortable"
+        ]
+      }
+    },
+    {
+      "id": "gl21",
+      "text": "你每個月固定一次去吃火鍋，吃到老闆記得你不要香菜",
+      "stages": [
+        55,
+        65
+      ],
+      "kind": "humor",
+      "conditions": {
+        "lifestyle": [
+          "normal"
+        ]
+      }
+    },
+    {
+      "id": "gl22",
+      "text": "平凡的一年，你每週去一次公園，認識了三個一起做體操的人",
+      "stages": [
+        65,
+        75
+      ],
+      "kind": "time",
+      "conditions": {
+        "lifestyle": [
+          "normal"
+        ]
+      }
+    },
+    {
+      "id": "gl23",
+      "text": "你參加了一次國內旅遊團，導遊叫你「大哥」，你決定給他好評",
+      "stages": [
+        55,
+        65,
+        75
+      ],
+      "kind": "humor",
+      "conditions": {
+        "lifestyle": [
+          "normal"
+        ]
+      }
+    },
+    {
+      "id": "gl24",
+      "text": "你在週末的早上買了一份燒餅油條，慢慢吃完，就是很好的一天",
+      "stages": [
+        75,
+        85
+      ],
+      "kind": "quiet",
+      "conditions": {
+        "lifestyle": [
+          "normal"
+        ]
+      }
     }
   ]
 }

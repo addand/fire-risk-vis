@@ -23,8 +23,19 @@ const EFFECT_TARGETS = {
 };
 const COND_KEYS = new Set([
   'minAge', 'maxAge', 'home', 'kids', 'partner', 'partnerAlive', 'portfolio', 'insurance', 'min', 'max',
-  'flags', 'notFlags', 'npcAffinity', 'npcBackground', 'world', 'moneyOut', 'care',
+  'flags', 'notFlags', 'npcAffinity', 'npcBackground', 'world', 'moneyOut', 'care', 'lifestyle',
 ]);
+export const LIFESTYLE_KEYS = ['frugal', 'normal', 'comfortable'];
+
+/** xxxByLifestyle：{ frugal?, normal?, comfortable? }，值的檢查交給 check。 */
+function validateByLifestyle(v, where, errors, check) {
+  if (v === undefined) return;
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return errors.push(`${where}: must be an object of frugal|normal|comfortable`);
+  for (const k of Object.keys(v)) {
+    if (!LIFESTYLE_KEYS.includes(k)) errors.push(`${where}: unknown lifestyle "${k}"`);
+    else check(v[k], `${where}.${k}`);
+  }
+}
 const ID_RE = /^[a-z0-9_]+$/;
 const isNum = (x) => typeof x === 'number' && Number.isFinite(x);
 const isInt = (x) => Number.isInteger(x);
@@ -53,6 +64,9 @@ export function validateConditions(c, where, errors, ctx) {
   }
   for (const k of Object.keys(c)) if (!COND_KEYS.has(k)) errors.push(`${where}: unknown condition "${k}"`);
   for (const k of ['minAge', 'maxAge']) if (k in c && !isNum(c[k])) errors.push(`${where}: ${k} must be a number`);
+  if ('lifestyle' in c && !(Array.isArray(c.lifestyle) && c.lifestyle.length && c.lifestyle.every((x) => LIFESTYLE_KEYS.includes(x)))) {
+    errors.push(`${where}: lifestyle must be an array of ${LIFESTYLE_KEYS.join('|')}`);
+  }
   if ('home' in c && !['own', 'rent', 'family'].includes(c.home)) errors.push(`${where}: home must be own|rent|family`);
   for (const k of ['kids', 'partner', 'partnerAlive', 'insurance', 'moneyOut']) {
     if (k in c && !isBool(c[k])) errors.push(`${where}: ${k} must be boolean`);
@@ -229,6 +243,7 @@ function validateEvents(raw, errors, warnings) {
     if (!isStr(ev.id) || !ID_RE.test(ev.id)) errors.push(`${w}: id must match ${ID_RE}`);
     if (!isStr(ev.title)) errors.push(`${w}: title must be a string`);
     validateText(ev.text, w, errors);
+    validateByLifestyle(ev.textByLifestyle, `${w}.textByLifestyle`, errors, (t, ww) => validateText(t, ww, errors));
     if (!SEVERITIES.includes(ev.severity)) errors.push(`${w}: severity must be ${SEVERITIES.join('|')}`);
     if (!RARITIES.includes(ev.rarity)) errors.push(`${w}: rarity must be ${RARITIES.join('|')}`);
     if (!TRIGGERS.includes(ev.trigger)) errors.push(`${w}: trigger must be ${TRIGGERS.join('|')}`);
@@ -260,6 +275,8 @@ function validateEvents(raw, errors, warnings) {
       else optIds.add(o.id);
       if (!isStr(o.label)) errors.push(`${ow}: label must be a string`);
       if (o.resultText !== undefined && !isStr(o.resultText)) errors.push(`${ow}: resultText must be a string`);
+      validateByLifestyle(o.labelByLifestyle, `${ow}.labelByLifestyle`, errors, (t, ww) => { if (!isStr(t)) errors.push(`${ww}: must be a string`); });
+      validateByLifestyle(o.resultTextByLifestyle, `${ow}.resultTextByLifestyle`, errors, (t, ww) => { if (!isStr(t)) errors.push(`${ww}: must be a string`); });
       if (o.effects !== undefined && !Array.isArray(o.effects)) errors.push(`${ow}: effects must be an array`);
       (o.effects || []).forEach((e, k) => validateEffect(e, `${ow} effects[${k}]`, errors, ctx));
       if (o.dice !== undefined) {
