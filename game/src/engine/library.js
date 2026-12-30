@@ -109,7 +109,7 @@ export function validateConditions(c, where, errors, ctx) {
     const w = c.world;
     if (!w || typeof w !== 'object') errors.push(`${where}: world must be an object`);
     else for (const kk of Object.keys(w)) {
-      if (!['stockBelow', 'stockAbove', 'inflationAbove'].includes(kk)) errors.push(`${where}: world.${kk} unknown`);
+      if (!['stockBelow', 'stockAbove', 'inflationAbove', 'portfolioBelow', 'portfolioAbove'].includes(kk)) errors.push(`${where}: world.${kk} unknown`);
       else if (!isNum(w[kk])) errors.push(`${where}: world.${kk} must be a number`);
     }
   }
@@ -252,6 +252,9 @@ function validateEvents(raw, errors, warnings) {
     if (ev.weight !== undefined && (!isNum(ev.weight) || ev.weight < 0)) errors.push(`${w}: weight must be a number >= 0`);
     if (ev.cooldown !== undefined && (!isInt(ev.cooldown) || ev.cooldown < 0)) errors.push(`${w}: cooldown must be an integer >= 0`);
     if (ev.once !== undefined && !isBool(ev.once)) errors.push(`${w}: once must be boolean`);
+    if (ev.repeat !== undefined && (!isInt(ev.repeat) || ev.repeat < 2)) errors.push(`${w}: repeat must be an integer >= 2`);
+    if (ev.repeat !== undefined && ev.once === true) errors.push(`${w}: repeat and once cannot both be set`);
+    if (ev.textAgain !== undefined && !isStr(ev.textAgain)) errors.push(`${w}: textAgain must be a string`);
     if (ev.tags !== undefined && !(Array.isArray(ev.tags) && ev.tags.every(isStr))) errors.push(`${w}: tags must be an array of strings`);
     if (ev.enjoyTag !== undefined && !isStr(ev.enjoyTag)) errors.push(`${w}: enjoyTag must be a string`);
     if (ev.source !== undefined && !SOURCES.includes(ev.source)) errors.push(`${w}: source must be ${SOURCES.join('|')}`);
@@ -467,7 +470,9 @@ export function loadLibrary(raw) {
     conditions: e.conditions || {},
     weight: e.weight === undefined ? 1 : e.weight,
     cooldown: e.cooldown === undefined ? (e.trigger === 'random' ? V.director.randomCooldown : 0) : e.cooldown,
-    once: e.once === true,
+    // 選擇題預設一局只出一次；寫了 repeat 的卡（年年會有的小事）最多出 repeat 次
+    once: e.once === true || (e.repeat === undefined && ['random', 'world', 'threshold'].includes(e.trigger)),
+    maxRepeat: e.repeat === undefined ? 0 : e.repeat,
   }));
   const byId = Object.fromEntries(events.map((e) => [e.id, e]));
   const lib = {

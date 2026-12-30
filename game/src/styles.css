@@ -186,6 +186,7 @@ h1, h2 { line-height: 1.25; }
 .big-age { font-size: 40px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
 .age-unit { font-size: 18px; }
 .meta-line { color: var(--quiet); font-size: 13.5px; }
+.meta-line.family { font-size: 12.5px; }
 .controls { display: flex; flex-wrap: nowrap; gap: 6px; }
 .controls .ctrl { flex: 1 1 auto; padding: 6px 8px; min-height: 36px; white-space: nowrap; }
 .ctrl { font: inherit; font-size: 14px; border: 1px solid #aab1ba; background: #fff; color: var(--ink); border-radius: 8px; padding: 6px 12px; min-height: 40px; cursor: pointer; }
@@ -345,6 +346,7 @@ h1, h2 { line-height: 1.25; }
 .fx-happy-up { background: #fff6d6; color: #8a6400; border-color: #ecd27a; }
 .fx-health-down { background: #fde8ef; color: #b0234f; border-color: #f2b0c4; }
 .fx-health-up { background: #e8f6ee; color: #1e6b34; border-color: #a8d5b5; }
+.hints-none { font-size: 13px; color: var(--quiet); }
 .wallet-tag { display: inline-block; margin-left: 8px; font-size: 12px; font-weight: 700; color: #a8201a; background: #fdeeee; border: 1.5px solid #f0aaa5; border-radius: 999px; padding: 1px 8px; vertical-align: middle; }
 .option:disabled .option-label { color: var(--quiet); }
 .fx-none { font-size: 13px; color: var(--quiet); }

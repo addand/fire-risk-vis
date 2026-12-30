@@ -82,7 +82,8 @@ export function renderLog(container, state, inline = null, opts = {}) {
     const entries = groups.get(k);
     const hist = histByYear.get(k);
     const falling = entries.some((e) => e.marker === 'crash') || (hist && typeof hist.realReturn === 'number' && hist.realReturn <= -0.1);
-    const moved = deltaLine(sumDeltas(entries));
+    // 選擇的效果寫在選擇那一行；這裡只加總其他的（灰字、系統事件），同一個數字不寫兩次
+    const moved = deltaLine(sumDeltas(entries.filter((e) => e.kind !== 'decision')));
     const age = entries[0]?.age ?? hist?.age;
     const cls = ['log-year', i === 0 ? 'latest' : 'older', i > 6 ? 'faded' : '', falling ? 'falling' : ''].filter(Boolean).join(' ');
     list.append(

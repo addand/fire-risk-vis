@@ -44,10 +44,11 @@ export function textFor(text, age) {
 }
 
 /** 今年的世界狀態：{ stock, inflation, crash, boom, inflationHigh } */
-export function worldOf(stock, inflation) {
+export function worldOf(stock, inflation, portfolio = null) {
   return {
     stock,
     inflation,
+    portfolio,
     crash: stock <= V.market.crashBelow,
     boom: stock >= V.market.boomAbove,
     inflationHigh: inflation >= V.market.inflationAbove,
@@ -90,6 +91,9 @@ export function checkConditions(c, state, card, world) {
     if (c.world.stockBelow !== undefined && !(world.stock <= c.world.stockBelow)) return false;
     if (c.world.stockAbove !== undefined && !(world.stock >= c.world.stockAbove)) return false;
     if (c.world.inflationAbove !== undefined && !(world.inflation >= c.world.inflationAbove)) return false;
+    // 你的組合當年的實質報酬（決定要跟你的資產真的變化一致）
+    if (c.world.portfolioBelow !== undefined && !(world.portfolio !== null && world.portfolio <= c.world.portfolioBelow)) return false;
+    if (c.world.portfolioAbove !== undefined && !(world.portfolio !== null && world.portfolio >= c.world.portfolioAbove)) return false;
   }
   if (c.moneyOut !== undefined && (state.moneyOutAge !== null) !== c.moneyOut) return false;
   if (c.care !== undefined) {
@@ -108,9 +112,19 @@ function npcOk(state, card) {
   return !!n && !n.left;
 }
 
-/** 共通資格：once、冷卻、配角、條件。 */
+/**
+ * 這張卡這一局用完了沒：once 的卡出過就不再出；可重複的卡（repeat: n）最多出 n 次。
+ * 選擇題預設一局只出一次（Alex 2026-12-30），只有年年會有的小事寫了 repeat。
+ */
+export function usedUp(card, state) {
+  const seen = state.seen[card.id] || 0;
+  if (card.once && seen > 0) return true;
+  return !!card.maxRepeat && seen >= card.maxRepeat;
+}
+
+/** 共通資格：once／repeat、冷卻、配角、條件。 */
 export function eligible(card, state, yi, world) {
-  if (card.once && state.seen[card.id]) return false;
+  if (usedUp(card, state)) return false;
   if (state.cooldowns[card.id] !== undefined && state.cooldowns[card.id] > yi) return false;
   if (!npcOk(state, card)) return false;
   return checkConditions(card.conditions, state, card, world);
@@ -210,7 +224,7 @@ export function selectDecision(state, lib, yi, world, rng) {
   for (const { d } of due) {
     const card = lib.byId[d.eventId];
     if (!card) continue;
-    if (!bigBlocked(card, state, yi) && (!card.once || !state.seen[card.id]) && npcOk(state, card) && checkConditions(card.conditions, state, card, world)) {
+    if (!bigBlocked(card, state, yi) && !usedUp(card, state) && npcOk(state, card) && checkConditions(card.conditions, state, card, world)) {
       return { card, source: 'chain', chainEntry: d };
     }
   }
@@ -254,7 +268,7 @@ export function pruneChains(state, lib, yi) {
     const card = lib.byId[d.eventId];
     if (!card) return false;
     if (card.npc && !npcOk(state, card)) return false;
-    if (card.once && state.seen[card.id]) return false;
+    if (usedUp(card, state)) return false;
     return yi - d.atYearIndex < V.director.chainMaxWait;
   });
 }

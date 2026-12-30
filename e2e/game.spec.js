@@ -263,8 +263,13 @@ test('window.__game 測試介面：逐年操作、同步畫面、決定論', asy
     const g = /** @type {any} */ (window).__game;
     g.reset(77);
     let s = g.nextYear();
-    if (s.phase === 'decision') s = g.choose(s.pending.options.find((o) => !o.disabled).id);
-    return { age: s.age, phase: s.phase, wealth: Math.round(s.indices.wealth) };
+    // 跳出事件（含選完的結果畫面）時，上方年紀是事件那一年
+    let shownAge = s.age;
+    if (s.phase === 'decision') {
+      shownAge = s.pending.age;
+      s = g.choose(s.pending.options.find((o) => !o.disabled).id);
+    }
+    return { age: shownAge, phase: s.phase, wealth: Math.round(s.indices.wealth) };
   });
   await page.waitForFunction(() => document.body.dataset.phase === 'year', null, { timeout: 15_000 });
   await expect(page.locator(tid('year-age')).first()).toContainText(String(st.age));

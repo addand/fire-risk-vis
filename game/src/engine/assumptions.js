@@ -30,6 +30,9 @@ export const ASSUMPTIONS = Object.freeze({
     crashBelow: a(-0.2, '股票名目報酬 ≤ −20% 算市場大跌'),
     boomAbove: a(0.25, '股票名目報酬 ≥ +25% 算市場狂潮'),
     inflationAbove: a(0.05, '通膨 ≥ 5% 算通膨失控'),
+    // 股市大跌、狂潮事件要看你自己的組合（Alex 2026-12-30：資產沒少多卻跳股市大跌是 bug）
+    crashPortfolioBelow: a(-0.08, '你的組合當年實質報酬 ≤ −8% 才跳股市大跌的決定（只跌指數、你沒跌多，只會有一行新聞）'),
+    boomPortfolioAbove: a(0.1, '你的組合當年實質報酬 ≥ +10% 才跳狂潮的決定'),
   }),
   income: Object.freeze({
     workStartAge: a(22, '勞保年資 = 22 歲開始工作一路做到退休', '斷續工作的人會高估'),
