@@ -269,6 +269,45 @@ test.describe('畫面比對（固定種子）', () => {
     await expect(page).toHaveScreenshot('page3-year.png', { fullPage: true });
   });
 
+  test('第 3 頁 手機一個畫面：頂列、指標、資產圖和紀錄開頭都不用往下捲', async ({ page }, testInfo) => {
+    await page.goto('/game/?seed=42&entry=random&speed=1&test=1');
+    await page.locator(tid('btn-start')).click();
+    await expect(page.locator(tid('year-page'))).toBeVisible();
+    await page.locator(tid('btn-pause')).click();
+    await gameReady(page);
+    await page.evaluate(() => {
+      const g = /** @type {any} */ (window).__game;
+      let s = g.getState();
+      let guard = 0;
+      while ((s.yearIndex < 6 || s.phase === 'decision') && s.phase !== 'over' && guard++ < 100) {
+        s = s.phase === 'decision' ? g.choose(s.pending.options[0].id) : g.nextYear();
+      }
+    });
+    const cont = page.locator(tid('btn-continue')).first();
+    if (await cont.isVisible().catch(() => false)) await cont.click();
+    await page.waitForTimeout(600);
+    // 股票、債券金額
+    await expect(page.locator(tid('year-stock'))).toContainText('萬');
+    await expect(page.locator(tid('year-bond'))).toContainText('萬');
+    // 紀錄只列最近 3 年，其餘收進「看全部」
+    await expect(page.locator('.log-year')).toHaveCount(3);
+    await expect(page.locator(tid('btn-log-all'))).toBeVisible();
+    await page.locator(tid('btn-log-all')).click();
+    expect(await page.locator('.log-year').count()).toBeGreaterThan(3);
+    await page.locator(tid('btn-log-all')).click();
+    await expect(page.locator('.log-year')).toHaveCount(3);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const vh = page.viewportSize().height;
+    for (const id of ['year-age', 'year-assets', 'year-mix', 'btn-next-year', 'bar-happiness', 'year-chart']) {
+      const box = await page.locator(tid(id)).first().boundingBox();
+      expect(box, id).toBeTruthy();
+      expect(box.y + box.height, `${id} 在第一個畫面內（${testInfo.project.name}）`).toBeLessThanOrEqual(vh);
+    }
+    const latest = await page.locator('.log-year.latest').first().boundingBox();
+    expect(latest.y, '最新一年的紀錄在第一個畫面裡開始').toBeLessThan(vh);
+    await expect(page).toHaveScreenshot('page3-year-onescreen.png');
+  });
+
   test('第 4 頁 結局', async ({ page }) => {
     await page.goto('/game/?seed=42&entry=random&autoplay=neutral&speed=max');
     await page.waitForFunction(() => document.body.dataset.phase === 'ending', null, { timeout: 60_000 });

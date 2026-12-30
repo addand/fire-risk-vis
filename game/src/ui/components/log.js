@@ -41,7 +41,10 @@ export function spendLine(hist) {
   return `這一年花了 ${total} 萬${detail}${hist.lifestyle ? `・${LIFESTYLE_LABELS[hist.lifestyle]}的日子` : ''}`;
 }
 
-export function renderLog(container, state, inline = null) {
+/**
+ * opts.limit：只列最近幾年（其餘收進「看全部」）；opts.expanded、opts.onToggle 控制展開。
+ */
+export function renderLog(container, state, inline = null, opts = {}) {
   clear(container);
   const groups = new Map();
   for (const e of state.log || []) {
@@ -53,7 +56,9 @@ export function renderLog(container, state, inline = null) {
   const current = (state.history || []).at(-1);
   // 最新的一年即使沒有事件也列出來，至少有「這一年花了多少」
   if (current && !groups.has(current.yearIndex)) groups.set(current.yearIndex, []);
-  const keys = [...groups.keys()].sort((a, b) => b - a);
+  const allKeys = [...groups.keys()].sort((a, b) => b - a);
+  const limit = opts.limit && !opts.expanded ? opts.limit : Infinity;
+  const keys = allKeys.slice(0, limit);
   const list = h('ol', { class: 'log-list', reversed: true });
   keys.forEach((k, i) => {
     const entries = groups.get(k);
@@ -82,4 +87,13 @@ export function renderLog(container, state, inline = null) {
   });
   if (!keys.length && inline) list.append(h('li', { class: 'log-year latest' }, h('div', { class: 'log-body' }, inline)));
   container.append(list);
+  if (opts.limit && allKeys.length > opts.limit) {
+    container.append(
+      h(
+        'button',
+        { type: 'button', class: 'log-all', testid: 'btn-log-all', 'aria-expanded': String(!!opts.expanded), on: { click: () => opts.onToggle?.() } },
+        opts.expanded ? '收起，只看最近 3 年' : `看全部（還有 ${allKeys.length - opts.limit} 年）`,
+      ),
+    );
+  }
 }

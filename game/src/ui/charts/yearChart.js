@@ -5,10 +5,10 @@ import { makeSvg, axes, assetMax, clipPath, bandLayers } from './base.js';
 
 const MARKER_LABELS = { crash: '大跌', boom: '狂潮', labor: '勞保', care: '照顧', moneyOut: '錢用完', legend: '傳說' };
 
-export function drawYearChart(container, state, band = []) {
+export function drawYearChart(container, state, band = [], { height = 200 } = {}) {
   container.innerHTML = '';
   const hist = state.history || [];
-  const { svg, g, w, h } = makeSvg(container, { height: 200, label: '你的資產線' });
+  const { svg, g, w, h } = makeSvg(container, { height, label: '你的資產線' });
   const startAge = hist[0]?.age ?? state.inputs?.retireAge ?? state.age;
   const bandIn = band.filter((d) => d.age >= startAge);
   const lastAge = Math.max(d3.max(bandIn, (d) => d.age) || startAge + 30, (hist.at(-1)?.age ?? startAge) + 1);

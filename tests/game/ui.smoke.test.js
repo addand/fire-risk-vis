@@ -134,6 +134,11 @@ describe('第 3、4 頁', () => {
         expect(q('year-calendar').textContent).toBe(String(now.calendarYear));
         for (const k of ['wealth', 'health', 'happiness']) expect(q(`bar-${k}`).getAttribute('data-value')).toBe(String(Math.round(now.indices[k])));
         for (const el of qa('log-entry')) expect(el.getAttribute('data-kind')).toBeTruthy();
+        // 頂列：股票、債券金額 = 總資產 × 比例；紀錄最多列 3 年
+        const pos = Math.max(0, now.assets);
+        expect(q('year-stock').textContent).toBe(`${Math.round(pos * now.stockShare).toLocaleString('en-US')} 萬`);
+        expect(q('year-bond').textContent).toBe(`${Math.round(pos * now.bondShare).toLocaleString('en-US')} 萬`);
+        expect(document.querySelectorAll('.log-year').length).toBeLessThanOrEqual(3);
         // 每年那一行寫出這一年花了多少和生活等級，和引擎一致
         const last = now.history.at(-1);
         if (last && q('log-spend')) {
