@@ -16,9 +16,21 @@ export function firstDecadeReturn(game) {
 }
 
 /**
+ * 資產線的點：第一個點是退休那年年初（t = 0），之後每一年年底一個點，畫在下一個年齡上。
+ * 值是淨資產（存款 − 欠款），錢不夠借錢時會跌到 0 以下。點數 = 年數 + 1。
+ */
+export function assetLine(history = []) {
+  if (!history.length) return [];
+  const h0 = history[0];
+  const pts = [{ age: h0.age, assets: h0.start ? h0.start.assets : h0.assets }];
+  for (const h of history) pts.push({ age: h.age + 1, assets: h.net ?? h.assets });
+  return pts;
+}
+
+/**
  * 第 pathNo 條用玩家的種子，其他用 hash32(seed,'parallel',i)；全部用 neutral 機器人。
  * @returns {Array<{pathNo, seed, isPlayer, assetsByAge:[{age,assets}], ending:{type,averages,deathAge,moneyOutAge}, firstDecadeReturn}>}
- * assetsByAge 與 state.history 一致：每一年「年底」的資產，age 是那一年的年齡。
+ * assetsByAge 是 assetLine(state.history)：年初一個點加上每年年底一個點（淨資產，可以是負的）。
  */
 export function parallelLives({ inputs, seed, library, market, n = 100 }) {
   const seedN = Math.floor(Number(seed)) >>> 0;
@@ -34,7 +46,7 @@ export function parallelLives({ inputs, seed, library, market, n = 100 }) {
       pathNo: i,
       seed: s,
       isPlayer: i === playerIdx,
-      assetsByAge: st.history.map((h) => ({ age: h.age, assets: h.assets })),
+      assetsByAge: assetLine(st.history),
       ending: {
         type: st.ending.type,
         averages: { ...st.ending.averages },

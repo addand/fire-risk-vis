@@ -276,7 +276,8 @@ describe('結局頁用的分析函式', () => {
     expect(new Set(lives.map((l) => l.pathNo)).size).toBe(100);
     for (const l of lives) {
       expect(l.assetsByAge.length).toBeGreaterThan(0);
-      expect(l.assetsByAge.every((p) => Number.isFinite(p.assets) && p.assets >= 0)).toBe(true);
+      // 資產線從退休那年年初開始（點數 = 年數 + 1）；欠款時淨資產可以低於 0
+      expect(l.assetsByAge.every((p) => Number.isFinite(p.assets))).toBe(true);
     }
     // 同樣輸入，結果相同
     expect(ctx.engine.parallelLives({ inputs, seed, library: ctx.library, market: ctx.market, n: 100 })).toEqual(lives);

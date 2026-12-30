@@ -4,7 +4,8 @@
  * 引擎認得的觸發方式與標籤（事件組請對齊）：
  *   - trigger "mandatory" + tag "care"        ：健康 < 25 且 state.care 為 null 時一定出現（照顧大事件）。
  *                                              選項應該用 {type:"care", mode} 設定照顧方式；沒設的話至少隔 3 年才會再跳。
- *   - trigger "mandatory" + tag "money_low"   ：財富 < 20 時一定出現，每局一次（引擎設 flags._money_low）。
+ *   - trigger "mandatory" + tag "money_low"   ：收支吃緊：財富 < 20 且存款多於半年開銷時一定出現，每局一次（flags._money_low）。
+ *   - trigger "mandatory" + tag "depleted"    ：存款只剩半年：0 < 存款 ≤ 6 個月開銷時一定出現，每局一次（flags._depleted）。
  *   - trigger "mandatory" + tag "partner_loss"：（選填）伴侶的壽命到了那年一定出現；沒有這種卡時引擎寫一句系統紀錄、幸福 −10。
  *                                              伴侶離開時引擎設 family.partnerAlive = false 與 flags.partner_passed = true。
  *   - trigger "threshold"                     ：conditions 成立、且今年導演決定要有決定時優先出現，每張只出現一次；
@@ -26,6 +27,16 @@ import { V, clamp, stageOf } from '../config/assumptions.js';
 import { lifestyleOf } from '../core/finance.js';
 import { portfolioName } from '../core/market.js';
 import { weightedIndex } from '../core/streams.js';
+
+/** 存款只剩半年的門檻（萬）：V.wealth.depletedMonths 個月的開銷。 */
+export function depletedLine(state) {
+  return (V.wealth.depletedMonths / 12) * (state.yearNeed || state.annualSpend || 0);
+}
+
+/** 今年有沒有赤字：收入加存款付不起開銷（少花的或借來的）。 */
+export function inDeficit(state) {
+  return (state.yearGap || 0) + (state.yearBorrowed || 0) > 0.05;
+}
 
 /** 今年的世界狀態：{ stock, inflation, crash, boom, inflationHigh } */
 export function worldOf(stock, inflation, portfolio = null) {
@@ -80,6 +91,7 @@ export function checkConditions(c, state, card, world) {
     if (c.world.portfolioAbove !== undefined && !(world.portfolio !== null && world.portfolio >= c.world.portfolioAbove)) return false;
   }
   if (c.moneyOut !== undefined && (state.moneyOutAge !== null) !== c.moneyOut) return false;
+  if (c.deficit !== undefined && inDeficit(state) !== c.deficit) return false;
   if (c.care !== undefined) {
     if (typeof c.care === 'boolean') {
       if ((state.care !== null) !== c.care) return false;
@@ -186,8 +198,17 @@ export function selectDecision(state, lib, yi, world, rng) {
     const c = pickWeighted(rng, pools.care.filter((x) => eligible(x, state, yi, world)), state, yi);
     if (c) return { card: c, source: 'mandatory' };
   }
-  if (state.indices.wealth < V.wealth.moneyLowLine && !state.flags._money_low) {
+  // 財務狀態分三層（Alex 2026-12-30：還有 275 萬就叫資產見底不合理）：
+  //   收支吃緊：撐不到 5 年（財富 < 20），存款還多於半年開銷
+  //   存款只剩半年：0 < 存款 ≤ 6 個月開銷
+  //   長期赤字：存款 0、收入付不起開銷 → 安全網事件（conditions.deficit）
+  const halfYear = depletedLine(state);
+  if (state.indices.wealth < V.wealth.moneyLowLine && !state.flags._money_low && state.assets > halfYear) {
     const c = pickWeighted(rng, pools.moneyLow.filter((x) => eligible(x, state, yi, world)), state, yi);
+    if (c) return { card: c, source: 'mandatory' };
+  }
+  if (state.assets > 0.5 && state.assets <= halfYear && !state.flags._depleted && pools.depleted) {
+    const c = pickWeighted(rng, pools.depleted.filter((x) => eligible(x, state, yi, world)), state, yi);
     if (c) return { card: c, source: 'mandatory' };
   }
   if (state.flags._partner_loss_pending) {

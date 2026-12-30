@@ -51,7 +51,8 @@ describe('錢用完以後的日子', () => {
           for (const o of opts) {
             if (o.disabled) {
               disabled++;
-              expect(fam.kids).toBe(false);
+              // 一次花的錢有兒女可以借；每年都要付的（看護、安養中心）付不起就不能選，有兒女也一樣
+              if (fam.kids) expect(o.perYear, `${s.pending.eventId}/${o.id}`).toBeGreaterThan(0);
               expect(() => g.choose(o.id)).toThrow(/not affordable/);
             }
           }

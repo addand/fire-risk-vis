@@ -32,6 +32,28 @@ export function axes(g, x, y, w, h, { xLabel = '歲', yLabel = '萬' } = {}) {
   ya.append('text').attr('class', 'axis-label').attr('x', 0).attr('y', -4).attr('text-anchor', 'start').attr('dx', -40).text(yLabel);
 }
 
+/**
+ * 自己的資產線：退休那年年初一個點，之後每一年年底一個點（畫在下一個年齡上），值是淨資產（存款 − 欠款）。
+ * 和引擎的 assetLine 同一個規則；點數 = 年數 + 1。
+ */
+export function ownLine(hist = []) {
+  if (!hist.length) return [];
+  const pts = [{ age: hist[0].age, assets: hist[0].start ? hist[0].start.assets : hist[0].assets, yearIndex: -1 }];
+  for (const d of hist) pts.push({ age: d.age + 1, assets: d.net ?? d.assets, yearIndex: d.yearIndex, stockReturn: d.stockReturn });
+  return pts;
+}
+
+/** 資產軸的下限：有欠款時往下延伸到最低的淨資產。 */
+export function assetMin(values = []) {
+  const lo = d3.min(values) ?? 0;
+  return lo < 0 ? lo * 1.15 : 0;
+}
+
+/** 欠款的那一段：0 的那條線。 */
+export function zeroLine(g, y, w) {
+  if (y.domain()[0] < 0) g.append('line').attr('class', 'zero-line').attr('x1', 0).attr('x2', w).attr('y1', y(0)).attr('y2', y(0));
+}
+
 /** Upper bound for an asset axis that keeps the band readable (outliers get clipped). */
 export function assetMax(band, extra = []) {
   const p90 = d3.max(band || [], (d) => d.p90) || 0;

@@ -54,7 +54,11 @@ export const ASSUMPTIONS = Object.freeze({
     medicalLowHealthMult: a(2, '健康低於 40 醫療開銷翻倍'),
     lowHealthLine: a(40, '醫療翻倍的健康門檻'),
     insuranceMult: a(0.7, '有醫療或長照保險：醫療與照顧開銷打 7 折'),
-    care: a({ aide: 36, facility: 42, family: 0 }, '照顧開銷（萬／年）：看護 36、安養中心 42、家人照顧 0'),
+    care: a(
+      { aide: 36, facility: 42, family: 0, ltc: 2.2 },
+      '照顧開銷（萬／年）：看護 36、安養中心 42、家人照顧 0；錢用完後申請長照 2.0 居家服務 2.2',
+      '長照 2.0：照顧及專業服務每月給付額度 10,020～36,180 元（依失能等級），一般戶自付 16%、中低收入戶 5%、低收入戶免自付（衛福部〈長照2.0懶人包〉）。錢用完的人算中低收入戶，用最高額度 36,180 元 × 12 × 5% ≈ 2.2 萬',
+    ),
     loanFromForm: a(true, '房貸：照你填的月繳付到剩下的年數結束，之後就不用付；月繳是固定金額，換成今天的錢每年依通膨縮水', '財富往前推算會算進繳完的那一年'),
     premiumYearly: a(true, '醫療或長照保險：每年照你填的保費繳（固定金額，換成今天的錢每年依通膨縮水），有繳才有醫療和照顧 7 折'),
     ltcOnCpi: a(true, '長照費只跟一般通膨走，不另外加醫療通膨'),
@@ -69,7 +73,7 @@ export const ASSUMPTIONS = Object.freeze({
     happinessFactor: a(0.01, '幸福倍率 = clamp(1 − 0.01 × (幸福 − 50), 0.5, 1.5)，乘在自然衰退上'),
     noiseMin: a(-2, '每年隨機 −2 到 +1（整數）'),
     noiseMax: a(1, ''),
-    careDecayMult: a({ aide: 0.5, facility: 0.7, family: 1 }, '照顧方式改變健康衰退：看護減半、安養中心 ×0.7、家人照顧不變'),
+    careDecayMult: a({ aide: 0.5, facility: 0.7, family: 1, ltc: 0.8 }, '照顧方式改變健康衰退：看護減半、安養中心 ×0.7、長照 2.0 居家服務 ×0.8、家人照顧不變'),
     careLine: a(25, '健康低於 25 且還沒有照顧安排：觸發照顧大事件'),
   }),
   happiness: Object.freeze({
@@ -86,7 +90,8 @@ export const ASSUMPTIONS = Object.freeze({
   wealth: Object.freeze({
     perYear: a(4, '財富 = 還能撐的年數 × 4，最高 100', '往前逐年推算淨現金流，不假設報酬（實質 0%）；勞保開始、貸款還完都算進去'),
     horizon: a(25, '推算 25 年（滿分）；未來收入每年都夠支出就是 100'),
-    moneyLowLine: a(20, '財富低於 20：觸發資產見底大事件（每局一次）'),
+    moneyLowLine: a(20, '財富低於 20（照現在的花法撐不到 5 年）：觸發收支吃緊大事件（每局一次）'),
+    depletedMonths: a(6, '存款只剩 6 個月的開銷（但還沒用完）：觸發存款只剩半年大事件（每局一次）'),
   }),
   // 錢用完以後（Alex 2026-12-30 選了三種都做）：缺口照實記，要付代價；選項看錢包；有安全網事件
   broke: Object.freeze({
@@ -95,6 +100,13 @@ export const ASSUMPTIONS = Object.freeze({
     pocketShare: a(0.05, '錢用完後，零用錢 = 一年收入的 5%；選項花費在存款加零用錢以內才付得起'),
     borrowHappiness: a(-2, '錢不夠、跟孩子借錢那次幸福 −2'),
     repayShare: a(0.2, '欠家人的錢，之後有存款時每年最多還存款的 20%'),
+    basicMonthly: a(
+      15515,
+      '錢不夠時先砍非必要的生活費，砍到基本生活費為止：每人每月 15,515 元（另一半在就算兩人）',
+      '115 年度臺灣省最低生活費每人每月 15,515 元（各直轄市、縣市最低生活費及不動產限額，臺北市政府社會局公告）',
+    ),
+    debtHappinessAtFull: a(4, '連基本開銷都要借錢：借的比例 × 4 = 幸福每年多掉的點數'),
+    recurringYears: a(3, '每年都要付的費用（看護、安養中心、開銷變多）：存款加零用錢要付得起 3 年才能選'),
   }),
   life: Object.freeze({
     table: a('tw114', '壽命只看台灣 114 年生命表（男女平均）；開局逐年擲骰決定死亡年齡', '從退休年齡起算；第一版健康不改壽命'),

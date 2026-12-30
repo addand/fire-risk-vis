@@ -40,7 +40,8 @@ export function settleInfo(entry, { decision = false } = {}) {
   const life = total - market;
   const stock = entry.stockReturn || 0;
   const pct = Math.round(stock * 100);
-  const noStock = !(start > 0) || (Math.abs(market) < 1e-9 && entry.assets <= 0);
+  // 付完支出就沒有錢可以投資：市場損益是 0
+  const noStock = Math.abs(market) < 1e-9 && Math.abs(stock) > 0.005;
   const dir = pct > 0 ? 'up' : pct < 0 ? 'down' : 'flat';
   return {
     yearIndex: entry.yearIndex,

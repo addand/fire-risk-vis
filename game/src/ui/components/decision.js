@@ -9,6 +9,12 @@ function textOf(t) {
   return t ?? '';
 }
 
+/** 付不起的選項寫出要多少錢：每年都要付的寫每年多少（Alex 2026-12-30：0 萬還能請看護）。 */
+export function walletShortText(opt) {
+  if (opt.perYear > 0) return `錢不夠（每年要 ${Math.round(opt.perYear)} 萬）`;
+  return `錢不夠（要 ${Math.round(opt.cost)} 萬）`;
+}
+
 function optionButton(opt, onChoose, disabled) {
   return h(
     'button',
@@ -21,7 +27,7 @@ function optionButton(opt, onChoose, disabled) {
       disabled: disabled || opt.disabled || undefined,
       on: { click: () => onChoose(opt.id) },
     },
-    h('span', { class: 'option-label' }, opt.label, opt.disabled ? h('span', { class: 'wallet-tag', testid: 'wallet-short' }, `錢不夠（要 ${Math.round(opt.cost)} 萬）`) : null),
+    h('span', { class: 'option-label' }, opt.label, opt.disabled ? h('span', { class: 'wallet-tag', testid: 'wallet-short' }, walletShortText(opt)) : null),
     hintDots(opt.hints),
   );
 }

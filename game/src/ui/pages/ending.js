@@ -101,7 +101,7 @@ export function renderEnding(root, { state, lives, band, names, getWhatIf, event
     section('ending-reveal-chart', '揭曉：你是哪一條線', reveal, h('p', { class: 'quiet small' }, '紅線是你，灰線是其他 99 個平行的你。')),
     h('p', { class: 'fold-note' }, '往下看：為什麼是這個結局'),
     section('ending-sankey', '一生的錢從哪來、去了哪', sankey),
-    section('ending-scatter', '運氣：退休頭 10 年的報酬', h('p', { class: 'scatter-caption' }), scatter),
+    section('ending-scatter', '運氣：退休頭 10 年的大盤報酬', h('p', { class: 'scatter-caption' }), scatter),
     section('ending-whatif', '如果當初', whatIfNode),
     section('ending-decisions', '你做過的決定', decisionsRecap(state, eventTitle)),
     buttons,

@@ -2632,7 +2632,8 @@
       "trigger": "mandatory",
       "conditions": {
         "kids": true,
-        "care": false
+        "care": false,
+        "moneyOut": false
       },
       "once": true,
       "tags": [
@@ -2775,7 +2776,8 @@
         "kids": false,
         "partner": true,
         "care": false,
-        "partnerAlive": true
+        "partnerAlive": true,
+        "moneyOut": false
       },
       "once": true,
       "tags": [
@@ -2921,7 +2923,8 @@
       "conditions": {
         "kids": false,
         "care": false,
-        "partnerAlive": false
+        "partnerAlive": false,
+        "moneyOut": false
       },
       "once": true,
       "tags": [
@@ -3058,8 +3061,139 @@
       ]
     },
     {
+      "id": "care_needed_broke",
+      "title": "需要照顧了",
+      "text": "你發現自己爬樓梯比爬玉山還喘，洗澡、出門都開始需要有人在旁邊。可是存款已經用完了，請看護、住安養中心都要錢。社工說，可以先申請長照 2.0。",
+      "severity": "big",
+      "rarity": "common",
+      "trigger": "mandatory",
+      "conditions": {
+        "care": false,
+        "moneyOut": true
+      },
+      "once": true,
+      "tags": [
+        "care",
+        "health"
+      ],
+      "source": "official",
+      "options": [
+        {
+          "id": "ltc",
+          "label": "申請長照 2.0 居家服務，政府幫忙出大部分",
+          "effects": [
+            {
+              "type": "care",
+              "mode": "ltc"
+            }
+          ],
+          "resultText": "錢用完以後你被核定為中低收入戶，長照 2.0 的居家服務自付 5%，一年大約 2 萬。照服員每週來幾次，幫你洗澡、陪你去公園走一圈。",
+          "dice": {
+            "p": 0.4,
+            "stake": "和照服員聊得來",
+            "success": {
+              "text": "照服員每次來都帶一個新的笑話，你開始期待星期二。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": 6
+                }
+              ]
+            },
+            "fail": {
+              "text": "照服員來去匆匆，其他時間家裡很安靜。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": -4
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "family",
+          "label": "請家人和老朋友輪流照應，不花錢",
+          "effects": [
+            {
+              "type": "care",
+              "mode": "family"
+            }
+          ],
+          "resultText": "你沒有多花照顧費用，家人和老朋友排了班，輪流來看你。",
+          "dice": {
+            "p": 0.5,
+            "stake": "大家常來陪你",
+            "success": {
+              "text": "大家來得比你想的勤，有人帶菜、有人帶棋盤。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": 8
+                }
+              ]
+            },
+            "fail": {
+              "text": "大家都有自己的日子要過，有些晚上特別安靜。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": -10
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "aide",
+          "label": "請一位看護，她比親戚還常來看你",
+          "effects": [
+            {
+              "type": "care",
+              "mode": "aide"
+            },
+            {
+              "type": "timed",
+              "target": "healthDecayMult",
+              "amount": 0.5,
+              "years": 5
+            }
+          ],
+          "resultText": "你請了一位看護，每年照顧費用大約 36 萬（有保險會少一些）。她每天幫你量血壓，順便跟你一起看八點檔。",
+          "dice": {
+            "p": 0.2,
+            "stake": "和看護變成知己",
+            "success": {
+              "text": "你們追同一齣劇追到哭，她變成你最懂你的人。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": 10
+                }
+              ]
+            },
+            "fail": {
+              "text": "你們相處得客客氣氣，日子規律地往前走。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": -2
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
       "id": "money_low_own",
-      "title": "資產見底",
+      "title": "收支吃緊",
       "text": "存款剩 {assets} 萬。照現在的花法，扣掉勞保，大約只夠再撐 {runway} 年。你的存摺開始比你的皺紋還薄。",
       "severity": "big",
       "rarity": "common",
@@ -3200,7 +3334,7 @@
     },
     {
       "id": "money_low_rent",
-      "title": "資產見底",
+      "title": "收支吃緊",
       "text": "存款剩 {assets} 萬。照現在的花法，扣掉勞保，大約只夠再撐 {runway} 年，房租是每個月最先扣掉的那一筆。",
       "severity": "big",
       "rarity": "common",
@@ -3352,7 +3486,7 @@
     },
     {
       "id": "money_low_family",
-      "title": "資產見底",
+      "title": "收支吃緊",
       "text": "存款剩 {assets} 萬。照現在的花法，扣掉勞保，大約只夠再撐 {runway} 年，你開始注意家裡誰在付水電。",
       "severity": "big",
       "rarity": "common",
@@ -3489,6 +3623,74 @@
               ]
             }
           }
+        }
+      ]
+    },
+    {
+      "id": "money_depleted",
+      "title": "存款只剩半年",
+      "text": "存款只剩 {assets} 萬，照現在的花法大約只夠再過半年。銀行的簡訊越來越短，你開始在晚上算數字。",
+      "severity": "big",
+      "rarity": "common",
+      "trigger": "mandatory",
+      "conditions": {},
+      "once": true,
+      "tags": [
+        "depleted",
+        "money"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "cut",
+          "label": "把開銷砍到只剩基本生活，先撐下去",
+          "effects": [
+            {
+              "type": "ongoing",
+              "target": "annualSpendPct",
+              "amount": -0.25
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -5
+            }
+          ],
+          "resultText": "你每年的開銷砍掉四分之一。冷氣只開晚上，聚餐一律說下次。"
+        },
+        {
+          "id": "welfare",
+          "label": "去區公所問有沒有補助",
+          "effects": [
+            {
+              "type": "flag",
+              "flag": "asked_welfare",
+              "value": true
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -1
+            }
+          ],
+          "resultText": "承辦人說，存款用完以後可以申請中低收入老人生活津貼，到時候帶著存摺和戶籍謄本來。你把號碼牌收進皮夾。"
+        },
+        {
+          "id": "sell",
+          "label": "把金飾和收藏拿去賣",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": 8
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -4
+            }
+          ],
+          "resultText": "你把結婚時的金飾和一櫃子的郵票拿去賣，換到大約 8 萬。走出銀樓的時候，手上空空的。"
         }
       ]
     },
@@ -8229,7 +8431,8 @@
         "max": {
           "assets": 1
         },
-        "minAge": 65
+        "minAge": 65,
+        "deficit": true
       },
       "tags": [
         "rescue",
@@ -8323,7 +8526,8 @@
         "moneyOut": true,
         "max": {
           "assets": 1
-        }
+        },
+        "deficit": true
       },
       "tags": [
         "rescue",
@@ -8397,7 +8601,8 @@
         },
         "notFlags": [
           "moved_small_house"
-        ]
+        ],
+        "deficit": true
       },
       "tags": [
         "rescue",

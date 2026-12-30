@@ -40,6 +40,7 @@ export function loadLibrary(raw) {
       threshold: events.filter((e) => e.trigger === 'threshold'),
       care: events.filter((e) => e.trigger === 'mandatory' && hasTag(e, 'care')),
       moneyLow: events.filter((e) => e.trigger === 'mandatory' && hasTag(e, 'money_low')),
+      depleted: events.filter((e) => e.trigger === 'mandatory' && hasTag(e, 'depleted')),
       partnerLoss: events.filter((e) => e.trigger === 'mandatory' && hasTag(e, 'partner_loss')),
     },
   };

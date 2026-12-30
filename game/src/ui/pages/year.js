@@ -37,6 +37,8 @@ export function createYearPage(root, { band, handlers }) {
   const bondEl = h('span', { testid: 'year-bond' });
   const cashEl = h('span', { testid: 'year-cash' });
   const cashWrap = h('span', { class: 'mix-cash' }, '・現金 ', cashEl);
+  const debtEl = h('span', { testid: 'year-debt' });
+  const debtWrap = h('span', { class: 'mix-debt' }, '・欠款 ', debtEl);
   const mixStock = h('span', { class: 'mix-seg mix-stock' });
   const mixBond = h('span', { class: 'mix-seg mix-bond' });
   const mixCash = h('span', { class: 'mix-seg mix-cashseg' });
@@ -75,7 +77,7 @@ export function createYearPage(root, { band, handlers }) {
         settleBar,
         h('p', { class: 'meta-line' }, calEl, ' 年・', codeEl, beatEl),
         h('p', { class: 'meta-line family' }, familyEl),
-        h('div', { class: 'mix-line' }, mixBar, h('span', { class: 'mix-text' }, '股票 ', stockEl, '・債券 ', bondEl, cashWrap)),
+        h('div', { class: 'mix-line' }, mixBar, h('span', { class: 'mix-text' }, '股票 ', stockEl, '・債券 ', bondEl, cashWrap, debtWrap)),
       ),
       h('div', { class: 'controls', role: 'toolbar', 'aria-label': '播放速度' }, pauseBtn, speedBtns, nextBtn),
       stopNote,
@@ -211,6 +213,9 @@ export function createYearPage(root, { band, handlers }) {
     const cs = state.cashShare ?? Math.max(0, 1 - st - bd);
     const shares = { st, bd, cs };
     cashWrap.hidden = !(cs > 0.001);
+    const debt = state.familyDebt || 0;
+    debtWrap.hidden = !(debt > 0.5);
+    debtEl.textContent = wan(debt);
     mixStock.style.width = `${st * 100}%`;
     mixBond.style.width = `${bd * 100}%`;
     mixCash.style.width = `${cs * 100}%`;
