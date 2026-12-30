@@ -67,7 +67,7 @@ export function renderEnding(root, { state, lives, band, names, getWhatIf, event
       '・',
       h('span', {}, state.codename),
     ),
-    h('p', { class: 'ending-ages' }, `${state.inputs.retireAge} 歲退休・${ending.deathAge ?? '?'} 歲離開`),
+    h('p', { class: 'ending-ages', testid: 'ending-ages', 'data-cause': ending.deathCause || 'table' }, `${state.inputs.retireAge} 歲退休・${ending.deathAge ?? '?'} 歲離開${ending.deathCause === 'health' ? '（健康耗盡）' : ''}`),
     h('p', { class: 'ending-type', testid: 'ending-type', 'data-type': type }, ending.name || names[type] || type),
     h('p', { class: 'ending-reflection', testid: 'ending-reflection' }, ending.reflection || ''),
     averageBars(ending.averages),
