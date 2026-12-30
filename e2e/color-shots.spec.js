@@ -16,7 +16,7 @@ async function shot(page, sel, name) {
 }
 
 test.describe('color shots', () => {
-  test.skip(({ browserName }, info) => info.project.name !== 'desktop-chromium');
+  test.beforeEach(() => test.skip(test.info().project.name !== 'desktop-chromium', 'desktop only'));
   test.use({ viewport: { width: 760, height: 1000 } });
 
   test('year screen, dice chips, settle card', async ({ page }) => {
