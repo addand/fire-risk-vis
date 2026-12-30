@@ -75,7 +75,7 @@ describe('ASSUMPTIONS 與起始狀態', () => {
 });
 
 describe('實質報酬公式', () => {
-  it('history.realReturn = (1 + 股×(美股+台股)/2 + 債×美債 + 定存×cash) ÷ (1+通膨) − 1，三者同一年份', () => {
+  it('history.realReturn = (1 + 股×(美股+台股)/2 + 債×美債 + 定存×cash − 費用) ÷ (1+通膨) − 1，三者同一年份', () => {
     const years = ctx.market;
     let checked = 0;
     for (let k = 0; k < 15; k++) {
@@ -87,7 +87,8 @@ describe('實質報酬公式', () => {
         expect(my, `history row ${JSON.stringify(h)} matches no market year (stockReturn should be (usStock+twStock)/2) — ${repro(game)}`).toBeTruthy();
         const { stockShare: s, bondShare: b, cashShare: c } = st.before;
         expect(s + b + c).toBeCloseTo(1, 9);
-        const expected = (1 + s * (my.usStock + my.twStock) / 2 + b * my.usBond + c * my.cash) / (1 + my.inflation) - 1;
+        const fee = ctx.engine.ASSUMPTIONS.market.feePct.value / 100;
+        const expected = (1 + s * (my.usStock + my.twStock) / 2 + b * my.usBond + c * my.cash - fee) / (1 + my.inflation) - 1;
         expect(h.realReturn).toBeCloseTo(expected, 9);
         checked++;
       }
