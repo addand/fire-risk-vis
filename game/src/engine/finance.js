@@ -101,3 +101,33 @@ export function wealthScore(state, fromAge, fromYi) {
   const y = yearsOfRunway(state, fromAge, fromYi);
   return clamp(y * V.wealth.perYear, 0, 100);
 }
+
+export const LIFESTYLES = ['frugal', 'normal', 'comfortable'];
+export const LIFESTYLE_LABELS = { frugal: '精打細算', normal: '一般', comfortable: '寬裕' };
+
+/**
+ * 生活等級（只影響文字）：今年的生活花費（不含房租、房貸、保險、醫療）÷（每人參考花費 × 人數）。
+ * 人數 = 1 + 伴侶（還在的話）。
+ */
+export function lifestyleRatio(state) {
+  const L = V.spending.lifestyle;
+  const rent = state.inputs.home === 'rent' ? ((state.inputs.rentMonthly || 0) * 12) / 10000 : 0;
+  const mult = Math.max(0, 1 + timedSum(state, 'annualSpendPct', state.yearIndex));
+  let living = Math.max(0, state.annualSpend - rent) * mult;
+  // 錢用完之後，支出被壓到收入以內，日子也跟著變緊
+  if (state.moneyOutAge !== null && state.moneyOutAge !== undefined && state.assets <= 0) {
+    const sp = spendingFor(state, state.age, state.yearIndex);
+    const inc = incomeFor(state, state.age, state.yearIndex);
+    if (sp.total > 0 && inc.total < sp.total) living *= inc.total / sp.total;
+  }
+  const persons = 1 + (state.family && state.family.partner && state.family.partnerAlive ? 1 : 0);
+  return living / (L.perPerson * persons);
+}
+
+export function lifestyleOf(state) {
+  const L = V.spending.lifestyle;
+  const ratio = lifestyleRatio(state);
+  if (ratio < L.frugalBelow) return 'frugal';
+  if (ratio > L.comfortableAbove) return 'comfortable';
+  return 'normal';
+}

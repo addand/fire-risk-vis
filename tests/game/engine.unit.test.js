@@ -263,16 +263,29 @@ describe('壽命：只看生命表，開局決定', () => {
   });
 });
 
-describe('幸福：每年往 50 拉回差距的 15%', () => {
-  it('乾淨年份 h₁ = h₀ + 0.15 × (50 − h₀)', () => {
+describe('幸福：每年往花費決定的目標拉回差距的 15%', () => {
+  it('目標 = 50 + 10 × log2(花費比)，夾在 40–60', () => {
+    const g = (spend, partner) => ctx.engine.createGame({ inputs: { ...DEFAULT_INPUTS, annualSpend: spend, partner, kids: false }, seed: 3, library: ctx.library, market: ctx.market }).getState();
+    expect(ctx.engine.happinessTarget(g(64.8, true))).toBeCloseTo(50, 6);
+    expect(ctx.engine.happinessTarget(g(32.4, true))).toBeCloseTo(40, 6);
+    expect(ctx.engine.happinessTarget(g(64.8, false))).toBeCloseTo(60, 6);
+    expect(ctx.engine.happinessTarget(g(500, true))).toBe(60);
+    expect(ctx.engine.happinessTarget(g(6, true))).toBe(40);
+    // 錢越多加得越少：多花一倍只加 10
+    expect(ctx.engine.happinessTarget(g(48, true))).toBeLessThan(50);
+  });
+
+  it('乾淨年份 h₁ = h₀ + 0.15 × (目標 − h₀)', () => {
     let checked = 0;
     for (let k = 0; k < 40; k++) {
       const { steps, game } = play(seedFor(700, k), DEFAULT_INPUTS, 'random');
       for (const st of steps) {
         if (!cleanYear(st, 'happiness')) continue;
         const h0 = st.before.indices.happiness, h1 = st.after.indices.happiness;
-        if (h0 < 1 || h0 > 99) continue;
-        expect(h1, `age ${st.before.age} h0=${h0} — ${repro(game)}`).toBeCloseTo(h0 + 0.15 * (50 - h0), 4);
+        if (h0 < 1 || h0 > 99 || st.before.assets <= 0 || st.after.assets <= 0) continue;
+        if (st.before.family.partnerAlive !== st.after.family.partnerAlive) continue;
+        const t = ctx.engine.happinessTarget(st.before);
+        expect(h1, `age ${st.before.age} h0=${h0} — ${repro(game)}`).toBeCloseTo(h0 + 0.15 * (t - h0), 4);
         checked++;
       }
     }

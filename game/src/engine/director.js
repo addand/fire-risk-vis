@@ -1,3 +1,4 @@
+import { lifestyleOf } from './finance.js';
 /**
  * 事件導演（SPEC §6 步驟 5–9）。
  *
@@ -27,6 +28,13 @@ import { portfolioName } from './market.js';
 import { weightedIndex } from './streams.js';
 
 /** 依年齡挑事件文字。 */
+/** 依生活等級挑版本：obj[field + 'ByLifestyle'][等級] 有就用它，否則用 obj[field]。 */
+export function byLifestyle(obj, field, state) {
+  const v = obj && obj[`${field}ByLifestyle`];
+  const k = state.lifestyle ?? lifestyleOf(state);
+  return v && v[k] !== undefined ? v[k] : obj[field];
+}
+
 export function textFor(text, age) {
   if (typeof text === 'string') return text;
   const keys = Object.keys(text).map(Number).sort((a, b) => a - b);
@@ -62,6 +70,7 @@ export function checkConditions(c, state, card, world) {
   if (c.partnerAlive !== undefined && (state.family.partner && state.family.partnerAlive) !== c.partnerAlive) return false;
   if (c.portfolio !== undefined && !c.portfolio.includes(portfolioName(state.stockShare))) return false;
   if (c.insurance !== undefined && state.inputs.insurance !== c.insurance) return false;
+  if (c.lifestyle !== undefined && !c.lifestyle.includes(state.lifestyle ?? lifestyleOf(state))) return false;
   const val = (k) => (k === 'assets' ? state.assets : state.indices[k]);
   if (c.min) for (const k of Object.keys(c.min)) if (!(val(k) >= c.min[k])) return false;
   if (c.max) for (const k of Object.keys(c.max)) if (!(val(k) <= c.max[k])) return false;
@@ -252,7 +261,8 @@ export function pickGray(state, lib, rng, world) {
   const stage = stageOf(state.age);
   const pool = lib.gray.filter((l) => l.stages.includes(stage) && checkConditions(l.conditions, state, null, world));
   if (pool.length === 0) return null;
-  const w = pool.map((l) => (l.kind === 'callback' ? 2 : 1) / (1 + 4 * (state.grayUsed[l.id] || 0)));
+  // callback 類 ×2；依生活等級寫的灰字 ×2，讓花費和文字對得起來
+  const w = pool.map((l) => ((l.kind === 'callback' ? 2 : 1) * (l.conditions && l.conditions.lifestyle ? 2 : 1)) / (1 + 4 * (state.grayUsed[l.id] || 0)));
   const i = weightedIndex(rng, w);
   return i < 0 ? null : pool[i];
 }

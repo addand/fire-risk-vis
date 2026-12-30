@@ -113,6 +113,8 @@ h1, h2 { line-height: 1.25; }
   .q-pair { grid-template-columns: 1fr; }
 }
 
+.log-spend { display: block; font-size: 12px; color: var(--quiet); }
+
 /* Page 2 */
 .notice-card { display: flex; flex-direction: column; gap: 10px; }
 .notice-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px; border-bottom: 2px solid var(--ink); padding-bottom: 8px; }

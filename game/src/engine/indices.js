@@ -1,6 +1,6 @@
 /** 健康與幸福的每年更新。 */
 import { V, clamp, clampIndex } from './assumptions.js';
-import { timedSum } from './finance.js';
+import { timedSum, lifestyleRatio } from './finance.js';
 import { randomInt } from './streams.js';
 
 export function naturalDecay(age) {
@@ -26,10 +26,17 @@ export function updateHealth(state, rng, age, yi) {
   return state.indices.health - before;
 }
 
-/** 第 yi 年的幸福更新：往 50 拉回 15%，加限時效果。 */
+/** 幸福拉回的目標：50 + 10 × log2(花費比)，夾在 40–60。 */
+export function happinessTarget(state) {
+  const T = V.happiness.spendTarget;
+  const r = Math.max(1e-6, lifestyleRatio(state));
+  return clamp(T.base + T.perDoubling * Math.log2(r), T.min, T.max);
+}
+
+/** 第 yi 年的幸福更新：往花費決定的目標拉回 15%，加限時效果。 */
 export function updateHappiness(state, yi) {
   const before = state.indices.happiness;
-  const next = before + (50 - before) * V.happiness.regress + timedSum(state, 'happinessPerYear', yi);
+  const next = before + (happinessTarget(state) - before) * V.happiness.regress + timedSum(state, 'happinessPerYear', yi);
   state.indices.happiness = clampIndex(next);
   return state.indices.happiness - before;
 }

@@ -37,6 +37,11 @@ export const ASSUMPTIONS = Object.freeze({
     laborRule: a('statutory', '請領年齡依出生年（60–65 歲）；早退休就等到請領年齡才開始領；年金固定實質', '年資未滿 15 年改領一次金，退休當年加進資產'),
   }),
   spending: Object.freeze({
+    lifestyle: a(
+      { perPerson: 32.4, frugalBelow: 0.8, comfortableAbove: 1.25 },
+      '生活等級：年花費（不含房租、房貸、保險）和台灣高齡家庭比，每人一年約 32.4 萬；低於 0.8 倍是精打細算，高於 1.25 倍是寬裕',
+      '主計總處 2023 年家庭收支調查：經濟戶長 65 歲以上家庭平均每戶消費支出 62.2 萬、每戶 1.92 人。該數字含住宅服務，遊戲的年花費不含房租房貸，所以分界偏向精打細算；人數 = 你 + 伴侶（還在的話）。等級本身只換文字；花費比例另外決定幸福拉回的目標（見 happiness.spendTarget）',
+    ),
     defaultRentMonthly: a(15000, '沒填租金時的預設：每月 15,000 元'),
     rentFromForm: a(true, '租屋：你填的月租金加在生活開銷上，跟著通膨漲（金額都是今天的錢）'),
     familyHome: a(true, '和家人同住：不用付房租，也沒有房貸'),
@@ -66,7 +71,12 @@ export const ASSUMPTIONS = Object.freeze({
   }),
   happiness: Object.freeze({
     start: a(70, '退休時幸福 70（剛退休的蜜月期）'),
-    regress: a(0.15, '每年往 50 拉回差距的 15%'),
+    regress: a(0.15, '每年往目標拉回差距的 15%'),
+    spendTarget: a(
+      { base: 50, perDoubling: 10, min: 40, max: 60 },
+      '幸福拉回的目標跟著花費走：和台灣高齡家庭一樣的花費是 50，花費每多一倍 +10、每少一半 −10，最低 40、最高 60',
+      '用對數讓錢越多加得越少；花費的算法和生活等級相同（不含房租、房貸、保險，人數 = 你 + 伴侶），錢用完後依實際能花的錢算',
+    ),
     enjoyDecay: a(0.7, '同一種享受重複選，幸福正效果乘 0.7 的次方'),
     partnerLoss: a(-10, '老伴離開那年幸福 −10（事件庫沒有 partner_loss 事件時的預設）'),
   }),
