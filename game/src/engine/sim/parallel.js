@@ -148,3 +148,30 @@ export function whatIf(record, { library, market }) {
   }
   return best;
 }
+
+/**
+ * 錢能撐到幾歲（結局頁的教育段）：同一個種子（市場、壽命、骰子都一樣）重跑三次——
+ * 照你的條件、每年少花 10%、晚兩年退休。遇到同一年的同一件事照你原本的選擇，其他用中性選法。
+ * 晚兩年退休假設這兩年收支打平、資產不變（遊戲不知道你上班時存多少）。
+ * @returns {{mine, spendLess, retireLater}} 每個都是 { moneyOutAge, endAge, cause }
+ */
+export function moneyLasts(record, { library, market, spendCut = 0.1, laterYears = 2 } = {}) {
+  const map = new Map(record.choices.map((c) => [`${c.yearIndex}|${c.eventId}`, c.optionId]));
+  const run = (inputs) => {
+    const game = createGame({ inputs, seed: record.seed, library, market });
+    const bot = (s, pending, card) => {
+      const rec = map.get(`${pending.yearIndex}|${pending.eventId}`);
+      if (rec && pending.options.some((o) => o.id === rec && !o.disabled)) return rec;
+      return BOTS.neutral(s, pending, card);
+    };
+    const st = runToEndInternal(game, bot);
+    return { moneyOutAge: st.moneyOutAge, endAge: st.fate.deathAge, cause: st.fate.cause || 'table' };
+  };
+  const base = { ...record.inputs };
+  const later = Math.min(80, base.retireAge + laterYears);
+  return {
+    mine: run(base),
+    spendLess: { ...run({ ...base, annualSpend: Math.round(base.annualSpend * (1 - spendCut) * 10) / 10 }), cut: spendCut },
+    retireLater: { ...run({ ...base, retireAge: later }), years: later - base.retireAge },
+  };
+}

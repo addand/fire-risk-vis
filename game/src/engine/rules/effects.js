@@ -160,6 +160,17 @@ function applyOne(state, e, ctx) {
     case 'text':
       ctx.notes.push(e.text);
       break;
+    case 'loan': {
+      // 求生模式跟孩子借的錢：進存款，同時記成欠款（桑基圖左邊的「借來的錢」）
+      const amt = Math.max(0, e.amount || 0);
+      if (amt <= 0) break;
+      state.assets += amt;
+      state.familyDebt = (state.familyDebt || 0) + amt;
+      state.flows.in.borrowed = (state.flows.in.borrowed || 0) + amt;
+      ctx.money += amt;
+      ctx.notes.push(`跟孩子借了 ${Math.round(amt * 10) / 10} 萬，記成欠款。`);
+      break;
+    }
     default:
       break;
   }

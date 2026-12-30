@@ -44,7 +44,11 @@ export function moneyOutlivedYears(state) {
   return Math.round(yearsOfRunway(state, death + 1, state.yearIndex + 1, 50));
 }
 
-function reflectionText(story, n) {
+function reflectionText(story, n, state) {
+  if (state && state.fate.cause === 'bankrupt') {
+    const later = (state.fate.tableDeathAge ?? state.fate.deathAge) - state.fate.deathAge;
+    return later > 0 ? `你 ${state.fate.deathAge} 歲把錢和退路都用完了，之後大約 ${later} 年要靠別人照顧` : `你 ${state.fate.deathAge} 歲把錢和退路都用完了`;
+  }
   const r = (story && story.reflections) || {};
   if (n > 0) return fillTemplate(r.moneyOutlived || '你的錢比你多活了 {n} 年', { n });
   if (n < 0) return fillTemplate(r.youOutlived || '你比你的錢多活了 {n} 年', { n: -n });
@@ -93,26 +97,51 @@ export function lifeStory(state, lib, type) {
     const s = fillTemplate(l, { age: state.inputs.retireAge, n: state.fate.deathAge - state.inputs.retireAge });
     if (!/\{\w+\}/.test(s) && !out.includes(s)) out.push(s);
   }
-  if (state.fate.cause === 'health') out.unshift(`你在 ${state.fate.deathAge} 歲那年，健康先用完了。錢和日子都還在，身體已經走不動了。`);
-  if (out.length < 3) out.push(`你在 ${state.inputs.retireAge} 歲退休，走到了 ${state.fate.deathAge} 歲。`);
+  if (state.fate.cause === 'health') out.unshift(`你在 ${state.fate.deathAge} 歲因為${state.fate.disease || '重病'}過世，健康比錢先用完。`);
+  if (state.fate.cause === 'bankrupt') out.unshift(`你在 ${state.moneyOutAge ?? state.fate.deathAge} 歲把存款用完，${state.fate.deathAge} 歲時欠款超過上限，打工、借錢、補助這些路也都走過了。`);
+  if (out.length < 3) out.push(state.fate.cause === 'bankrupt' ? `你在 ${state.inputs.retireAge} 歲退休，${state.fate.deathAge} 歲起靠別人過日子。` : `你在 ${state.inputs.retireAge} 歲退休，${state.fate.deathAge} 歲過世。`);
   if (out.length < 3) out.push(`這一路上你做了 ${state.decisions.length} 個決定。`);
   if (out.length < 3) out.push('平凡的日子，也是一輩子。');
   return out.slice(0, 4);
 }
 
+/**
+ * 錢用完之後的日子（結局頁的教育段）：從錢用完那年起到最後，平均每個月能花多少（萬，實質）。
+ * 沒用完錢就回傳 null。
+ */
+export function afterMoneyOut(state) {
+  if (state.moneyOutAge === null) return null;
+  const rows = state.history.filter((h) => h.age >= state.moneyOutAge);
+  if (!rows.length) return null;
+  const spent = rows.reduce((s, h) => s + (h.spending || 0), 0);
+  const need = rows.reduce((s, h) => s + (h.need || 0), 0);
+  const borrowed = rows.reduce((s, h) => s + (h.borrowed || 0), 0);
+  return {
+    age: state.moneyOutAge,
+    years: rows.length,
+    monthly: Math.round((spent / rows.length / 12) * 100) / 100,
+    neededMonthly: Math.round((need / rows.length / 12) * 100) / 100,
+    borrowed: Math.round(borrowed * 10) / 10,
+    debt: Math.round((state.familyDebt || 0) * 10) / 10,
+  };
+}
+
 export function computeEnding(state, lib) {
   const averages = lifetimeAverages(state);
-  const type = endingType(averages);
+  const type = state.fate.cause === 'bankrupt' ? 'dependent' : endingType(averages);
   const n = moneyOutlivedYears(state);
   const name = (lib.story && lib.story.endings && lib.story.endings[type] && lib.story.endings[type].name) || ENDING_NAMES[type];
   return {
     type,
     name,
-    reflection: reflectionText(lib.story, n),
+    reflection: reflectionText(lib.story, n, state),
     story: lifeStory(state, lib, type),
     averages,
     deathAge: state.fate.deathAge,
     deathCause: state.fate.cause || 'table',
+    ...(state.fate.disease ? { disease: state.fate.disease } : {}),
+    ...(state.fate.cause === 'bankrupt' ? { tableDeathAge: state.fate.tableDeathAge } : {}),
+    afterMoneyOut: afterMoneyOut(state),
     moneyOutAge: state.moneyOutAge,
     yearsMoneyOutlived: n,
   };

@@ -41,6 +41,7 @@ export function loadLibrary(raw) {
       care: events.filter((e) => e.trigger === 'mandatory' && hasTag(e, 'care')),
       moneyLow: events.filter((e) => e.trigger === 'mandatory' && hasTag(e, 'money_low')),
       depleted: events.filter((e) => e.trigger === 'mandatory' && hasTag(e, 'depleted')),
+      lifeline: events.filter((e) => e.trigger === 'mandatory' && hasTag(e, 'lifeline')),
       partnerLoss: events.filter((e) => e.trigger === 'mandatory' && hasTag(e, 'partner_loss')),
     },
   };

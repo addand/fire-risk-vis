@@ -8,7 +8,8 @@ import { applyEffects, makeCtx } from '../rules/effects.js';
 import { selectDecision, pickGray, pruneChains, worldOf } from '../rules/director.js';
 import { round1, snap, diff } from './util.js';
 import { logEntry, callbackText } from './log.js';
-import { healthEnds } from './fate.js';
+import { healthEnds, dependEnds } from './fate.js';
+import { mustDepend, debtCap } from '../rules/survival.js';
 import { setPending, finish } from './decision.js';
 
 /**
@@ -138,7 +139,7 @@ function settleMoney(g, y) {
     });
   }
   if (moneyOutNow) {
-    logEntry(state, { kind: 'system', text: '存款歸零了。接下來靠勞保年金過日子，不夠的部分只能省下來，幸福和健康都會受影響。', marker: 'moneyOut' });
+    logEntry(state, { kind: 'system', text: '存款歸零了。接下來靠勞保年金過日子；收入不夠的那年，生活費要砍到最低，還得想辦法撐下去。', marker: 'moneyOut' });
   }
   // 換股比的回呼
   for (const d of state.delayed) {
@@ -192,7 +193,7 @@ function liveYear(g, y) {
         deltas: diff(b, snap(state)),
         money: ctx.money ? round1(ctx.money) : undefined,
       });
-      if (ctx.moneyOutNow) logEntry(state, { kind: 'system', text: '存款歸零了。接下來靠勞保年金過日子，不夠的部分只能省下來，幸福和健康都會受影響。', marker: 'moneyOut' });
+      if (ctx.moneyOutNow) logEntry(state, { kind: 'system', text: '存款歸零了。接下來靠勞保年金過日子；收入不夠的那年，生活費要砍到最低，還得想辦法撐下去。', marker: 'moneyOut' });
     }
   }
 
@@ -205,6 +206,11 @@ function liveYear(g, y) {
 function directYear(g, y) {
   const { state, library } = g;
   const { yi, my, stock, wld } = y;
+  // 求生模式撐不下去：這一年人生先結算，不再出事件（健康和壽命還沒到才算）
+  if (state.indices.health > 0.5 && y.age < state.fate.deathAge && mustDepend(state, library)) {
+    y.depend = true;
+    return;
+  }
   // 5–8. 導演
   pruneChains(state, library, yi);
   const erng = streamFor(state.seed, 'event', yi);
@@ -283,6 +289,8 @@ function recordYear(g, y, m) {
   });
   state.flows.out.remaining = state.assets;
   healthEnds(state, age);
+  // 求生模式撐不下去：欠款超過上限、救命索都用完（導演那一段已經判斷過，這一年沒有事件）
+  if (y.depend) dependEnds(state, age, state.familyDebt, debtCap(state));
   if (age >= state.fate.deathAge) {
     if (state.phase !== 'decision') finish(g);
     return; // 死亡那年不再往下一年走（有待決定就等選完再結算）

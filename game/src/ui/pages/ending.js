@@ -52,7 +52,47 @@ function decisionsRecap(state, eventTitle) {
   );
 }
 
-export function renderEnding(root, { state, lives, band, names, getWhatIf, eventTitle, handlers, fullAnalysisHref }) {
+/** 結局卡上的年齡：退休幾歲、幾歲過世（健康歸零寫死因）或幾歲起靠別人過日子。 */
+export function agesText(state, ending) {
+  const end = ending.deathAge ?? '?';
+  if (ending.deathCause === 'bankrupt') return `${state.inputs.retireAge} 歲退休・${end} 歲起靠別人過日子`;
+  if (ending.deathCause === 'health') return `${state.inputs.retireAge} 歲退休・${end} 歲因為${ending.disease || '重病'}過世`;
+  return `${state.inputs.retireAge} 歲退休・${end} 歲過世`;
+}
+
+/** 錢用完之後的日子：平均每月能花多少，以及少花一點、晚兩年退休能撐到幾歲。 */
+export function afterMoneyView(state, lasts) {
+  const a = state.ending?.afterMoneyOut;
+  if (!a) return null;
+  const wan = (x) => (x >= 1 ? `${(Math.round(x * 10) / 10).toLocaleString('en-US')} 萬` : `${Math.round(x * 10000).toLocaleString('en-US')} 元`);
+  const lastText = (r) => {
+    if (!r) return '算不出來';
+    if (r.moneyOutAge == null) return r.cause === 'health' ? `錢一直夠用，${r.endAge} 歲過世` : `錢夠用到 ${r.endAge} 歲過世`;
+    return `${r.moneyOutAge} 歲錢用完`;
+  };
+  return h(
+    'div',
+    { class: 'after-money' },
+    h(
+      'p',
+      { class: 'after-headline', testid: 'after-money-headline' },
+      `你 ${a.age} 歲錢用完，之後 ${a.years} 年平均每月只有 ${wan(a.monthly)}可以花${a.neededMonthly > a.monthly + 0.005 ? `（原本要 ${wan(a.neededMonthly)}）` : ''}。`,
+    ),
+    a.borrowed > 0.5 ? h('p', { class: 'quiet' }, `這段時間一共借了 ${Math.round(a.borrowed)} 萬${a.debt > 0.5 ? `，到最後還欠 ${Math.round(a.debt)} 萬` : ''}。`) : null,
+    lasts
+      ? h(
+          'ul',
+          { class: 'after-compare', testid: 'after-money-compare' },
+          h('li', {}, h('strong', {}, '照你這樣過：'), lastText(lasts.mine)),
+          h('li', {}, h('strong', {}, `每年少花 ${Math.round((lasts.spendLess.cut || 0.1) * 100)}%：`), lastText(lasts.spendLess)),
+          lasts.retireLater.years > 0 ? h('li', {}, h('strong', {}, `晚 ${lasts.retireLater.years} 年退休：`), lastText(lasts.retireLater)) : null,
+        )
+      : null,
+    lasts ? h('p', { class: 'quiet small' }, '同一組市場、壽命和骰子重跑；晚退休假設那兩年收支打平、資產不變。') : null,
+  );
+}
+
+export function renderEnding(root, { state, lives, band, names, getWhatIf, getMoneyLasts, eventTitle, handlers, fullAnalysisHref }) {
   const ending = state.ending || {};
   const type = ending.type || 'impermanence';
   const card = h(
@@ -67,7 +107,7 @@ export function renderEnding(root, { state, lives, band, names, getWhatIf, event
       '・',
       h('span', {}, state.codename),
     ),
-    h('p', { class: 'ending-ages', testid: 'ending-ages', 'data-cause': ending.deathCause || 'table' }, `${state.inputs.retireAge} 歲退休・${ending.deathAge ?? '?'} 歲離開${ending.deathCause === 'health' ? '（健康耗盡）' : ''}`),
+    h('p', { class: 'ending-ages', testid: 'ending-ages', 'data-cause': ending.deathCause || 'table' }, agesText(state, ending)),
     h('p', { class: 'ending-type', testid: 'ending-type', 'data-type': type }, ending.name || names[type] || type),
     h('p', { class: 'ending-reflection', testid: 'ending-reflection' }, ending.reflection || ''),
     averageBars(ending.averages),
@@ -93,6 +133,17 @@ export function renderEnding(root, { state, lives, band, names, getWhatIf, event
     console.warn('whatIf failed', err);
   }
 
+  let afterNode = null;
+  if (ending.afterMoneyOut) {
+    let lasts = null;
+    try {
+      lasts = getMoneyLasts ? getMoneyLasts() : null;
+    } catch (err) {
+      console.warn('moneyLasts failed', err);
+    }
+    afterNode = afterMoneyView(state, lasts);
+  }
+
   const page = h(
     'section',
     { class: 'page ending-page', testid: 'ending-page', 'aria-label': '結局' },
@@ -102,6 +153,7 @@ export function renderEnding(root, { state, lives, band, names, getWhatIf, event
     h('p', { class: 'fold-note' }, '往下看：為什麼是這個結局'),
     section('ending-sankey', '一生的錢從哪來、去了哪', sankey),
     section('ending-scatter', '運氣：退休頭 10 年的大盤報酬', h('p', { class: 'scatter-caption' }), scatter),
+    afterNode ? section('ending-after-money', '錢用完之後的日子', afterNode) : null,
     section('ending-whatif', '如果當初', whatIfNode),
     section('ending-decisions', '你做過的決定', decisionsRecap(state, eventTitle)),
     buttons,

@@ -11,7 +11,7 @@ import { DEFAULT_INPUTS as ENGINE_DEFAULT_INPUTS } from '../src/engine/config/de
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(HERE, '..', '..');
 
-export const ENDING_TYPES = ['full', 'poor_happy', 'rich_quiet', 'memories', 'laughing', 'long_road', 'kept_money', 'impermanence'];
+export const ENDING_TYPES = ['full', 'poor_happy', 'rich_quiet', 'memories', 'laughing', 'long_road', 'kept_money', 'impermanence', 'dependent'];
 export const MAIN_BOTS = ['random', 'frugal', 'enjoy'];
 export const INDEX_NAMES = ['wealth', 'health', 'happiness'];
 export const MAX_AGE = 110;
@@ -95,7 +95,7 @@ export function playGame({ engine, library, market, cards, seed, inputs, bot = '
     const card = cards?.get(p.eventId);
     if (cards && !card) err(`pending event ${p.eventId} not in events.json`);
     if (!Array.isArray(p.options) || p.options.length < 2) err(`pending ${p.eventId} has <2 options`);
-    const expectN = p.severity === 'small' ? 2 : 3;
+    const expectN = p.lifeline ? 4 : p.severity === 'small' ? 2 : 3;
     if (Array.isArray(p.options) && p.options.length !== expectN) err(`pending ${p.eventId} (${p.severity}) has ${p.options.length} options, expected ${expectN}`);
     for (const o of p.options || []) {
       for (const h of o.hints || []) {
@@ -115,6 +115,17 @@ export function playGame({ engine, library, market, cards, seed, inputs, bot = '
       if (card.tags.includes('money_low') && !(s.assets > line && s.indices.wealth < 20)) err(`money_low ${card.id} with assets ${s.assets.toFixed(1)} (half-year line ${line.toFixed(1)}), wealth ${s.indices.wealth.toFixed(1)}`);
       if (card.tags.includes('depleted') && !(s.assets > 0.5 && s.assets <= line + 1e-9)) err(`depleted ${card.id} with assets ${s.assets.toFixed(1)} (half-year line ${line.toFixed(1)})`);
       if (card.tags.includes('safety') && !(s.assets <= 1 && engine.inDeficit(s))) err(`safety ${card.id} with assets ${s.assets.toFixed(1)}, deficit ${engine.inDeficit(s)}`);
+      // 求生模式：救命索只在連基本開銷都要借、而且還有路可走的那年出現；走不了的路一定停用
+      if (card.tags.includes('lifeline')) {
+        if (!(s.assets <= 1 && engine.inDeficit(s))) err(`lifeline without being broke and in deficit (assets ${s.assets}, gap ${s.yearGap}, borrowed ${s.yearBorrowed})`);
+        if (!(p.options || []).some((o) => !o.disabled)) err('lifeline with no open path');
+        const at = { ...s, age: p.age };
+        for (const o of p.options || []) {
+          const lock = engine.pathLock(at, o.path);
+          if (!!lock !== !!o.locked) err(`lifeline ${o.id} lock mismatch: engine ${lock}, pending ${o.locked}`);
+          if (o.locked && !o.disabled) err(`lifeline ${o.id} locked but not disabled`);
+        }
+      }
       // 付得起檢查：能選的選項付得起，或是借錢、或是全部付不起時留下的那一個
       const room = p.wallet ? p.wallet.room : Infinity;
       for (const o of p.options || []) {
@@ -195,6 +206,21 @@ export function playGame({ engine, library, market, cards, seed, inputs, bot = '
   const line = engine.assetLine(s.history || []);
   if (line.length !== (s.history || []).length + 1) err(`assetLine has ${line.length} points for ${(s.history || []).length} years`);
   if (line.length && Math.abs(line[0].assets - (s.history[0].start?.assets ?? NaN)) > 1e-9) err('assetLine does not start at the opening assets');
+  // 救命索次數不超過上限
+  const uses = engine.lifelineUses(s);
+  const S = engine.V.survival;
+  const maxUses = { work: S.workMaxUses, family: S.familyMaxUses, aid: S.aidMaxUses, home: S.homeMaxUses };
+  for (const k of engine.LIFELINE_PATHS) if (uses[k] > maxUses[k]) err(`lifeline ${k} used ${uses[k]} times (max ${maxUses[k]})`);
+  const chosen = (s.decisions || []).filter((d) => d.eventId === 'lifeline').length;
+  if (chosen !== engine.LIFELINE_PATHS.reduce((a, k) => a + uses[k], 0)) err(`lifeline decisions ${chosen} != uses ${JSON.stringify(uses)}`);
+  // 靠別人過完下半生：欠款超過上限、救命索都用完、提早結算（不是死亡）；健康歸零的死亡有死因
+  if (s.fate?.cause === 'bankrupt') {
+    if (s.ending?.type !== 'dependent') err(`bankrupt but ending ${s.ending?.type}`);
+    if (!((s.familyDebt || 0) > engine.debtCap(s))) err(`bankrupt with debt ${s.familyDebt} <= cap ${engine.debtCap(s)}`);
+    if (engine.anyLifelineOpen(s, library)) err('bankrupt while a lifeline is still open');
+    if (!(s.fate.deathAge < s.fate.tableDeathAge)) err(`bankrupt at ${s.fate.deathAge} not before table death ${s.fate.tableDeathAge}`);
+  } else if (s.ending?.type === 'dependent') err('dependent ending without bankruptcy');
+  if (s.fate?.cause === 'health' && !s.fate.disease) err('health death without a disease');
   if (!s.ending) err('no ending');
   else {
     if (!ENDING_TYPES.includes(s.ending.type)) err(`unknown ending type ${s.ending.type}`);
@@ -204,7 +230,7 @@ export function playGame({ engine, library, market, cards, seed, inputs, bot = '
     }
     if (s.ending.deathAge !== s.fate?.deathAge) err(`ending.deathAge ${s.ending.deathAge} != fate.deathAge ${s.fate?.deathAge}`);
     const hi = (k) => s.ending.averages[k] >= 50;
-    const expectType = { 'true,true,true': 'full', 'false,true,true': 'poor_happy', 'true,true,false': 'rich_quiet', 'true,false,true': 'memories', 'false,false,true': 'laughing', 'false,true,false': 'long_road', 'true,false,false': 'kept_money', 'false,false,false': 'impermanence' }[[hi('wealth'), hi('health'), hi('happiness')].join(',')];
+    const expectType = s.fate?.cause === 'bankrupt' ? 'dependent' : { 'true,true,true': 'full', 'false,true,true': 'poor_happy', 'true,true,false': 'rich_quiet', 'true,false,true': 'memories', 'false,false,true': 'laughing', 'false,true,false': 'long_road', 'true,false,false': 'kept_money', 'false,false,false': 'impermanence' }[[hi('wealth'), hi('health'), hi('happiness')].join(',')];
     if (s.ending.averages && expectType && s.ending.type !== expectType) err(`ending type ${s.ending.type} does not match averages ${JSON.stringify(s.ending.averages)} (expected ${expectType})`);
   }
   const deathAge = s.fate?.deathAge;
@@ -243,6 +269,9 @@ export function runBatch(ctx, { seed = 42, bot = 'random', runs = 100, inputsMod
   const avg = { wealth: [], health: [], happiness: [] };
   const sev = { small: [], medium: [], big: [] };
   let moneyOut = 0;
+  let bankrupt = 0;
+  let lifelineGames = 0;
+  const lifelineUses = { work: 0, family: 0, aid: 0, home: 0 };
   for (let i = 0; i < runs; i++) {
     const s = seedFor(seed, i);
     const inputs = inputsMode === 'default' ? { ...DEFAULT_INPUTS } : engine.randomInputs(s, 2026);
@@ -270,6 +299,9 @@ export function runBatch(ctx, { seed = 42, bot = 'random', runs = 100, inputsMod
       endings[st.ending.type] = (endings[st.ending.type] || 0) + 1;
       for (const k of INDEX_NAMES) avg[k].push(st.ending.averages[k]);
     }
+    if (st.fate?.cause === 'bankrupt') bankrupt++;
+    if ((st.decisions || []).some((d) => d.eventId === 'lifeline')) lifelineGames++;
+    for (const k of Object.keys(lifelineUses)) lifelineUses[k] += st.survival?.[k] || 0;
     if (st.fate) {
       deathAges.push(st.fate.deathAge);
       tableDeathAges.push(st.fate.tableDeathAge ?? st.fate.deathAge);
@@ -294,6 +326,10 @@ export function runBatch(ctx, { seed = 42, bot = 'random', runs = 100, inputsMod
     endings,
     endingShare: Object.fromEntries(Object.entries(endings).map(([k, v]) => [k, round(v / n)])),
     moneyOutRate: round(moneyOut / n),
+    // 求生模式：遇到救命索的局、靠別人過完下半生（破產結局）的局、每條路平均用幾次
+    lifelineRate: round(lifelineGames / n),
+    bankruptRate: round(bankrupt / n),
+    lifelineUses: Object.fromEntries(Object.entries(lifelineUses).map(([k, v]) => [k, round(v / n)])),
     avgDeathAge: round(mean(deathAges), 2),
     // 生命表抽到的年齡（不受選擇影響）和健康耗盡提早離開的比例
     avgTableDeathAge: round(mean(tableDeathAges), 2),

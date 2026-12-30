@@ -17,7 +17,7 @@ export function familyText(state) {
   const f = state.family || {};
   const fl = state.flags || {};
   const parts = [];
-  if (f.partner) parts.push(f.partnerAlive ? '另一半在身邊' : '另一半已離開');
+  if (f.partner) parts.push(f.partnerAlive ? '另一半在身邊' : '另一半已過世');
   else parts.push('單身');
   parts.push(f.kids ? '有兒女' : '沒有兒女');
   if (fl.has_grandchild) parts.push('有孫子');
