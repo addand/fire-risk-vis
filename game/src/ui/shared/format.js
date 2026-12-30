@@ -89,7 +89,7 @@ export const PORTFOLIO_LABELS = {
 export const SEVERITY_LABELS = { small: '小事件', medium: '中事件', big: '大事件' };
 export const RARITY_LABELS = { common: '', uncommon: '不常見', rare: '稀有', legend: '傳說' };
 
-export const ENDING_TYPES = ['full', 'poor_happy', 'rich_quiet', 'memories', 'laughing', 'long_road', 'kept_money', 'impermanence'];
+export const ENDING_TYPES = ['full', 'poor_happy', 'rich_quiet', 'memories', 'laughing', 'long_road', 'kept_money', 'impermanence', 'dependent'];
 export const ENDING_FALLBACK_NAMES = {
   full: '圓滿的一生',
   poor_happy: '錢少笑聲多',
@@ -99,6 +99,7 @@ export const ENDING_FALLBACK_NAMES = {
   long_road: '走得很遠的路',
   kept_money: '守住了錢，少了點日子',
   impermanence: '人生無常',
+  dependent: '靠別人過完下半生',
 };
 export const ENDING_COLORS = {
   full: '#2b8a3e',
@@ -109,4 +110,5 @@ export const ENDING_COLORS = {
   long_road: '#0c8599',
   kept_money: '#6741d9',
   impermanence: '#868e96',
+  dependent: '#5c3d2e',
 };

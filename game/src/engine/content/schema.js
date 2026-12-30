@@ -15,6 +15,7 @@ export const FAMILY = ['single', 'single_kids', 'partner', 'partner_kids'];
 export const PORTFOLIOS = ['conservative', 'balanced', 'aggressive'];
 export const WORLD_TAGS = ['crash', 'boom', 'inflation'];
 export const MARKET_TAGS = ['crash', 'boom', 'inflation', 'market'];
+export const LIFELINE_PATHS = ['work', 'family', 'aid', 'home'];
 
 const EFFECT_TARGETS = {
   instant: ['happiness', 'health', 'assets', 'assetsPct'],
@@ -186,6 +187,11 @@ function validateEffect(e, where, errors, ctx) {
     case 'text':
       if (!isStr(e.text)) errors.push(`${where}: text.text must be a non-empty string`);
       break;
+    case 'loan':
+      // 金額由引擎依今年的缺口算（share = 缺口的幾成）
+      if (e.share !== undefined && (!isNum(e.share) || e.share <= 0 || e.share > 1)) errors.push(`${where}: loan.share must be within (0, 1]`);
+      if (e.amount !== undefined && (!isNum(e.amount) || e.amount < 0)) errors.push(`${where}: loan.amount must be a number >= 0`);
+      break;
     default:
       errors.push(`${where}: unknown effect type "${e.type}"`);
   }
@@ -261,7 +267,9 @@ function validateEvents(raw, errors, warnings) {
     validateConditions(ev.conditions, w, errors, { npc: ev.npc });
     const opts = Array.isArray(ev.options) ? ev.options : [];
     if (!Array.isArray(ev.options)) errors.push(`${w}: options must be an array`);
-    const want = ev.severity === 'small' ? 2 : 3;
+    // 救命索（tag lifeline）一次列出四條路：打工、跟孩子借、申請補助、以房養老
+    const isLifeline = Array.isArray(ev.tags) && ev.tags.includes('lifeline');
+    const want = isLifeline ? LIFELINE_PATHS.length : ev.severity === 'small' ? 2 : 3;
     if (SEVERITIES.includes(ev.severity) && opts.length !== want) errors.push(`${w}: ${ev.severity} event needs ${want} options, has ${opts.length}`);
     const optIds = new Set();
     const cats = new Set();
@@ -278,6 +286,8 @@ function validateEvents(raw, errors, warnings) {
       else optIds.add(o.id);
       if (!isStr(o.label)) errors.push(`${ow}: label must be a string`);
       if (o.resultText !== undefined && !isStr(o.resultText)) errors.push(`${ow}: resultText must be a string`);
+      if (isLifeline && !LIFELINE_PATHS.includes(o.path)) errors.push(`${ow}: lifeline options need path ${LIFELINE_PATHS.join('|')}`);
+      if (!isLifeline && o.path !== undefined) errors.push(`${ow}: path is only for lifeline events`);
       validateByLifestyle(o.labelByLifestyle, `${ow}.labelByLifestyle`, errors, (t, ww) => { if (!isStr(t)) errors.push(`${ww}: must be a string`); });
       validateByLifestyle(o.resultTextByLifestyle, `${ow}.resultTextByLifestyle`, errors, (t, ww) => { if (!isStr(t)) errors.push(`${ww}: must be a string`); });
       if (o.effects !== undefined && !Array.isArray(o.effects)) errors.push(`${ow}: effects must be an array`);

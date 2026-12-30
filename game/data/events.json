@@ -3695,6 +3695,203 @@
       ]
     },
     {
+      "id": "lifeline",
+      "title": "錢不夠用了，要怎麼撐下去？",
+      "text": "存款歸零，連最基本的開銷都要先欠著。日子還是要過，你得找一條路撐下去。每條路都走不了太多次。",
+      "severity": "big",
+      "rarity": "common",
+      "trigger": "mandatory",
+      "cooldown": 0,
+      "tags": [
+        "lifeline",
+        "money",
+        "rescue"
+      ],
+      "source": "official",
+      "options": [
+        {
+          "id": "work",
+          "path": "work",
+          "label": "去打工（時薪工作，做兩年）",
+          "resultText": "你在社區超市找到一份排貨的工作，一天四小時。",
+          "effects": [
+            {
+              "type": "timed",
+              "target": "extraIncome",
+              "amount": 18.8,
+              "years": 2
+            },
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": -3
+            }
+          ],
+          "dice": {
+            "p": 0.75,
+            "stake": "沒受傷",
+            "success": {
+              "text": "兩年下來腰有點痠，薪水倒是準時入帳。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": 1
+                }
+              ]
+            },
+            "fail": {
+              "text": "搬貨時閃到腰，在家躺了一個月，健康掉了一大截。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "health",
+                  "amount": -10
+                },
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": -3
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "family",
+          "path": "family",
+          "label": "開口跟孩子借錢",
+          "resultText": "你在晚餐時繞了很多個彎，才把話說出口。",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -4
+            }
+          ],
+          "dice": {
+            "p": 0.6,
+            "stake": "孩子借得出來",
+            "success": {
+              "text": "孩子沒多問，隔天就把錢轉過來了。",
+              "effects": [
+                {
+                  "type": "loan",
+                  "share": 1
+                }
+              ]
+            },
+            "fail": {
+              "text": "孩子手頭也緊，只湊得出一半。",
+              "effects": [
+                {
+                  "type": "loan",
+                  "share": 0.5
+                },
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": -3
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "aid",
+          "path": "aid",
+          "label": "去區公所申請中低收入老人生活津貼",
+          "resultText": "你排了一個早上的隊，交了戶籍謄本和存摺影本。",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -1
+            }
+          ],
+          "dice": {
+            "p": 0.5,
+            "stake": "審核通過",
+            "success": {
+              "text": "審核過了，從明年起每個月多 5,142 元。",
+              "effects": [
+                {
+                  "type": "flag",
+                  "flag": "aid_granted"
+                },
+                {
+                  "type": "delayed",
+                  "years": 1,
+                  "effects": [
+                    {
+                      "type": "ongoing",
+                      "target": "extraIncome",
+                      "amount": 6.2
+                    },
+                    {
+                      "type": "text",
+                      "text": "中低收入老人生活津貼開始入帳，每個月 5,142 元。"
+                    }
+                  ]
+                }
+              ]
+            },
+            "fail": {
+              "text": "承辦人說資料還要補，這次沒過。明年可以再排一次。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": -2
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "home",
+          "path": "home",
+          "label": "辦以房養老，每個月領一筆錢",
+          "resultText": "銀行估了房子。房子抵押給銀行，你可以繼續住到最後，每個月領大約 1.5 萬。",
+          "effects": [
+            {
+              "type": "flag",
+              "flag": "reverse_mortgage"
+            },
+            {
+              "type": "ongoing",
+              "target": "extraIncome",
+              "amount": 18
+            }
+          ],
+          "dice": {
+            "p": 0.5,
+            "stake": "住得安心",
+            "success": {
+              "text": "每個月入帳那天，你會去買一碗豆花慶祝。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": 1
+                }
+              ]
+            },
+            "fail": {
+              "text": "想到房子以後不會留給家人，你常常睡不著。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": -6
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
       "id": "th_wealth_30",
       "title": "一張一張對發票",
       "text": "帳戶還有 {assets} 萬，照現在的花法大約夠用 {runway} 年。你開始把發票一張一張對完，連 200 元的也不放過。",
@@ -8417,252 +8614,6 @@
       ],
       "repeat": 2,
       "textAgain": "孩子又問你下學期能不能幫忙帶孫。上次你選了「{lastChoice}」。"
-    },
-    {
-      "id": "safety_allowance",
-      "title": "里長伯帶來一張申請表",
-      "text": "里長伯聽說你的存款用完了，拿來一張「中低收入老人生活津貼」的申請表：「政府公告調整後一個月 5,142 到 10,286 元，要看家裡的收入。」",
-      "severity": "medium",
-      "rarity": "common",
-      "trigger": "threshold",
-      "once": true,
-      "conditions": {
-        "moneyOut": true,
-        "max": {
-          "assets": 1
-        },
-        "minAge": 65,
-        "deficit": true
-      },
-      "tags": [
-        "rescue",
-        "money",
-        "safety"
-      ],
-      "source": "official",
-      "options": [
-        {
-          "id": "apply",
-          "label": "去區公所申請，資料一次備齊",
-          "effects": [
-            {
-              "type": "instant",
-              "target": "happiness",
-              "amount": -1
-            }
-          ],
-          "resultText": "你排了一個早上的隊，交了戶籍謄本和存摺影本。",
-          "dice": {
-            "p": 0.5,
-            "stake": "審核通過",
-            "success": {
-              "text": "審核通過了，每個月多了大約 5 千元。你第一次覺得政府的公文寫得很好讀。",
-              "effects": [
-                {
-                  "type": "ongoing",
-                  "target": "extraIncome",
-                  "amount": 6.2
-                },
-                {
-                  "type": "instant",
-                  "target": "happiness",
-                  "amount": 3
-                }
-              ]
-            },
-            "fail": {
-              "text": "承辦人說，算進勞保之後家裡的收入超過標準了。你把申請表摺好收進抽屜。",
-              "effects": [
-                {
-                  "type": "instant",
-                  "target": "happiness",
-                  "amount": -1
-                }
-              ]
-            }
-          }
-        },
-        {
-          "id": "services",
-          "label": "先申請不看收入的長照和共餐服務",
-          "effects": [
-            {
-              "type": "ongoing",
-              "target": "annualSpend",
-              "amount": -2
-            },
-            {
-              "type": "instant",
-              "target": "happiness",
-              "amount": 1
-            }
-          ],
-          "resultText": "共餐一餐 50 元，長照的居家服務也排上了。一年大約省下 2 萬。"
-        },
-        {
-          "id": "pride",
-          "label": "不想讓人覺得你需要幫忙",
-          "effects": [
-            {
-              "type": "instant",
-              "target": "happiness",
-              "amount": -2
-            }
-          ],
-          "resultText": "你跟里長伯說不用了，然後那天晚上睡得不太好。"
-        }
-      ]
-    },
-    {
-      "id": "safety_family_help",
-      "title": "孩子說每個月匯錢給你",
-      "text": "孩子發現你的存款用完了，沒多說什麼，只傳了一句：「以後每個月我匯一點給你，不要省到生病。」",
-      "severity": "medium",
-      "rarity": "common",
-      "trigger": "threshold",
-      "once": true,
-      "conditions": {
-        "kids": true,
-        "moneyOut": true,
-        "max": {
-          "assets": 1
-        },
-        "deficit": true
-      },
-      "tags": [
-        "rescue",
-        "money",
-        "kids",
-        "safety"
-      ],
-      "source": "narrative",
-      "options": [
-        {
-          "id": "accept",
-          "label": "收下，跟孩子說謝謝",
-          "effects": [
-            {
-              "type": "ongoing",
-              "target": "extraIncome",
-              "amount": 12
-            },
-            {
-              "type": "instant",
-              "target": "happiness",
-              "amount": -1
-            }
-          ],
-          "resultText": "每個月多了 1 萬元。你把第一筆錢拿去買了孩子小時候最愛吃的那家滷味。"
-        },
-        {
-          "id": "half",
-          "label": "只收一半，說另一半自己想辦法",
-          "effects": [
-            {
-              "type": "ongoing",
-              "target": "extraIncome",
-              "amount": 6
-            },
-            {
-              "type": "instant",
-              "target": "happiness",
-              "amount": 1
-            }
-          ],
-          "resultText": "每個月多了 5 千元。孩子說你很固執，你說這是遺傳。"
-        },
-        {
-          "id": "refuse",
-          "label": "婉拒，孩子自己也有房貸要付",
-          "effects": [
-            {
-              "type": "instant",
-              "target": "happiness",
-              "amount": -3
-            }
-          ],
-          "resultText": "你說自己還撐得住。孩子沒有再說什麼，但每次回家都提了兩大袋菜。"
-        }
-      ]
-    },
-    {
-      "id": "safety_reverse_mortgage",
-      "title": "以房養老",
-      "text": "銀行的人來說明「以房養老」：房子抵押給銀行，每個月領一筆錢，人可以繼續住到最後。條件和金額要看房子估價。",
-      "severity": "medium",
-      "rarity": "common",
-      "trigger": "threshold",
-      "once": true,
-      "conditions": {
-        "home": "own",
-        "moneyOut": true,
-        "max": {
-          "assets": 1
-        },
-        "notFlags": [
-          "moved_small_house"
-        ],
-        "deficit": true
-      },
-      "tags": [
-        "rescue",
-        "money",
-        "safety"
-      ],
-      "source": "assumption",
-      "options": [
-        {
-          "id": "sign",
-          "label": "申請以房養老，每個月領一筆錢",
-          "effects": [
-            {
-              "type": "ongoing",
-              "target": "extraIncome",
-              "amount": 18
-            },
-            {
-              "type": "instant",
-              "target": "happiness",
-              "amount": -2
-            },
-            {
-              "type": "flag",
-              "flag": "reverse_mortgage",
-              "value": true
-            }
-          ],
-          "resultText": "銀行估一個月大約 1 萬 5 千元。房子以後是銀行的了，但你每天還是在同一張沙發上看電視。"
-        },
-        {
-          "id": "room",
-          "label": "把一間空房租給附近的學生",
-          "effects": [
-            {
-              "type": "ongoing",
-              "target": "extraIncome",
-              "amount": 6
-            },
-            {
-              "type": "instant",
-              "target": "happiness",
-              "amount": 1
-            }
-          ],
-          "resultText": "一個月多了 5 千元房租。學生會幫你修手機，你會多煮一碗麵給他。"
-        },
-        {
-          "id": "wait",
-          "label": "房子要留給家人，再撐一下",
-          "effects": [
-            {
-              "type": "instant",
-              "target": "happiness",
-              "amount": -1
-            }
-          ],
-          "resultText": "你把銀行的簡介放進抽屜，跟自己說明年再看看。"
-        }
-      ]
     }
   ]
 }

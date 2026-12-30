@@ -24,7 +24,7 @@ const EFFECT_TARGETS = {
   ongoing: ['annualSpend', 'extraIncome', 'annualSpendPct'],
   timed: ['annualSpendPct', 'extraIncome', 'happinessPerYear', 'healthPerYear', 'healthDecayMult'],
 };
-const EFFECT_TYPES = ['instant', 'ongoing', 'timed', 'delayed', 'schedule', 'flag', 'npc', 'npcLeave', 'portfolio', 'care', 'text'];
+const EFFECT_TYPES = ['loan', 'instant', 'ongoing', 'timed', 'delayed', 'schedule', 'flag', 'npc', 'npcLeave', 'portfolio', 'care', 'text'];
 
 /** 一個選項的所有效果（含擲骰成敗、延遲效果裡面的），附上出處。 */
 function* allEffects(option) {
@@ -87,7 +87,7 @@ describe('schema 驗證', () => {
       if (typeof c.text === 'object') {
         for (const k of Object.keys(c.text)) if (!/^\d+$/.test(k)) problems.push(`${c.id}: text stage key ${k}`);
       } else if (!c.text) problems.push(`${c.id}: no text`);
-      const want = c.severity === 'small' ? 2 : 3;
+      const want = c.tags?.includes('lifeline') ? 4 : c.severity === 'small' ? 2 : 3;
       if (c.options?.length !== want) problems.push(`${c.id}: ${c.severity} event has ${c.options?.length} options (want ${want})`);
       const oids = new Set();
       for (const o of c.options || []) {

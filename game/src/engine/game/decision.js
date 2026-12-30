@@ -12,6 +12,7 @@ import { round1, fmtMoney, snap, diff } from './util.js';
 import { logEntry, textVars } from './log.js';
 import { healthEnds } from './fate.js';
 import { estimateForBots, walletCheck, diceLuck, laterEffects, hasDelayed } from './options.js';
+import { materialize, useLifeline } from '../rules/survival.js';
 
 /** 一局結束：算結局、清掉待決定。 */
 export function finish(g) {
@@ -25,10 +26,13 @@ export function finish(g) {
 /** 導演選中的事件變成待決定：記冷卻、次數、標記，算好每個選項的提示和錢包。 */
 export function setPending(g, sel, wld) {
   const { state } = g;
-  const { card, source } = sel;
+  const { source } = sel;
+  // 救命索：數字依這局的狀態調整，走不了的路帶著原因
+  const card = materialize(sel.card, state);
   const yi = state.yearIndex;
   state.seen[card.id] = (state.seen[card.id] || 0) + 1;
-  const cd = card.trigger === 'mandatory' ? Math.max(card.cooldown, V.director.mandatoryRepeat) : card.cooldown;
+  const lifeline = card.tags.includes('lifeline');
+  const cd = card.trigger === 'mandatory' && !lifeline ? Math.max(card.cooldown, V.director.mandatoryRepeat) : card.cooldown;
   if (cd > 0) state.cooldowns[card.id] = yi + cd;
   if (sel.chainEntry) state.delayed = state.delayed.filter((d) => d !== sel.chainEntry);
   if (card.rarity === 'legend' || source === 'legend') state.legendUsed = true;
@@ -66,13 +70,17 @@ export function setPending(g, sel, wld) {
     calendarYear: state.calendarYear,
     // 錢包：存款 + 零用錢（萬）。選項的 need（一次花的 + 每年的 × 年數）超過它就付不起
     wallet: { room: round1(wallet.room) },
+    ...(lifeline ? { lifeline: true } : {}),
     options: wallet.map(({ o, cost, perYear, years, need, disabled, borrow, fallback, lender }) => ({
       id: o.id,
+      ...(o.path ? { path: o.path } : {}),
+      // 走不了的路（健康不夠、沒有兒女、用完了）：停用，畫面顯示原因
+      ...(o.lockReason ? { disabled: true, locked: o.lockReason } : {}),
       label: byLifestyle(o, 'label', state) + (last && last.optionId === o.id ? '（上次選的）' : '') + (borrow ? `（錢不夠，跟${lender}借）` : ''),
       cost,
       ...(perYear > 0 ? { perYear: round1(perYear), years, need: round1(need) } : {}),
       ...(disabled ? { disabled: true } : {}),
-      ...(fallback ? { fallback: true } : {}),
+      ...(fallback && !o.lockReason ? { fallback: true } : {}),
       ...(borrow ? { borrow: true } : {}),
       hints: optionHints(o, state, state.age),
       future: optionHasFuture(o, state, state.age),
@@ -87,7 +95,7 @@ export function setPending(g, sel, wld) {
 export function applyChoice(g, optionId) {
   const { state, library } = g;
   if (state.phase !== 'decision' || !state.pending) throw new Error('no pending decision');
-  const card = library.byId[state.pending.eventId];
+  const card = materialize(library.byId[state.pending.eventId], state);
   const opt = card.options.find((o) => o.id === optionId);
   if (!opt) throw new Error(`unknown option "${optionId}" for event "${card.id}"`);
   const p = state.pending;
@@ -130,9 +138,12 @@ export function applyChoice(g, optionId) {
     };
   }
   if (card.enjoyTag && ctx.happyGain) state.enjoyCounts[card.enjoyTag] = (state.enjoyCounts[card.enjoyTag] || 0) + 1;
+  if (opt.path) useLifeline(state, opt.path);
   state.indices.wealth = wealthScore(state, age + 1, yi + 1);
   const end = snap(state);
   const deltas = diff(b, end);
+  // 和孩子的關係：孩子的事件選得開心 +1、不開心 −1（求生模式跟孩子借錢時用）
+  if (card.tags.includes('kids') && Math.abs(deltas.happiness) > 0.5) state.kidsBond = Math.max(-2, Math.min(2, (state.kidsBond || 0) + Math.sign(deltas.happiness)));
   const sureDeltas = diff(b, mid);
   const moneyText = (m) => (m < -0.05 ? `（花了 ${fmtMoney(m)} 萬）` : m > 0.05 ? `（多了 ${fmtMoney(m)} 萬）` : '');
   const sureWords = [byLifestyle(opt, 'resultText', state), ...ctx.notes.slice(0, sureNotes)].filter(Boolean);
@@ -162,7 +173,7 @@ export function applyChoice(g, optionId) {
     marker: ctx.marker || p.marker || null,
     money: round1(ctx.money),
   }, at);
-  if (ctx.moneyOutNow) logEntry(state, { kind: 'system', text: '存款歸零了。接下來靠勞保年金過日子，不夠的部分只能省下來，幸福和健康都會受影響。', marker: 'moneyOut' }, at);
+  if (ctx.moneyOutNow) logEntry(state, { kind: 'system', text: '存款歸零了。接下來靠勞保年金過日子；收入不夠的那年，生活費要砍到最低，還得想辦法撐下去。', marker: 'moneyOut' }, at);
   state.decisions.push({ yearIndex: yi, age, eventId: p.eventId, optionId: opt.id, severity: p.severity, dice });
   const last = state.history[state.history.length - 1];
   if (last && last.yearIndex === yi) {

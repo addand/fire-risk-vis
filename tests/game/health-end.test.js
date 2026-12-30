@@ -26,10 +26,14 @@ describe('健康歸零就結束', () => {
     for (const s of health) {
       expect(s.ending.deathCause).toBe('health');
       expect(s.fate.deathAge).toBeLessThan(s.fate.tableDeathAge);
-      expect(s.ending.story[0]).toContain('健康先用完了');
-      expect(s.log.some((e) => e.marker === 'healthOut' && e.age === s.fate.deathAge)).toBe(true);
+      // 直白寫過世，配一個常見死因（Alex 2026-12-30）
+      expect(s.ending.disease, 'disease').toBeTruthy();
+      expect(s.ending.story[0]).toContain(`因為${s.ending.disease}過世`);
+      const line = s.log.find((e) => e.marker === 'healthOut' && e.age === s.fate.deathAge);
+      expect(line).toBeTruthy();
+      expect(line.text).toMatch(/過世/);
     }
-    for (const s of games.filter((x) => x.fate.cause !== 'health')) expect(s.ending.deathCause).toBe('table');
+    for (const s of games.filter((x) => x.fate.cause !== 'health')) expect(['table', 'bankrupt']).toContain(s.ending.deathCause);
   });
 
   it('重播一樣：同一份紀錄重跑，健康耗盡的年齡一樣', () => {

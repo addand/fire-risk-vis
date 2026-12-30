@@ -40,8 +40,10 @@ export function drawRevealChart(container, { lives = [], band = [], state }) {
     const cx = x(last.age);
     const cy = y(Math.min(last.assets, y.domain()[1]));
     g.append('text').attr('class', 'mark-death').attr('x', cx).attr('y', cy + 5).attr('text-anchor', 'middle').text('✕');
-    g.append('text').attr('class', 'mark-label death').attr('x', Math.min(cx, w - 4)).attr('y', Math.max(cy - 10, 24)).attr('text-anchor', 'end').text(`${deathAge} 歲離開`);
-    notes.push(`${deathAge} 歲離開`);
+    // 過世直接寫過世；靠別人過日子是提早結算，不是死亡
+    const endLabel = ending.deathCause === 'bankrupt' ? `${deathAge} 歲起靠別人` : `${deathAge} 歲過世`;
+    g.append('text').attr('class', 'mark-label death').attr('x', Math.min(cx, w - 4)).attr('y', Math.max(cy - 10, 24)).attr('text-anchor', 'end').text(endLabel);
+    notes.push(endLabel);
   }
   axes(g, x, y, w, h);
   svg.attr('aria-label', `100 條平行人生中，你的那一條變成紅色。${notes.join('，')}`);

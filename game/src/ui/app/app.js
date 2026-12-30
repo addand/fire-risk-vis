@@ -147,6 +147,7 @@ export function createApp({ root, engine, library, market, raw, params, currentY
       names,
       eventTitle,
       getWhatIf: () => engine.whatIf(ui.game.getRecord(), { library, market }),
+      getMoneyLasts: () => engine.moneyLasts(ui.game.getRecord(), { library, market }),
       fullAnalysisHref: baseUrl,
       handlers: {
         onRedraw: () => {

@@ -87,7 +87,7 @@ game/
       config/        假設值（ASSUMPTIONS／V，附中文說明）、DEFAULT_INPUTS
       core/          種子亂數、市場報酬（block bootstrap）、現金流與勞保、三個指標
       content/       事件庫：schema.js 檢查格式、library.js 載入、text.js 挑文字和填佔位符
-      rules/         效果、選項提示（Reigns 點點）、導演（哪年出什麼事件）、結局
+      rules/         效果、選項提示（Reigns 點點）、導演（哪年出什麼事件）、求生模式（救命索、破產結局）、結局
       game/          一局：inputs、world（開局）、fate（壽命）、year（一年四段）、decision（做決定）、options、log
       sim/           機器人、100 個平行人生、如果當初
     ui/            畫面：引擎由 main.js 注入，ui/ 底下不引用引擎內部

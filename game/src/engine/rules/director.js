@@ -6,6 +6,8 @@
  *                                              選項應該用 {type:"care", mode} 設定照顧方式；沒設的話至少隔 3 年才會再跳。
  *   - trigger "mandatory" + tag "money_low"   ：收支吃緊：財富 < 20 且存款多於半年開銷時一定出現，每局一次（flags._money_low）。
  *   - trigger "mandatory" + tag "depleted"    ：存款只剩半年：0 < 存款 ≤ 6 個月開銷時一定出現，每局一次（flags._depleted）。
+ *   - trigger "mandatory" + tag "lifeline"    ：求生模式：錢用完、收入付不起開銷的那一年一定出現（還有路可走才出），
+ *                                              四個選項各有 path（work|family|aid|home），見 rules/survival.js。
  *   - trigger "mandatory" + tag "partner_loss"：（選填）伴侶的壽命到了那年一定出現；沒有這種卡時引擎寫一句系統紀錄、幸福 −10。
  *                                              伴侶離開時引擎設 family.partnerAlive = false 與 flags.partner_passed = true。
  *   - trigger "threshold"                     ：conditions 成立、且今年導演決定要有決定時優先出現，每張只出現一次；
@@ -27,6 +29,7 @@ import { V, clamp, stageOf } from '../config/assumptions.js';
 import { lifestyleOf } from '../core/finance.js';
 import { portfolioName } from '../core/market.js';
 import { weightedIndex } from '../core/streams.js';
+import { lifelineOpen } from './survival.js';
 
 /** 存款只剩半年的門檻（萬）：V.wealth.depletedMonths 個月的開銷。 */
 export function depletedLine(state) {
@@ -196,6 +199,11 @@ export function selectDecision(state, lib, yi, world, rng) {
   // 5. 必要事件
   if (state.indices.health < V.health.careLine && state.care === null) {
     const c = pickWeighted(rng, pools.care.filter((x) => eligible(x, state, yi, world)), state, yi);
+    if (c) return { card: c, source: 'mandatory' };
+  }
+  // 求生模式：錢用完、收入付不起開銷的那一年（要少花或借錢），強制跳出救命索（還有路可走才跳）
+  if (state.assets <= 1 && inDeficit(state) && pools.lifeline && pools.lifeline.length) {
+    const c = pickWeighted(rng, pools.lifeline.filter((x) => eligible(x, state, yi, world) && lifelineOpen(x, state)), state, yi);
     if (c) return { card: c, source: 'mandatory' };
   }
   // 財務狀態分三層（Alex 2026-12-30：還有 275 萬就叫資產見底不合理）：

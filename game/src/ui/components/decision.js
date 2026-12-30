@@ -15,7 +15,7 @@ export function walletShortText(opt) {
   return `錢不夠（要 ${Math.round(opt.cost)} 萬）`;
 }
 
-function optionButton(opt, onChoose, disabled) {
+export function optionButton(opt, onChoose, disabled) {
   return h(
     'button',
     {
@@ -23,11 +23,17 @@ function optionButton(opt, onChoose, disabled) {
       class: 'option',
       testid: 'decision-option',
       'data-option-id': opt.id,
-      'data-wallet': opt.disabled ? 'short' : opt.borrow ? 'borrow' : 'ok',
+      'data-wallet': opt.locked ? 'locked' : opt.disabled ? 'short' : opt.borrow ? 'borrow' : 'ok',
       disabled: disabled || opt.disabled || undefined,
       on: { click: () => onChoose(opt.id) },
     },
-    h('span', { class: 'option-label' }, opt.label, opt.disabled ? h('span', { class: 'wallet-tag', testid: 'wallet-short' }, walletShortText(opt)) : null),
+    h(
+      'span',
+      { class: 'option-label' },
+      opt.label,
+      // 救命索走不了的路寫原因（健康不夠、沒有兒女、用完了）；其他停用的選項寫要多少錢
+      opt.locked ? h('span', { class: 'wallet-tag locked', testid: 'option-locked' }, opt.locked) : opt.disabled ? h('span', { class: 'wallet-tag', testid: 'wallet-short' }, walletShortText(opt)) : null,
+    ),
     hintDots(opt.hints),
   );
 }

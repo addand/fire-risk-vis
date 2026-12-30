@@ -52,7 +52,9 @@ describe('錢用完以後的日子', () => {
             if (o.disabled) {
               disabled++;
               // 一次花的錢有兒女可以借；每年都要付的（看護、安養中心）付不起就不能選，有兒女也一樣
-              if (fam.kids) expect(o.perYear, `${s.pending.eventId}/${o.id}`).toBeGreaterThan(0);
+              // 救命索走不了的路（健康不夠、沒有兒女、用完了）也停用，帶著原因
+              if (o.locked) expect(s.pending.eventId).toBe('lifeline');
+              else if (fam.kids) expect(o.perYear, `${s.pending.eventId}/${o.id}`).toBeGreaterThan(0);
               expect(() => g.choose(o.id)).toThrow(/not affordable/);
             }
           }
@@ -68,25 +70,26 @@ describe('錢用完以後的日子', () => {
     expect(borrowed).toBeGreaterThan(0);
   });
 
-  it('安全網：錢用完的局，大多會遇到老人生活津貼、孩子接濟或以房養老', () => {
+  it('求生模式：錢用完、連基本開銷都要借的局，大多會遇到救命索', () => {
     let broke = 0;
     let net = 0;
     for (let seed = 1; seed <= 80; seed++) {
       const s = play(poor, seed);
       if (s.moneyOutAge === null) continue;
       broke++;
-      if (s.decisions.some((d) => d.eventId.startsWith('safety_'))) net++;
+      if (s.decisions.some((d) => d.eventId === 'lifeline')) net++;
     }
     expect(broke).toBeGreaterThan(40);
     expect(net / broke).toBeGreaterThan(0.6);
   });
 
-  it('老人生活津貼的金額照行政院公告（調整後每月 5,142–10,286 元）', () => {
-    const card = ctx.raw.events.events.find((e) => e.id === 'safety_allowance');
+  it('救命索的補助金額照衛福部公告（中低收入老人生活津貼調整後每月 5,142 元）', () => {
+    const card = ctx.raw.events.events.find((e) => e.id === 'lifeline');
     expect(card.source).toBe('official');
-    expect(card.text).toContain('5,142');
-    expect(card.text).toContain('10,286');
-    const yearly = card.options[0].dice.success.effects.find((e) => e.target === 'extraIncome').amount;
-    expect(yearly).toBeCloseTo((5142 * 12) / 10000, 1);
+    const aid = card.options.find((o) => o.path === 'aid');
+    expect(aid.dice.success.text).toContain('5,142');
+    const later = aid.dice.success.effects.find((e) => e.type === 'delayed').effects.find((e) => e.target === 'extraIncome').amount;
+    expect(later).toBeCloseTo((5142 * 12) / 10000, 1);
+    expect(ctx.engine.V.survival.aidAnnual).toBeCloseTo((5142 * 12) / 10000, 1);
   });
 });
