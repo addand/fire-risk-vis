@@ -7,7 +7,7 @@ import { drawRevealChart } from '../charts/revealChart.js';
 import { drawSankey } from '../charts/sankey.js';
 import { drawScatter } from '../charts/scatter.js';
 import { whatIfView } from '../charts/whatIf.js';
-import { diceTag, SEVERITY_LABELS, ENDING_COLORS } from '../format.js';
+import { diceTag, diceClass, SEVERITY_LABELS, ENDING_COLORS } from '../format.js';
 
 function section(testid, title, ...children) {
   return h('section', { class: 'card ending-section', 'aria-label': title }, h('h2', {}, title), h('div', { testid, class: 'section-body' }, children));
@@ -28,7 +28,7 @@ function decisionsRecap(state, eventTitle) {
         { class: 'recap-body' },
         h('strong', {}, eventTitle(d.eventId) || e?.text || d.eventId),
         h('span', { class: 'recap-choice' }, `你選了：${e?.choice?.label ?? d.optionId}`),
-        dice ? h('span', { class: `dice-tag ${dice.success ? 'hit' : 'miss'}` }, `🎲 ${diceTag(dice)}`) : null,
+        dice ? h('span', { class: diceClass(dice) }, `🎲 ${diceTag(dice)}`) : null,
       ),
     );
   };

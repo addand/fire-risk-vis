@@ -113,13 +113,13 @@ describe('第 3、4 頁', () => {
       const s = app.api.getState();
       if (s.phase === 'decision') {
         seen.add(s.pending.severity);
-        if (s.pending.severity === 'small') expect(q('inline-choice')).toBeTruthy();
-        else {
-          const d = q('decision-dialog');
-          expect(d.getAttribute('role')).toBe('dialog');
-          expect(d.getAttribute('data-severity')).toBe(s.pending.severity);
-          expect(document.activeElement).toBe(d);
-        }
+        // 小事件也是對話框（Alex 2026-12-30）
+        expect(q('inline-choice')).toBeNull();
+        const d = q('decision-dialog');
+        expect(d.getAttribute('role')).toBe('dialog');
+        expect(d.getAttribute('data-severity')).toBe(s.pending.severity);
+        if (s.pending.severity === 'small') expect(d.classList.contains('dialog-small')).toBe(true);
+        expect(document.activeElement).toBe(d);
         const opts = qa('decision-option');
         expect(opts.map((o) => o.getAttribute('data-option-id'))).toEqual(s.pending.options.map((o) => o.id));
         opts.at(-1).click();

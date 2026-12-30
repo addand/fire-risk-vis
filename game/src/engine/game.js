@@ -271,13 +271,35 @@ function logEntry(state, fields, at = state) {
     text: fields.text,
     deltas: fields.deltas || { wealth: 0, health: 0, happiness: 0 },
   };
-  for (const k of ['severity', 'rarity', 'eventId', 'title', 'resultText', 'choice', 'dice', 'marker', 'money']) {
+  for (const k of ['severity', 'rarity', 'eventId', 'title', 'resultText', 'sureText', 'sureDeltas', 'choice', 'dice', 'marker', 'money']) {
     if (fields[k] !== undefined && fields[k] !== null) e[k] = fields[k];
   }
   state.log.push(e);
   return e;
 }
 
+/** 一邊擲骰效果的粗略分數：幸福、健康點數；財富 1 萬 = 0.5 點；比例 1% = 1 點；延後效果照算。 */
+function sideScore(effects = []) {
+  let v = 0;
+  for (const e of effects || []) {
+    if (e.type === 'delayed' || e.type === 'schedule') v += sideScore(e.effects);
+    else if (e.type === 'npc') v += 3 * (e.affinity || 0);
+    else if (e.target === 'happiness' || e.target === 'health') v += (e.amount || 0) * (e.years || 1);
+    else if (e.target === 'assets') v += 0.5 * (e.amount || 0) * (e.years || 1);
+    else if (e.target === 'assetsPct') v += 100 * (e.amount || 0);
+  }
+  return v;
+}
+/** 擲到的這一邊比另一邊好（true）、差（false），差不多就是 null。 */
+export function diceLuck(dice, success) {
+  const a = sideScore(dice.success?.effects);
+  const b = sideScore(dice.fail?.effects);
+  if (Math.abs(a - b) < 0.5) return null;
+  return success ? a > b : b > a;
+}
+function hasDelayed(effects = []) {
+  return (effects || []).some((e) => e.type === 'delayed' || e.type === 'schedule');
+}
 const snap = (s) => ({ wealth: s.indices.wealth, health: s.indices.health, happiness: s.indices.happiness });
 const diff = (a, b) => ({ wealth: b.wealth - a.wealth + 0, health: b.health - a.health + 0, happiness: b.happiness - a.happiness + 0 });
 
@@ -477,12 +499,14 @@ export function createGame({ inputs, seed, library, market }) {
     const worldDecision = sel && sel.card.trigger === 'world';
     if (!worldDecision && (wld.crash || wld.boom || wld.inflationHigh)) {
       const pct = Math.round(stock * 100);
+      // 錢用完以後手上沒有股票，股市的漲跌只是新聞（Alex 2026-12-30 回報）
+      const broke = state.assets <= 0;
       const text = wld.crash
-        ? `股市跌了 ${-pct}%。新聞主播的表情比你還難看。`
+        ? broke ? `股市跌了 ${-pct}%。你手上已經沒有股票，這次跌的不是你的錢。` : `股市跌了 ${-pct}%。新聞主播的表情比你還難看。`
         : wld.boom
-          ? `股市漲了 ${pct}%，連菜市場都在聊股票。`
+          ? broke ? `股市漲了 ${pct}%，連菜市場都在聊股票。你手上已經沒有股票，只能聽聽。` : `股市漲了 ${pct}%，連菜市場都在聊股票。`
           : `通膨 ${Math.round(my.inflation * 100)}%，便當又漲價了。`;
-      logEntry(state, { kind: 'world', text, marker: wld.crash ? 'crash' : wld.boom ? 'boom' : undefined });
+      logEntry(state, { kind: 'world', text, marker: broke ? undefined : wld.crash ? 'crash' : wld.boom ? 'boom' : undefined });
     }
     // 9. 灰字
     if (!sel) {
@@ -544,24 +568,39 @@ export function createGame({ inputs, seed, library, market }) {
     const enjoyFactor = card.enjoyTag ? Math.pow(V.happiness.enjoyDecay, state.enjoyCounts[card.enjoyTag] || 0) : 1;
     const ctx = makeCtx(card, yi, age, enjoyFactor);
     applyEffects(state, opt.effects, ctx);
+    // 確定效果和擲骰效果分開記，畫面才能分兩行講清楚（Alex 2026-12-30：看不懂擲骰有沒有作用）
+    const sureMoney = ctx.money;
+    const sureNotes = ctx.notes.length;
+    const mid = { ...snap(state), wealth: wealthScore(state, age + 1, yi + 1) };
     let dice = null;
-    let diceText = null;
     if (opt.dice) {
       const u = streamFor(state.seed, 'dice', yi)();
       const success = u < opt.dice.p;
-      dice = { p: opt.dice.p, success };
       const side = success ? opt.dice.success : opt.dice.fail;
-      if (side) {
-        applyEffects(state, side.effects, ctx);
-        diceText = side.text || null;
-      }
+      if (side) applyEffects(state, side.effects, ctx);
+      dice = {
+        p: opt.dice.p,
+        success,
+        stake: opt.dice.stake || null,
+        lucky: diceLuck(opt.dice, success),
+        text: side?.text || null,
+        later: hasDelayed(side?.effects),
+      };
     }
     if (card.enjoyTag && ctx.happyGain) state.enjoyCounts[card.enjoyTag] = (state.enjoyCounts[card.enjoyTag] || 0) + 1;
     state.indices.wealth = wealthScore(state, age + 1, yi + 1);
-    const deltas = diff(b, snap(state));
-    const parts = [byLifestyle(opt, 'resultText', state), diceText, ...ctx.notes].filter(Boolean);
-    if (ctx.money < -0.05) parts.push(`（花了 ${fmtMoney(ctx.money)} 萬）`);
-    else if (ctx.money > 0.05) parts.push(`（多了 ${fmtMoney(ctx.money)} 萬）`);
+    const end = snap(state);
+    const deltas = diff(b, end);
+    const sureDeltas = diff(b, mid);
+    const moneyText = (m) => (m < -0.05 ? `（花了 ${fmtMoney(m)} 萬）` : m > 0.05 ? `（多了 ${fmtMoney(m)} 萬）` : '');
+    const sureParts = [byLifestyle(opt, 'resultText', state), ...ctx.notes.slice(0, sureNotes), moneyText(sureMoney)].filter(Boolean);
+    if (dice) {
+      dice.deltas = diff(mid, end);
+      dice.money = round1(ctx.money - sureMoney);
+      dice.notes = ctx.notes.slice(sureNotes);
+      dice.moneyText = moneyText(ctx.money - sureMoney);
+    }
+    const parts = dice ? [...sureParts.filter((x) => x !== moneyText(sureMoney)), dice.text, ...dice.notes, moneyText(ctx.money)].filter(Boolean) : sureParts;
     logEntry(state, {
       kind: 'decision',
       severity: p.severity,
@@ -570,6 +609,8 @@ export function createGame({ inputs, seed, library, market }) {
       title: p.title,
       text: p.text,
       resultText: parts.join(' '),
+      sureText: sureParts.join(' '),
+      sureDeltas,
       choice: { optionId: opt.id, label: byLifestyle(opt, 'label', state) },
       dice,
       deltas,

@@ -51,7 +51,7 @@ async function setField(page, testid, value) {
 }
 
 /**
- * 一路玩到結局頁：遇到小事件（inline-choice）、對話框（decision-dialog）、結果（btn-continue）就處理，
+ * 一路玩到結局頁：遇到事件對話框（decision-dialog，小中大事件都是）、結果（btn-continue）就處理，
  * 其他時候讓遊戲自己跑；如果停著不動就按 btn-next-year。
  * @param {import('@playwright/test').Page} page
  * @param {{ pick?: (n: number, i: number) => number, maxIters?: number }} opts
@@ -67,13 +67,6 @@ async function playToEnding(page, { pick = () => 0, maxIters = 2000 } = {}) {
       const opts = dialog.locator(tid('decision-option'));
       const n = await opts.count();
       if (n > 0) { await opts.nth(pick(n, decisions++) % n).click(); continue; }
-    }
-    const inline = page.locator(`${tid('inline-choice')} ${tid('decision-option')}`);
-    const nInline = await inline.count();
-    if (nInline > 0) {
-      const visible = [];
-      for (let k = 0; k < nInline; k++) if (await inline.nth(k).isVisible().catch(() => false) && await inline.nth(k).isEnabled().catch(() => false)) visible.push(k);
-      if (visible.length) { await inline.nth(visible[pick(visible.length, decisions++) % visible.length]).click(); continue; }
     }
     const next = page.locator(tid('btn-next-year')).first();
     const before = await page.evaluate(() => /** @type {any} */ (window).__game?.getState().yearIndex ?? null);

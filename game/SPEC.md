@@ -316,7 +316,7 @@ relive(game) -> Game                                             // 同種子、
 - 第 2 頁：`notice-page`, `notice-number`, `notice-codename`, `notice-summary`, `notice-chart`, `btn-start`
 - 第 3 頁：`year-page`, `year-age`, `year-calendar`, `year-assets`, `bar-wealth`, `bar-health`, `bar-happiness`（各有 `data-value` 整數屬性），
   `year-chart`, `year-log`, `log-entry`（每筆，帶 `data-kind`、`data-severity`），`btn-pause`, `btn-speed-1`, `btn-speed-2`, `btn-speed-4`, `btn-next-year`,
-  `inline-choice`（小事件在紀錄裡），`decision-dialog`（中大事件；帶 `data-severity`），`decision-option`（每個選項，帶 `data-option-id`），
+  `decision-dialog`（小中大事件都是對話框；帶 `data-severity`，小事件 class `dialog-small`），`decision-option`（每個選項，帶 `data-option-id`），
   `decision-result`, `btn-continue`
 - 第 4 頁：`ending-page`, `ending-card`, `ending-number`, `ending-type`（帶 `data-type`）, `ending-story`, `ending-reflection`, `ending-averages`,
   `ending-grid`, `ending-reveal-chart`, `ending-sankey`, `ending-scatter`, `ending-whatif`, `ending-decisions`, `btn-redraw`, `btn-relive`, `btn-full-analysis`

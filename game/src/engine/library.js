@@ -284,6 +284,7 @@ function validateEvents(raw, errors, warnings) {
         if (!d || typeof d !== 'object') errors.push(`${ow}: dice must be an object`);
         else {
           if (!isNum(d.p) || d.p < 0 || d.p > 1) errors.push(`${ow}: dice.p must be within 0..1`);
+          if (!isStr(d.stake) || !d.stake.trim()) errors.push(`${ow}: dice.stake must say what is rolled for (the success side), e.g. 熱水器又壞`);
           for (const side of ['success', 'fail']) {
             const s = d[side];
             if (s === undefined) continue;

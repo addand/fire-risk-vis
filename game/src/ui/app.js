@@ -248,11 +248,7 @@ export function createApp({ root, engine, library, market, raw, params, currentY
     ui.shown = { pending, result: findDecisionEntry(s, pending.eventId) };
     if (!ui.bot && !isMax() && STOP_RARITIES.has(pending.rarity)) ui.playing = false;
     render();
-    if (pending.severity === 'small') {
-      if (ui.playing) later(() => dismissResult(), delay(1));
-    } else if (ui.bot) {
-      later(() => onContinue(), delay(1));
-    }
+    if (ui.bot) later(() => onContinue(), delay(1));
     return s;
   }
 
@@ -279,7 +275,6 @@ export function createApp({ root, engine, library, market, raw, params, currentY
     ui.playing = !ui.playing;
     ui.stopNote = '';
     render();
-    if (ui.playing && ui.shown?.result && ui.shown.pending.severity === 'small') return dismissResult();
     schedule();
   }
   function onSpeed(s) {
@@ -287,7 +282,6 @@ export function createApp({ root, engine, library, market, raw, params, currentY
     ui.playing = true;
     ui.stopNote = '';
     render();
-    if (ui.shown?.result && ui.shown.pending.severity === 'small') return dismissResult();
     schedule();
   }
   function onNext() {

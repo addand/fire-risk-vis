@@ -214,7 +214,11 @@ h1, h2 { line-height: 1.25; }
 .log-choice, .log-result { font-size: .88em; color: var(--quiet); flex: 1 1 100%; }
 .log-moved { font-size: 12px; color: var(--quiet); }
 .dice-tag { font-size: 12px; border-radius: 999px; padding: 1px 8px; background: #fff4e6; color: var(--warn); font-weight: 600; }
-.dice-tag.miss { background: #f1f3f5; color: var(--quiet); }
+.dice-tag.even { background: #f1f3f5; color: var(--quiet); }
+.dice-tag.good { background: #e6f4ea; color: #1e6b34; }
+.dice-tag.bad { background: #fdecea; color: #a8201a; }
+.effect-line { font-size: 13px; color: var(--quiet); }
+.effect-line b { color: var(--ink); font-weight: 600; }
 .rarity-tag { font-size: 11px; border-radius: 4px; padding: 0 6px; background: #f3f0ff; color: var(--goal); font-weight: 700; margin-right: 4px; }
 .rarity-tag.rarity-legend { background: #fff3bf; color: #8a6100; }
 .rarity-tag.rarity-rare { background: #e7f5ff; color: #1864ab; }
@@ -251,6 +255,8 @@ h1, h2 { line-height: 1.25; }
 .dialog-title { margin: 4px 0 0; font-size: 21px; }
 .dialog-text { margin: 0; color: var(--quiet); }
 .dialog-big .dialog-head { background: var(--ruin); color: #fff; }
+.dialog-small .dialog-head { background: #fff8e6; color: var(--warn); }
+.dialog-small .dialog-title { font-size: 19px; }
 .dialog-backdrop.full { background: rgba(31, 35, 40, .7); }
 .dialog-backdrop.full .dialog { max-width: 680px; min-height: 70vh; }
 @keyframes rise { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }

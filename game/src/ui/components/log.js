@@ -1,6 +1,7 @@
 // 退休紀錄 timeline: newest year on top and largest, older years smaller.
 import { h, clear } from '../dom.js';
-import { deltaLine, diceTag, RARITY_LABELS, LIFESTYLE_LABELS } from '../format.js';
+import { deltaLine, RARITY_LABELS, LIFESTYLE_LABELS } from '../format.js';
+import { outcomeNodes } from './decision.js';
 
 function sumDeltas(entries) {
   const out = { wealth: 0, health: 0, happiness: 0 };
@@ -22,14 +23,24 @@ function entryNode(e) {
     e.title && e.kind !== 'gray' ? h('strong', { class: 'log-title' }, e.title) : null,
     h('span', { class: 'log-text' }, e.text),
     e.choice ? h('span', { class: 'log-choice' }, `你選了：${e.choice.label}`) : null,
-    e.resultText ? h('span', { class: 'log-result' }, e.resultText) : null,
-    e.dice ? h('span', { class: `dice-tag ${e.dice.success ? 'hit' : 'miss'}` }, `🎲 ${diceTag(e.dice)}`) : null,
+    ...outcomeNodes(e, 'span').map((n) => {
+      if (n && n.classList?.contains('result-text')) n.classList.add('log-result');
+      return n;
+    }),
   );
 }
 
 /**
  * Render the timeline. `inline` (optional node) is placed in the newest year group (small-event choice).
  */
+/** 「這一年花了 62 萬（生活 44 萬）・精打細算的日子」：總支出含房租房貸、醫療、保險、照顧；生活等級只看生活花費。 */
+export function spendLine(hist) {
+  const total = Math.round(hist.spending);
+  const living = Number.isFinite(hist.living) ? Math.round(hist.living) : null;
+  const detail = living !== null && living !== total ? `（生活 ${living} 萬）` : '';
+  return `這一年花了 ${total} 萬${detail}${hist.lifestyle ? `・${LIFESTYLE_LABELS[hist.lifestyle]}的日子` : ''}`;
+}
+
 export function renderLog(container, state, inline = null) {
   clear(container);
   const groups = new Map();
@@ -40,7 +51,8 @@ export function renderLog(container, state, inline = null) {
   }
   const histByYear = new Map((state.history || []).map((x) => [x.yearIndex, x]));
   const current = (state.history || []).at(-1);
-  if (inline && current && !groups.has(current.yearIndex)) groups.set(current.yearIndex, []);
+  // 最新的一年即使沒有事件也列出來，至少有「這一年花了多少」
+  if (current && !groups.has(current.yearIndex)) groups.set(current.yearIndex, []);
   const keys = [...groups.keys()].sort((a, b) => b - a);
   const list = h('ol', { class: 'log-list', reversed: true });
   keys.forEach((k, i) => {
@@ -61,7 +73,7 @@ export function renderLog(container, state, inline = null) {
           h('ul', { class: 'log-entries' }, entries.map(entryNode)),
           moved ? h('span', { class: 'log-moved' }, moved) : null,
           hist && Number.isFinite(hist.spending)
-            ? h('span', { class: 'log-spend', testid: 'log-spend', 'data-lifestyle': hist.lifestyle || '' }, `這一年花了 ${Math.round(hist.spending)} 萬${hist.lifestyle ? `・${LIFESTYLE_LABELS[hist.lifestyle]}的日子` : ''}`)
+            ? h('span', { class: 'log-spend', testid: 'log-spend', 'data-lifestyle': hist.lifestyle || '' }, spendLine(hist))
             : null,
           i === 0 && inline ? inline : null,
         ),

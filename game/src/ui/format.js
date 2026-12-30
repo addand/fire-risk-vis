@@ -45,9 +45,32 @@ export function deltaLine(deltas) {
     .join('、');
 }
 
+/**
+ * 擲骰說明：「擲骰 40%「熱水器又壞」：沒發生，逃過一劫」。
+ * stake 說的是機率那一邊（success）的事；lucky 是擲到的這邊比另一邊好或差。
+ */
 export function diceTag(dice) {
   if (!dice) return '';
-  return `擲骰 ${Math.round(dice.p * 100)}%：${dice.success ? '中了' : '沒中'}`;
+  const pct = Math.round(dice.p * 100);
+  const lucky = dice.lucky;
+  if (dice.stake) {
+    const tone = lucky === true ? (dice.success ? '，運氣不錯' : '，逃過一劫') : lucky === false ? (dice.success ? '，運氣不好' : '，可惜') : '';
+    return `擲骰 ${pct}%「${dice.stake}」：${dice.success ? '發生了' : '沒發生'}${tone}`;
+  }
+  return `擲骰 ${pct}%：${lucky === true ? '運氣不錯' : lucky === false ? '運氣不好' : dice.success ? '發生了' : '沒發生'}`;
+}
+
+/** dice-tag 的 class：好運、壞運、普通。 */
+export function diceClass(dice) {
+  return `dice-tag ${dice.lucky === true ? 'good' : dice.lucky === false ? 'bad' : 'even'} ${dice.success ? 'hit' : 'miss'}`;
+}
+
+/** 擲骰那一邊造成的變化，給「擲骰結果：…」那一行。 */
+export function diceEffectLine(dice) {
+  const moved = deltaLine(dice.deltas);
+  const money = dice.moneyText || '';
+  if (moved || money) return [moved, money].filter(Boolean).join(' ');
+  return dice.later ? '幾年後才會看到' : '這次沒有影響';
 }
 
 export const LIFESTYLE_LABELS = { frugal: '精打細算', normal: '一般', comfortable: '寬裕' };

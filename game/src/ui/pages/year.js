@@ -2,7 +2,7 @@
 import { h, clear } from '../dom.js';
 import { createBars } from '../components/bars.js';
 import { renderLog } from '../components/log.js';
-import { inlineChoice, decisionDialog } from '../components/decision.js';
+import { decisionDialog } from '../components/decision.js';
 import { drawYearChart } from '../charts/yearChart.js';
 import { wan } from '../format.js';
 
@@ -72,14 +72,11 @@ export function createYearPage(root, { band, handlers }) {
     }
 
     const shown = view.shown; // { pending, result }
-    const small = shown && shown.pending.severity === 'small';
-    const inline = small
-      ? inlineChoice(shown.pending, { onChoose: handlers.onChoose, result: shown.result, disabled: view.botControlled })
-      : null;
-    renderLog(log, state, inline);
+    // 小、中、大事件都用對話框（Alex 2026-12-30）：小事件是比較輕的樣式
+    renderLog(log, state, null);
 
     clear(overlay);
-    if (shown && !small) {
+    if (shown) {
       const dlg = decisionDialog(shown.pending, {
         onChoose: handlers.onChoose,
         onContinue: handlers.onContinue,
