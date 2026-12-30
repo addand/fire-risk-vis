@@ -59,7 +59,9 @@ export function settleInfo(entry, { decision = false } = {}) {
     totalText: signWan(total),
     marketText: signWan(market),
     lifeText: signWan(life),
-    dramatic: stock <= DRAMATIC_DOWN || stock >= DRAMATIC_UP,
+    // 去年「明年見真章」的決定今年揭曉：停久一點，讓開獎看得到
+    reveal: entry.reveal || null,
+    dramatic: stock <= DRAMATIC_DOWN || stock >= DRAMATIC_UP || !!entry.reveal,
   };
 }
 
@@ -67,4 +69,78 @@ export function settleInfo(entry, { decision = false } = {}) {
 export function settleMs(info, speed) {
   if (!info) return 0;
   return Math.round((info.dramatic ? SETTLE_MS.dramatic : SETTLE_MS.normal) * speedFactor(speed));
+}
+
+const pctText = (x) => {
+  const p = Math.round((x || 0) * 1000) / 10;
+  const v = Math.abs(p) >= 10 ? Math.round(Math.abs(p)) : Math.abs(p);
+  return `${p > 0 ? '+' : p < 0 ? '−' : ''}${v}%`;
+};
+const LIFESTYLE_NAMES = { frugal: '精打細算', normal: '一般', comfortable: '寬裕' };
+
+/**
+ * 年底結算畫面的資料（Alex 2026-12-30）：每個數字都來自引擎的 history（ledger、returns、shares）。
+ * rows 依序是 年初 → 市場賺到 → 生活花費 → 事件花費 → 收入／補助 → 事件進帳 → 借款 → 還家人 → 年底，
+ * 0 的列不顯示（年初、市場、生活、收入、年底一定顯示）；年初 + 各列 = 年底，小到不到 0.1 萬的也列出來，才加得起來。
+ */
+export function settleCardInfo(entry, { decision = null, age = null } = {}) {
+  if (!entry || !entry.ledger) return null;
+  const L = entry.ledger;
+  const base = settleInfo(entry, { decision: !!decision });
+  const stock = entry.stockReturn || 0;
+  // 市場標籤：今年的股市事件（大跌、狂潮）用事件名字，其他用天氣
+  const marketEvent = decision && (decision.marker === 'crash' || decision.marker === 'boom') ? decision.title : null;
+  const tag = `${marketEvent || base.label}｜${base.stockText}`;
+  const sh = entry.shares || { stock: 0, bond: 0, cash: 0 };
+  const rt = entry.returns || {};
+  const invest = [
+    { key: 'stock', name: '股票', share: sh.stock || 0, ret: rt.stock || 0 },
+    { key: 'bond', name: '債券', share: sh.bond || 0, ret: rt.bond || 0 },
+    ...((sh.cash || 0) > 0.001 ? [{ key: 'cash', name: '定存', share: sh.cash, ret: rt.cash || 0 }] : []),
+  ].map((x) => ({ ...x, shareText: `${Math.round(x.share * 100)}%`, retText: pctText(x.ret), dir: x.ret > 0.0005 ? 'up' : x.ret < -0.0005 ? 'down' : 'flat' }));
+  const portfolio = rt.portfolio ?? entry.realReturn ?? 0;
+  const eventOut = (L.eventOut || 0) + (L.carried || 0);
+  const all = [
+    { key: 'market', name: '市場賺到', value: L.market, always: true },
+    { key: 'spending', name: '生活花費', value: L.spending, always: true },
+    { key: 'events', name: '事件花費', value: eventOut },
+    { key: 'income', name: '收入（勞保、打工、補助）', value: L.income, always: true },
+    { key: 'eventIn', name: '事件進帳', value: L.eventIn },
+    { key: 'borrowed', name: '借來的錢', value: L.borrowed },
+    { key: 'repaid', name: '還家人的錢', value: L.repaid },
+  ];
+  const rows = all.filter((r) => r.always || Math.abs(r.value) >= 1e-6).map((r) => ({ ...r, text: signWanExact(r.value), dir: r.value > 0.05 ? 'up' : r.value < -0.05 ? 'down' : 'flat' }));
+  const change = L.end - L.start;
+  const spent = -(L.spending || 0) + -eventOut;
+  return {
+    yearIndex: entry.yearIndex,
+    age: entry.age,
+    nextAge: age ?? entry.age + 1,
+    tag,
+    dir: base.dir,
+    dramatic: base.dramatic,
+    invest,
+    portfolio,
+    portfolioText: pctText(portfolio),
+    inflationText: pctText(entry.inflation || 0),
+    start: L.start,
+    end: L.end,
+    rows,
+    change,
+    changeText: signWanExact(change),
+    debt: entry.debt || 0,
+    spent,
+    living: -(L.spending || 0),
+    eventSpent: -eventOut,
+    lifestyle: LIFESTYLE_NAMES[entry.lifestyle] || '',
+    reveal: entry.reveal || null,
+  };
+}
+
+/** ±12 萬（四捨五入到萬；不到 1 萬寫一位小數，0 寫 0 萬）。 */
+export function signWanExact(v) {
+  const a = Math.abs(v || 0);
+  if (a < 1e-6) return '0 萬';
+  const s = a < 0.05 ? '不到 0.1 萬' : a >= 10 ? wan(a) : `${Math.round(a * 10) / 10} 萬`;
+  return `${v < 0 ? '−' : '+'}${s}`;
 }

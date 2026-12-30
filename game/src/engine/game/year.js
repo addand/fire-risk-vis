@@ -7,7 +7,7 @@ import { updateHealth, updateHappiness } from '../core/indices.js';
 import { applyEffects, makeCtx } from '../rules/effects.js';
 import { selectDecision, pickGray, pruneChains, worldOf } from '../rules/director.js';
 import { round1, snap, diff } from './util.js';
-import { logEntry, callbackText } from './log.js';
+import { logEntry, revealOf } from './log.js';
 import { healthEnds, dependEnds } from './fate.js';
 import { mustDepend, debtCap } from '../rules/survival.js';
 import { setPending, finish } from './decision.js';
@@ -40,6 +40,11 @@ function settleMoney(g, y) {
   const { yi, age, my, r, wld } = y;
   const before = snap(state);
   const startAssets = state.assets;
+  // 這一年事件讓存款進出的錢（年底結算的明細用；去年的決定已經記在去年）
+  state.yearEventIn = 0;
+  state.yearEventOut = 0;
+  state.yearLoanIn = 0;
+  const shares = { stock: state.stockShare, bond: state.bondShare, cash: state.cashShare };
   const inc = incomeFor(state, age, yi);
   state.lifestyle = lifestyleOf(state);
   const sp = spendingFor(state, age, yi);
@@ -141,18 +146,20 @@ function settleMoney(g, y) {
   if (moneyOutNow) {
     logEntry(state, { kind: 'system', text: '存款歸零了。接下來靠勞保年金過日子；收入不夠的那年，生活費要砍到最低，還得想辦法撐下去。', marker: 'moneyOut' });
   }
-  // 換股比的回呼
+  // 換股比的揭曉（Alex 2026-12-30）：去年「明年見真章」的決定，今年用真實報酬開獎，和沒改配置比多了或少了多少
+  state.yearReveal = null;
   for (const d of state.delayed) {
     if (d.callback && d.atYearIndex === yi && d.callback.kind === 'portfolio') {
       const rFrom = realReturn(my, d.callback.from.stockShare, d.callback.from.bondShare, d.callback.from.cashShare);
       const rTo = realReturn(my, d.callback.to.stockShare, d.callback.to.bondShare, d.callback.to.cashShare);
-      const delta = (rTo - rFrom) * assetsBase;
-      logEntry(state, { kind: 'system', text: callbackText(library, d.callback, delta), eventId: d.sourceId || undefined });
+      const rv = revealOf(state, library, d, { yi, base: Math.max(0, assetsBase), rFrom, rTo, stock: y.stock });
+      if (rv.text) state.yearReveal = rv;
+      logEntry(state, { kind: 'system', text: rv.log, eventId: d.sourceId || undefined, marker: rv.text ? 'reveal' : null, ...(rv.text ? { reveal: rv } : {}) });
     }
   }
   state.delayed = state.delayed.filter((d) => !(d.callback && d.atYearIndex <= yi));
 
-  return { before, startAssets, inc, sp, cut, borrowed, carriedPaid, repaid };
+  return { before, startAssets, inc, sp, cut, borrowed, carried, repaid, shares, carriedPaid };
 }
 
 /** 2–4. 健康與幸福、伴侶、到期的延遲效果，最後重算財富。 */
@@ -250,6 +257,26 @@ function directYear(g, y) {
 
 }
 
+/**
+ * 存款怎麼變的：年初 + 市場 + 收入 + 借款 − 生活花費 − 去年事件的尾款 − 還家人 + 事件進帳 − 事件花費 = 年底。
+ * 錢不夠那年，生活費只算真的花掉的（砍掉的部分不算），缺的用借款補上，所以一樣加得起來。
+ * 之後的決定（applyChoice）會把它的花費和進帳補進同一年。
+ */
+export function ledgerOf(state, m) {
+  return {
+    start: m.startAssets,
+    market: state.yearMarketGain || 0,
+    income: m.inc.total,
+    borrowed: m.borrowed + (state.yearLoanIn || 0),
+    spending: -(m.sp.total - m.cut),
+    carried: -m.carried,
+    repaid: -m.repaid,
+    eventIn: state.yearEventIn || 0,
+    eventOut: -(state.yearEventOut || 0),
+    end: state.assets,
+  };
+}
+
 /** 10. 記下這一年（history），健康歸零或壽命到了就結束，不然進下一年。 */
 function recordYear(g, y, m) {
   const { state } = g;
@@ -286,6 +313,11 @@ function recordYear(g, y, m) {
     net: state.assets - (state.familyDebt || 0),
     lifestyle: state.lifestyle,
     deltas: diff(m.before, after),
+    // 年底結算畫面（Alex 2026-12-30）：今年的股債比例、各自的實質報酬，和存款怎麼變的明細
+    shares: m.shares,
+    returns: { stock: realReturn(my, 1, 0, 0), bond: realReturn(my, 0, 1, 0), cash: realReturn(my, 0, 0, 1), portfolio: r },
+    ledger: ledgerOf(state, m),
+    ...(state.yearReveal ? { reveal: state.yearReveal } : {}),
   });
   state.flows.out.remaining = state.assets;
   healthEnds(state, age);

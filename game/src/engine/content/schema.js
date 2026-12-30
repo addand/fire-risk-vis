@@ -167,6 +167,47 @@ function paybackYears(effects) {
   return null;
 }
 
+/** 一段結果文字（擲骰或揭曉）的家庭檢查：家庭版本不能提到這個家庭沒有的人，通用文字提到的人要有卡片條件保證。 */
+function checkFamilyText(s, sw, need, errors) {
+  if (s.textByFamily !== undefined) {
+    if (!s.textByFamily || typeof s.textByFamily !== 'object') errors.push(`${sw}.textByFamily must be an object`);
+    else for (const [k, t] of Object.entries(s.textByFamily)) {
+      if (!FAMILY_KINDS.includes(k)) errors.push(`${sw}.textByFamily: unknown family "${k}" (${FAMILY_KINDS.join('|')})`);
+      else if (!isStr(t) || !t.trim()) errors.push(`${sw}.textByFamily.${k} must be a non-empty string`);
+      else {
+        if ((k === 'kids' || k === 'solo') && PARTNER_WORDS.test(t)) errors.push(`${sw}.textByFamily.${k}: mentions a partner`);
+        if ((k === 'partner' || k === 'solo') && KIDS_WORDS.test(t)) errors.push(`${sw}.textByFamily.${k}: mentions kids`);
+      }
+    }
+  }
+  if (isStr(s.text)) {
+    if (PARTNER_WORDS.test(s.text) && !need.partner) errors.push(`${sw}.text mentions a partner but the card does not require one; move it to textByFamily`);
+    if (KIDS_WORDS.test(s.text) && !need.kids) errors.push(`${sw}.text mentions kids but the card does not require them; move it to textByFamily`);
+  }
+}
+
+/** 揭曉文案：好壞兩邊都要有標題和故事，故事要寫出今年股市漲跌 {pct} 和差多少萬 {n}。 */
+function validateReveal(o, ev, ow, errors) {
+  const r = o.reveal;
+  if (!r || typeof r !== 'object') return errors.push(`${ow}: reveal must be an object`);
+  const need = familyNeeds(ev, o);
+  for (const side of ['good', 'bad']) {
+    const s = r[side];
+    const sw = `${ow} reveal.${side}`;
+    if (!s || typeof s !== 'object') {
+      errors.push(`${sw}: reveal needs both a good and a bad outcome`);
+      continue;
+    }
+    if (!isStr(s.title) || !s.title.trim()) errors.push(`${sw}: title is required`);
+    if (!isStr(s.text) || !s.text.trim()) errors.push(`${sw}: text is required`);
+    for (const t of [s.text, ...Object.values(s.textByFamily || {})]) {
+      if (isStr(t) && !(t.includes('{pct}') && t.includes('{n}'))) errors.push(`${sw}: every text needs {pct} (今年股市漲跌) and {n} (差多少萬)`);
+    }
+    for (const k of Object.keys(s)) if (!['title', 'text', 'textByFamily'].includes(k)) errors.push(`${sw}: unknown field "${k}"`);
+    checkFamilyText(s, sw, need, errors);
+  }
+}
+
 function validateDice(o, ev, ow, errors, ctx) {
   const d = o.dice;
   if (!d || typeof d !== 'object') return errors.push(`${ow}: dice must be an object`);
@@ -193,22 +234,8 @@ function validateDice(o, ev, ow, errors, ctx) {
     const sg = signsOf(s.effects);
     if (side === 'good' && sg.neg.length) errors.push(`${sw}: good outcome must not lower anything (${sg.neg.map((e) => `${e.target} ${e.amount}`).join(', ')})`);
     if (side === 'bad' && sg.pos.length) errors.push(`${sw}: bad outcome must not raise happiness/health (${sg.pos.map((e) => `${e.target} ${e.amount}`).join(', ')})`);
-    if (s.textByFamily !== undefined) {
-      if (!s.textByFamily || typeof s.textByFamily !== 'object') errors.push(`${sw}.textByFamily must be an object`);
-      else for (const [k, t] of Object.entries(s.textByFamily)) {
-        if (!FAMILY_KINDS.includes(k)) errors.push(`${sw}.textByFamily: unknown family "${k}" (${FAMILY_KINDS.join('|')})`);
-        else if (!isStr(t) || !t.trim()) errors.push(`${sw}.textByFamily.${k} must be a non-empty string`);
-        else {
-          if ((k === 'kids' || k === 'solo') && PARTNER_WORDS.test(t)) errors.push(`${sw}.textByFamily.${k}: mentions a partner`);
-          if ((k === 'partner' || k === 'solo') && KIDS_WORDS.test(t)) errors.push(`${sw}.textByFamily.${k}: mentions kids`);
-        }
-      }
-    }
     // 通用 text 是沒有對應家庭版本時用的：講到另一半或孩子，卡片條件就要保證他們在
-    if (isStr(s.text)) {
-      if (PARTNER_WORDS.test(s.text) && !need.partner) errors.push(`${sw}.text mentions a partner but the card does not require one; move it to textByFamily`);
-      if (KIDS_WORDS.test(s.text) && !need.kids) errors.push(`${sw}.text mentions kids but the card does not require them; move it to textByFamily`);
-    }
+    checkFamilyText(s, sw, need, errors);
   }
   // 好壞兩條路拿回錢的年數要一樣，除非壞結果明寫「提前清算」
   if (d.good && d.bad) {
@@ -385,6 +412,12 @@ function validateEvents(raw, errors, warnings) {
           if (!REQUIRE_KEYS.has(k)) errors.push(`${ow}: unknown requires "${k}" (assets|kids|partner)`);
           else if (k === 'assets' ? !isNum(r[k]) || r[k] < 0 : r[k] !== true) errors.push(`${ow}: requires.${k} must be ${k === 'assets' ? 'a number ≥ 0 (萬)' : 'true'}`);
         }
+      }
+      const callback = (o.effects || []).some((e) => e && e.type === 'portfolio' && e.callback);
+      if (callback && o.reveal === undefined) errors.push(`${ow}: portfolio callback options need reveal.good and reveal.bad (明年年底結算的揭曉文案)`);
+      if (o.reveal !== undefined) {
+        if (!callback) errors.push(`${ow}: reveal is only for portfolio options with callback`);
+        validateReveal(o, ev, ow, errors);
       }
       if (o.dice !== undefined) {
         validateDice(o, ev, ow, errors, ctx);

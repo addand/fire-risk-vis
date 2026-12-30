@@ -261,6 +261,12 @@ relive(game) -> Game                                             // 同種子、
 通用 text 提到另一半或孩子，卡片條件要保證他們在，否則寫進 `textByFamily`（`partner_kids` → `kids` → `partner` → 通用；`solo` 只給獨居）；
 兩邊拿回錢的年數一樣，提前清算的那邊標 `"settlesEarly": true`。
 
+換股比（`portfolio` + `callback`）的選項要寫 `reveal: { good, bad }`（各有 `title`、`text`、選填 `textByFamily`，文字要有 `{pct}` 和 `{n}`）：
+隔年年底結算時揭曉，差額 =（新配置報酬 − 原配置報酬）× 付完開銷後還在市場上的錢，≥ 0 是賭對、< 0 是賭輸。
+
+年底結算畫面：history 每年有 `ledger`（start、market、income、borrowed、spending、carried、repaid、eventIn、eventOut、end，
+start + 各項 = end）、`shares`、`returns`（stock、bond、cash、portfolio，實質）與 `reveal`。1×、2× 每年停下來等按「進入 N+1 歲 →」，4× 以上跳過。
+
 付不起（路線 A）：一次花的 + 每年的 × 3 年 超過存款 + 零用錢就鎖住，按鈕灰著留在原位，附 `lockText` 或模板
 （投資「餘額不足，連韭菜都沒資格當。」、借出「戶頭比你的體脂肪還低，愛莫能助。」、花錢「錢包已投降，請右轉免費／健保選項。」）。
 花費在 1 萬以內的選項永遠能選，每張卡至少有一個；不會自動改成跟孩子借，借錢只走求生模式。
