@@ -323,7 +323,7 @@ function logEntry(state, fields, at = state) {
     text: fields.text,
     deltas: fields.deltas || { wealth: 0, health: 0, happiness: 0 },
   };
-  for (const k of ['severity', 'rarity', 'eventId', 'title', 'resultText', 'sureText', 'sureDeltas', 'sureMoney', 'choice', 'dice', 'marker', 'money']) {
+  for (const k of ['severity', 'rarity', 'eventId', 'title', 'resultText', 'sureText', 'sureDeltas', 'sureMoney', 'sureLater', 'choice', 'dice', 'marker', 'money']) {
     if (fields[k] !== undefined && fields[k] !== null) e[k] = fields[k];
   }
   state.log.push(e);
@@ -349,6 +349,26 @@ export function diceLuck(dice, success) {
   if (Math.abs(a - b) < 0.5) return null;
   return success ? a > b : b > a;
 }
+/**
+ * 確定效果裡「之後幾年才看得到」的部分，算成每年的金額（萬），結果卡寫「每年少花 4 萬，連 3 年」。
+ * 只是說明，數字用選的那一刻的年花費估。
+ */
+export function laterEffects(effects = [], state) {
+  const out = [];
+  for (const e of effects || []) {
+    if (e.type === 'timed' && e.target === 'annualSpendPct') out.push({ kind: 'spend', perYear: round1(e.amount * state.annualSpend), years: e.years });
+    else if (e.type === 'timed' && e.target === 'extraIncome') out.push({ kind: 'income', perYear: round1(e.amount), years: e.years });
+    else if (e.type === 'ongoing' && e.target === 'annualSpendPct') out.push({ kind: 'spend', perYear: round1(e.amount * state.annualSpend), years: null });
+    else if (e.type === 'ongoing' && e.target === 'annualSpend') out.push({ kind: 'spend', perYear: round1(e.amount), years: null });
+    else if (e.type === 'ongoing' && e.target === 'extraIncome') out.push({ kind: 'income', perYear: round1(e.amount), years: null });
+    else if (e.type === 'timed' && (e.target === 'healthPerYear' || e.target === 'happinessPerYear')) out.push({ kind: e.target === 'healthPerYear' ? 'health' : 'happiness', perYear: e.amount, years: e.years });
+    else if (e.type === 'timed' && e.target === 'healthDecayMult') out.push({ kind: 'healthDecay', perYear: e.amount, years: e.years });
+    else if (e.type === 'delayed' || e.type === 'schedule') out.push({ kind: 'later', years: e.years || 1 });
+    else if (e.type === 'portfolio') out.push({ kind: 'portfolio', stockShare: e.stockShare ?? null });
+  }
+  return out;
+}
+
 function hasDelayed(effects = []) {
   return (effects || []).some((e) => e.type === 'delayed' || e.type === 'schedule');
 }
@@ -450,6 +470,7 @@ export function createGame({ inputs, seed, library, market }) {
 
     // 1. 市場與現金流
     const before = snap(state);
+    const startAssets = state.assets;
     const inc = incomeFor(state, age, yi);
     state.lifestyle = lifestyleOf(state);
     const sp = spendingFor(state, age, yi);
@@ -635,6 +656,8 @@ export function createGame({ inputs, seed, library, market }) {
       wealth: after.wealth,
       health: after.health,
       happiness: after.happiness,
+      // 年初的數字：事件拍顯示這些，結算拍從這裡滾到年底（Alex 2026-12-30）
+      start: { assets: startAssets, wealth: before.wealth, health: before.health, happiness: before.happiness },
       realReturn: r,
       stockReturn: stock,
       inflation: my.inflation,
@@ -688,6 +711,7 @@ export function createGame({ inputs, seed, library, market }) {
     // 確定效果和擲骰效果分開記，畫面才能分兩行講清楚（Alex 2026-12-30：看不懂擲骰有沒有作用）
     const sureMoney = ctx.money;
     const sureNotes = ctx.notes.length;
+    const sureLater = laterEffects(opt.effects, state);
     const mid = { ...snap(state), wealth: wealthScore(state, age + 1, yi + 1) };
     let dice = null;
     if (opt.dice) {
@@ -732,6 +756,7 @@ export function createGame({ inputs, seed, library, market }) {
       sureText: sureWords.join(' '),
       sureMoney: round1(sureMoney),
       sureDeltas,
+      sureLater,
       choice: { optionId: opt.id, label: byLifestyle(opt, 'label', state) },
       dice,
       deltas,

@@ -139,23 +139,46 @@ describe('第 3、4 頁', () => {
           expect(q('dice-headline').textContent.length).toBeGreaterThan(0);
         }
         q('btn-continue')?.click();
+        if (document.body.dataset.phase !== 'year') break;
+        // 收起以後跑完年底結算：結算條寫的是事件那一年，數字加得起來；上方換成下一年
+        const after = app.api.getState();
+        const hy = after.history.find((x) => x.yearIndex === s.pending.yearIndex);
+        expect(q('settle-bar').dataset.yearIndex).toBe(String(hy.yearIndex));
+        expect(q('settle-stock').textContent).toContain(`${Math.abs(Math.round(hy.stockReturn * 100))}%`);
+        expect(q('settle-split').textContent).toContain('事件與生活');
+        expect(q('year-age').textContent).toBe(String(after.age));
+        for (const k of ['wealth', 'health', 'happiness']) expect(q(`bar-${k}`).getAttribute('data-value')).toBe(String(Math.round(after.indices[k])));
       } else if (s.phase === 'running') {
         q('btn-next-year').click();
         if (document.body.dataset.phase !== 'year') break;
         const now = app.api.getState();
-        // 跳出事件時，上方年紀是事件那一年
-        const at = now.phase === 'decision' ? now.pending : now;
+        // 事件拍：上方年紀是事件那一年，資產、股債和三個指標是那一年年初的數字，不偷跑（Alex 2026-12-30）
+        const ev = now.phase === 'decision';
+        const at = ev ? now.pending : now;
+        const hy = ev ? now.history.find((x) => x.yearIndex === now.pending.yearIndex) : null;
+        const shownIdx = ev ? hy.start : now.indices;
+        const shownAssets = ev ? hy.start.assets : now.assets;
         expect(q('year-age').textContent).toBe(String(at.age));
         expect(q('year-calendar').textContent).toBe(String(at.calendarYear));
-        for (const k of ['wealth', 'health', 'happiness']) expect(q(`bar-${k}`).getAttribute('data-value')).toBe(String(Math.round(now.indices[k])));
+        expect(q('year-assets').textContent).toBe(`${Math.round(shownAssets).toLocaleString('en-US')} 萬`);
+        for (const k of ['wealth', 'health', 'happiness']) expect(q(`bar-${k}`).getAttribute('data-value')).toBe(String(Math.round(shownIdx[k])));
+        if (ev) {
+          expect(q('year-beat').textContent).toBe(`● ${now.pending.age} 歲進行中`);
+          // 紀錄只到去年：今年的事還沒結算
+          expect(qa('log-entry').some((el) => el.closest('.log-year')?.dataset.yearIndex === String(now.pending.yearIndex))).toBe(false);
+        } else {
+          // 沒有事件的年份：結算條是剛過完的那一年
+          const last = now.history.at(-1);
+          expect(q('settle-bar').dataset.yearIndex).toBe(String(last.yearIndex));
+        }
         for (const el of qa('log-entry')) expect(el.getAttribute('data-kind')).toBeTruthy();
         // 頂列：股票、債券金額 = 總資產 × 比例；紀錄最多列 3 年
-        const pos = Math.max(0, now.assets);
+        const pos = Math.max(0, shownAssets);
         expect(q('year-stock').textContent).toBe(`${Math.round(pos * now.stockShare).toLocaleString('en-US')} 萬`);
         expect(q('year-bond').textContent).toBe(`${Math.round(pos * now.bondShare).toLocaleString('en-US')} 萬`);
         expect(document.querySelectorAll('.log-year').length).toBeLessThanOrEqual(3);
         // 每年那一行寫出這一年花了多少和生活等級，和引擎一致
-        const last = now.history.at(-1);
+        const last = ev ? now.history.filter((x) => x.yearIndex < now.pending.yearIndex).at(-1) : now.history.at(-1);
         if (last && q('log-spend')) {
           const spendText = (last.gap || 0) > 0.5 ? `這一年只花得起 ${Math.round(last.spending)} 萬，原本要 ${Math.round(last.need)} 萬` : `這一年花了 ${Math.round(last.spending)} 萬`;
           expect(q('log-spend').textContent).toContain(spendText);

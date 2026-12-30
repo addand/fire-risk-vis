@@ -7,7 +7,8 @@ import { createYearPage } from './pages/year.js';
 import { renderEnding } from './pages/ending.js';
 import { findDecisionEntry } from './components/decision.js';
 import { randomSeed, writeSeed } from './params.js';
-import { ENDING_FALLBACK_NAMES } from './format.js';
+import { ENDING_FALLBACK_NAMES, wan } from './format.js';
+import { settleInfo, settleMs, speedFactor, FLOAT_MS, DICE_MS } from './settle.js';
 
 const YEAR_MS = { 1: 1400, 2: 700, 4: 350 };
 const STOP_RARITIES = new Set(['rare', 'legend']);
@@ -31,6 +32,8 @@ export function createApp({ root, engine, library, market, raw, params, currentY
     playing: false,
     speed: params.speed,
     shown: null, // { pending, result }
+    settle: null, // 結算拍進行中 { info, money, floatMs, ms, startedAt, after }
+    lastSettle: null, // 最近一次結算（結算條的內容）
     stopNote: '',
     bot: params.autoplay ? engine.BOTS?.[params.autoplay] : null,
   };
@@ -122,7 +125,7 @@ export function createApp({ root, engine, library, market, raw, params, currentY
     ui.playing = !!play;
     ui.yearPage = createYearPage(root, {
       band: ui.band,
-      handlers: { onPause, onSpeed, onNext, onChoose: (id) => choose(id), onContinue },
+      handlers: { onPause, onSpeed, onNext, onChoose: (id) => choose(id), onContinue, onSkip },
     });
     const s = state();
     if (s.phase === 'decision' && s.pending) ui.shown = { pending: s.pending, result: null };
@@ -158,10 +161,59 @@ export function createApp({ root, engine, library, market, raw, params, currentY
     });
   }
 
+  const canAnimate = () => !params.test && !ui.bot && !isMax();
+
+  // ---------- 結算拍 ----------
+  function settleFor(yi, decisionEntry) {
+    const s = state();
+    const entry = (s.history || []).find((x) => x.yearIndex === yi) || (s.history || []).at(-1);
+    const info = settleInfo(entry, { decision: !!decisionEntry });
+    const money = decisionEntry ? decisionEntry.money || 0 : 0;
+    return { info, money };
+  }
+
+  /**
+   * 年底結算：結算條＋數字從年初滾到年底，跑完才進下一年。after(animated) 在結算結束時呼叫。
+   * 測試模式、自動玩、最快速度不播動畫，直接結束。
+   */
+  function startSettle(yi, decisionEntry, after) {
+    const st = settleFor(yi, decisionEntry);
+    ui.lastSettle = st;
+    if (!st.info || !canAnimate()) {
+      ui.settle = null;
+      render();
+      return after(false);
+    }
+    const f = speedFactor(ui.speed);
+    const floatMs = Math.abs(st.money) >= 0.5 ? Math.round(FLOAT_MS * f) : 0;
+    const ms = settleMs(st.info, ui.speed);
+    const r = Math.round(st.money);
+    ui.settle = { ...st, floatMs, ms, startedAt: Date.now(), after, floatText: r ? `${r < 0 ? '−' : '+'}${wan(Math.abs(r))}` : '' };
+    render();
+    later(endSettle, floatMs + ms);
+  }
+
+  function endSettle() {
+    const cur = ui.settle;
+    if (!cur) return;
+    stopTimer();
+    ui.settle = null;
+    render();
+    cur.after(true);
+  }
+
+  function onSkip() {
+    if (ui.settle) endSettle();
+  }
+
   function render() {
     if (ui.phase !== 'year' || !ui.yearPage) return;
     const s = state();
     ui.yearPage.update(s, {
+      beat: ui.shown ? 'event' : ui.settle ? 'settle' : 'normal',
+      settle: ui.settle,
+      lastSettle: ui.lastSettle,
+      diceMs: DICE_MS[ui.speed] ?? DICE_MS[1],
       playing: ui.playing,
       speed: ui.speed,
       shown: ui.shown,
@@ -174,17 +226,20 @@ export function createApp({ root, engine, library, market, raw, params, currentY
   }
 
   // ---------- pacing ----------
-  function schedule() {
+  function schedule(factor = 1) {
     stopTimer();
-    if (ui.phase !== 'year' || !ui.playing || ui.shown) return;
+    if (ui.phase !== 'year' || !ui.playing || ui.shown || ui.settle) return;
     if (isMax()) {
       runFast();
       return;
     }
     later(() => {
       advance();
-    }, delay());
+    }, delay(factor));
   }
+
+  /** 結算跑完之後：有動畫時只再停一下（結算本身已經停了大約一秒）。 */
+  const afterYear = (animated) => schedule(animated ? 0.3 : 1);
 
   /** speed=max: advance synchronously until a decision or the end, then render once. */
   function runFast() {
@@ -199,6 +254,8 @@ export function createApp({ root, engine, library, market, raw, params, currentY
         return;
       }
       ui.game.nextYear();
+      const h1 = state().history?.at(-1);
+      if (h1) ui.lastSettle = settleFor(h1.yearIndex, null);
     }
   }
 
@@ -224,17 +281,15 @@ export function createApp({ root, engine, library, market, raw, params, currentY
       if (ui.bot) botMove();
       return;
     }
-    if (s.phase === 'over') {
-      render();
-      later(finish, delay(1.2));
-      return;
-    }
-    if (!ui.bot && !isMax() && thisYearHasStopper(s)) {
+    const yi = s.history?.at(-1)?.yearIndex;
+    if (!ui.bot && !isMax() && s.phase !== 'over' && thisYearHasStopper(s)) {
       ui.playing = false;
       ui.stopNote = '遇到稀有的事了，先停一下。按「繼續」往下走。';
     }
-    render();
-    schedule();
+    startSettle(yi, null, (animated) => {
+      if (state().phase === 'over') return later(finish, delay(animated ? 0.6 : 1.2));
+      afterYear(animated);
+    });
   }
 
   function finish() {
@@ -254,12 +309,6 @@ export function createApp({ root, engine, library, market, raw, params, currentY
     return s;
   }
 
-  function dismissResult() {
-    ui.shown = null;
-    if (state().phase === 'over') return finish();
-    render();
-    schedule();
-  }
 
   function botMove() {
     const act = () => {
@@ -288,6 +337,11 @@ export function createApp({ root, engine, library, market, raw, params, currentY
   }
   function onNext() {
     if (ui.shown && !ui.shown.result) return;
+    if (ui.settle) {
+      stopTimer();
+      ui.settle = null;
+    }
+    if (ui.shown?.result) ui.lastSettle = settleFor(ui.shown.pending.yearIndex, ui.shown.result);
     ui.shown = null;
     if (state().phase === 'over') return finish();
     const wasPlaying = ui.playing;
@@ -300,11 +354,16 @@ export function createApp({ root, engine, library, market, raw, params, currentY
       schedule();
     }
   }
+  /** 選完、對話框收起：先飄出事件花費，再跑年底結算，跑完才進下一年。 */
   function onContinue() {
+    if (!ui.shown) return;
+    const yi = ui.shown.pending?.yearIndex;
+    const entry = ui.shown.result;
     ui.shown = null;
-    if (state().phase === 'over') return finish();
-    render();
-    schedule();
+    startSettle(yi, entry, (animated) => {
+      if (state().phase === 'over') return animated ? later(finish, delay(0.6)) : finish();
+      afterYear(animated);
+    });
   }
 
   // ---------- autoplay entry ----------
@@ -345,8 +404,10 @@ export function createApp({ root, engine, library, market, raw, params, currentY
       if (ui.phase !== 'year') showYear(false);
       ui.playing = false;
       if (ui.shown?.result) ui.shown = null;
+      ui.settle = null;
       const s = ui.game.nextYear();
       ui.shown = s.phase === 'decision' && s.pending ? { pending: s.pending, result: null } : null;
+      if (!ui.shown && s.history?.length) ui.lastSettle = settleFor(s.history.at(-1).yearIndex, null);
       if (s.phase === 'over' && !ui.shown) showEnding();
       else render();
       return state();
@@ -362,6 +423,16 @@ export function createApp({ root, engine, library, market, raw, params, currentY
         ui.shown = null;
         showEnding();
       }
+      return state();
+    },
+    /** 收起決定的結果（等於按「看今年結算 →」），跑完年底結算。 */
+    continue() {
+      if (!ui.game) throw new Error('no game');
+      if (!ui.shown) return state();
+      stopTimer();
+      ui.playing = false;
+      onContinue();
+      stopTimer();
       return state();
     },
     runToEnd(botName = 'neutral') {
