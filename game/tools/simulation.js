@@ -204,6 +204,14 @@ export function playGame({ engine, library, market, cards, seed, inputs, bot = '
   const sumOut = Object.values(s.flows?.out || {}).reduce((x, y) => x + y, 0);
   if (Math.abs(sumIn - sumOut) > 0.0001) err(`flows do not balance: in ${sumIn.toFixed(4)} out ${sumOut.toFixed(4)} (diff ${(sumIn - sumOut).toFixed(4)} 萬)`);
   if (Math.abs((s.flows?.out?.remaining ?? NaN) - s.assets) > 1e-6) err(`flows.out.remaining ${s.flows?.out?.remaining} != assets ${s.assets}`);
+  // 年底結算畫面的明細（Alex 2026-12-30）：年初 + 各項 = 年底（誤差 ≤ 1 元）
+  for (const h of s.history || []) {
+    const L = h.ledger;
+    if (!L) { err(`history[${h.yearIndex}] has no ledger`); continue; }
+    const sum = L.start + L.market + L.income + L.borrowed + L.spending + L.carried + L.repaid + L.eventIn + L.eventOut;
+    if (Math.abs(sum - L.end) > 0.0001 || Math.abs(L.end - h.assets) > 1e-9) err(`ledger does not add up at age ${h.age}: ${sum.toFixed(4)} vs ${L.end}`);
+    if (h.reveal && Math.abs(h.reveal.base * h.reveal.rTo - (h.marketGain || 0)) > 0.0001) err(`reveal at age ${h.age} uses another base than the market gain`);
+  }
   // 擲骰（Alex 2026-12-30）：好結果的擲骰效果不扣分、壞結果不加分；文字不提這個家庭沒有的人
   for (const e of s.log || []) {
     if (e.kind !== 'decision' || !e.dice) continue;

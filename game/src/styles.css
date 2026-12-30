@@ -453,3 +453,39 @@ h1, h2 { line-height: 1.25; }
 .after-money .after-headline { font-size: 17px; font-weight: 700; margin: 0 0 6px; }
 .after-money .after-compare { list-style: none; padding: 0; margin: 10px 0 6px; display: grid; gap: 4px; }
 .after-money .after-compare li { background: #f8f9fa; border-radius: 8px; padding: 6px 10px; }
+
+/* 年底結算畫面（Alex 2026-12-30）：每年停下來等按，手機一個畫面放得下。紅漲綠跌。 */
+.settle-backdrop { z-index: 40; align-items: center; padding: 10px; }
+.settle-card { background: #fff; width: 100%; max-width: 440px; max-height: calc(100dvh - 20px); overflow: auto; border: 2px solid var(--ink); border-radius: 16px; box-shadow: 0 4px 0 rgba(31, 35, 40, .25); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; outline: none; animation: rise .25s ease; }
+.settle-card.dir-up { border-top: 6px solid var(--mkt-up); }
+.settle-card.dir-down { border-top: 6px solid var(--mkt-down); }
+.sc-row { display: flex; flex-direction: column; gap: 4px; }
+.sc-row p { margin: 0; }
+.sc-head { flex-direction: row; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.sc-title { font-size: 20px; font-weight: 800; }
+.sc-tag { font-size: 13px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #f1f3f5; }
+.sc-tag.dir-up { color: var(--mkt-up); background: var(--mkt-up-bg); }
+.sc-tag.dir-down { color: var(--mkt-down); background: var(--mkt-down-bg); }
+.sc-label { font-size: 12px; color: var(--quiet); font-weight: 700; }
+.sc-assets { list-style: none; margin: 0; padding: 0; display: flex; gap: 12px; flex-wrap: wrap; }
+.sc-asset { display: flex; gap: 6px; align-items: baseline; font-size: 14px; }
+.sc-asset-ret { font-weight: 800; font-variant-numeric: tabular-nums; }
+.dir-up .sc-asset-ret, .sc-portfolio.dir-up, .sc-line.dir-up span:last-child, .sc-change.dir-up { color: var(--mkt-up); }
+.dir-down .sc-asset-ret, .sc-portfolio.dir-down, .sc-line.dir-down span:last-child, .sc-change.dir-down { color: var(--mkt-down); }
+.sc-mix { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: #eef0f3; }
+.sc-mix-stock { background: #e8590c; }
+.sc-mix-bond { background: #4c6ef5; }
+.sc-mix-cash { background: #adb5bd; }
+.sc-portfolio { font-size: 14px; font-weight: 700; }
+.sc-lines { list-style: none; margin: 0; padding: 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+.sc-line { display: flex; justify-content: space-between; padding: 2px 0; border-bottom: 1px dashed #e3e6ea; }
+.sc-line.start, .sc-line.end { font-weight: 700; border-bottom: none; }
+.sc-line.end { border-top: 1.5px solid var(--ink); margin-top: 2px; padding-top: 4px; }
+.sc-change { font-size: 22px; font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
+.sc-debt { display: block; font-size: 12px; font-weight: 400; color: var(--quiet); }
+.sc-spent-line { font-size: 14px; }
+.sc-reveal .roll-block { margin: 0; }
+.sc-actions { display: flex; justify-content: flex-end; }
+.sc-next { min-height: 44px; padding: 0 18px; font-size: 16px; }
+@media (max-height: 700px) { .settle-card { gap: 5px; padding: 10px 12px; } .sc-title { font-size: 18px; } .sc-change { font-size: 19px; } .sc-lines { font-size: 13px; } }
+@media (prefers-reduced-motion: reduce) { .settle-card { animation: none; } }

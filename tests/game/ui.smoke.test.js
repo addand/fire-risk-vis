@@ -97,6 +97,24 @@ describe('第 1、2 頁', () => {
   });
 });
 
+/** 年底結算畫面（Alex 2026-12-30）：1× 停下來等按；數字和引擎一樣，年初 + 各列 = 年底。按了才往下。 */
+function pressSettle(state, yi) {
+  const c = q('settle-card');
+  expect(c, `settle card for year ${yi}`).toBeTruthy();
+  expect(c.dataset.yearIndex).toBe(String(yi));
+  const h = state.history.find((x) => x.yearIndex === yi);
+  expect(q('settle-card-start').textContent).toBe(`${Math.round(h.ledger.start).toLocaleString('en-US')} 萬`);
+  expect(q('settle-card-end').textContent).toBe(`${Math.round(h.assets).toLocaleString('en-US')} 萬`);
+  const sum = qa('settle-card-ledger').length ? [...q('settle-card-ledger').querySelectorAll('li[data-value]')].reduce((a, el) => a + Number(el.dataset.value), 0) : 0;
+  expect(Math.abs(h.ledger.start + sum - h.assets)).toBeLessThan(1e-6);
+  expect(q('btn-next-year').disabled).toBe(true);
+  // 點卡片本身只跳到結果，不會往下一年
+  c.click();
+  expect(q('settle-card')).toBeTruthy();
+  q('btn-settle-next').click();
+  expect(q('settle-card')).toBeNull();
+}
+
 describe('第 3、4 頁', () => {
   it('__game 逐年推進、點選項、對話框，畫面跟著 getState()', () => {
     const app = mount({ entry: 'random' });
@@ -110,6 +128,7 @@ describe('第 3、4 頁', () => {
     }
     const seen = new Set();
     let diceSeen = 0;
+    let cards = 0;
     for (let guard = 0; guard < 300 && document.body.dataset.phase === 'year'; guard++) {
       const s = app.api.getState();
       if (s.phase === 'decision') {
@@ -139,6 +158,7 @@ describe('第 3、4 頁', () => {
           expect(q('dice-headline').textContent.length).toBeGreaterThan(0);
         }
         q('btn-continue')?.click();
+        if (q('settle-card')) pressSettle(app.api.getState(), s.pending.yearIndex);
         if (document.body.dataset.phase !== 'year') break;
         // 收起以後跑完年底結算：結算條寫的是事件那一年，數字加得起來；上方換成下一年
         const after = app.api.getState();
@@ -152,6 +172,11 @@ describe('第 3、4 頁', () => {
         q('btn-next-year').click();
         if (document.body.dataset.phase !== 'year') break;
         const now = app.api.getState();
+        if (now.phase !== 'decision') {
+          cards++;
+          pressSettle(now, now.history.at(-1).yearIndex);
+          if (document.body.dataset.phase !== 'year') break;
+        }
         // 事件拍：上方年紀是事件那一年，資產、股債和三個指標是那一年年初的數字，不偷跑（Alex 2026-12-30）
         const ev = now.phase === 'decision';
         const at = ev ? now.pending : now;
@@ -188,6 +213,7 @@ describe('第 3、4 頁', () => {
     }
     expect(seen.size).toBeGreaterThan(0);
     expect(diceSeen).toBeGreaterThan(0);
+    expect(cards).toBeGreaterThan(0);
     if (document.body.dataset.phase !== 'ending') app.api.runToEnd('neutral');
     expect(document.body.dataset.phase).toBe('ending');
     const s = app.api.getState();

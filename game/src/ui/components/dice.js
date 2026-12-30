@@ -113,3 +113,60 @@ export function diceBlock(dice, { key = '', animate = false, revealMs = REVEAL_M
   }
   return block;
 }
+
+/** 揭曉條的刻度：和沒改配置比，差到付完支出後資產的 10% 就到底（至少 1 萬）。 */
+export function revealPos(reveal) {
+  const scale = Math.max(1, 0.1 * (reveal.base || 0));
+  const x = Math.max(-1, Math.min(1, (reveal.delta || 0) / scale));
+  return 50 + x * 45;
+}
+
+/** 揭曉的金額：+12 萬／−8 萬（和沒改配置比）。 */
+export function revealMoneyText(reveal) {
+  return `${reveal.delta >= 0 ? '+' : '−'}${reveal.nText} 萬`;
+}
+
+/**
+ * 「明年見真章」的揭曉（Alex 2026-12-30）：去年換股比的決定，今年年底結算時開獎。
+ * 長得跟擲骰一樣：先跳結果標題（賭對了！／賭輸了），再給故事和差多少；條的左邊是賭輸、右邊是賭對，指針從中間滑到這一年的差額。
+ */
+export function revealBlock(reveal, { key = '', animate = false, revealMs = REVEAL_MS } = {}) {
+  const tone = reveal.good ? 'good' : 'bad';
+  const pos = revealPos(reveal);
+  const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const play = animate && !reduce && key && !revealed.has(key);
+  if (key) revealed.add(key);
+  const money = revealMoneyText(reveal);
+  const pointer = h('span', { class: 'roll-pointer', style: `left: ${play ? 50 : pos}%; transition-duration: ${revealMs}ms` }, h('span', { class: 'roll-bubble', testid: 'reveal-roll' }, money));
+  const bar = h(
+    'div',
+    { class: 'roll-bar', role: 'img', 'aria-label': `和沒改配置比${reveal.delta >= 0 ? '多了' : '少了'} ${reveal.nText} 萬` },
+    h('span', { class: 'roll-zone zone-bad', style: 'width: 50%' }),
+    h('span', { class: 'roll-zone zone-good rest', style: 'width: 50%' }),
+    h('span', { class: 'roll-threshold', style: 'left: 50%' }),
+    pointer,
+  );
+  const scale = h('div', { class: 'roll-scale' }, h('span', { class: 'scale-a zone-text-bad' }, '賭輸了（少了）'), h('span', { class: 'scale-b zone-text-good' }, '（多了）賭對了'));
+  const block = h(
+    'section',
+    { class: `roll-block reveal-block tone-${tone}${play ? ' rolling' : ' done'}`, testid: 'reveal-block', 'data-tone': tone },
+    h('p', { class: 'roll-label', testid: 'reveal-tag' }, `📈 揭曉：你 ${reveal.age} 歲的決定（今年股市 ${reveal.pctText}）`),
+    h(
+      'div',
+      { class: 'roll-after' },
+      h('p', { class: 'roll-headline', testid: 'reveal-headline' }, reveal.title),
+      h('p', { class: 'roll-words', testid: 'reveal-words' }, reveal.text),
+      h('div', { class: 'fx-row' }, h('span', { class: `fx-badge fx-${reveal.delta >= 0 ? 'money-up' : 'money-down'}`, testid: 'reveal-money' }, `💰 ${money}（跟沒改配置比）`)),
+    ),
+    bar,
+    scale,
+  );
+  if (play) {
+    requestAnimationFrame(() => requestAnimationFrame(() => (pointer.style.left = `${pos}%`)));
+    setTimeout(() => {
+      block.classList.remove('rolling');
+      block.classList.add('done', 'flash');
+    }, revealMs);
+  }
+  return block;
+}

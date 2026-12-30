@@ -3,6 +3,8 @@ import { h, clear } from '../shared/dom.js';
 import { createBars } from '../components/bars.js';
 import { renderLog } from '../components/log.js';
 import { decisionDialog } from '../components/decision.js';
+import { revealBlock } from '../components/dice.js';
+import { settleCard } from '../components/settleCard.js';
 import { drawYearChart } from '../charts/yearChart.js';
 import { wan } from '../shared/format.js';
 
@@ -55,6 +57,9 @@ export function createYearPage(root, { band, handlers }) {
   const log = h('div', { class: 'year-log', testid: 'year-log', 'aria-label': '退休紀錄' });
   const stopNote = h('p', { class: 'stop-note', role: 'status', 'aria-live': 'polite' });
   const overlay = h('div', { class: 'overlay-slot' });
+  // 年底結算畫面（Alex 2026-12-30）：1×、2× 每年停下來，按「進入 N+1 歲」才往下
+  const settleSlot = h('div', { class: 'overlay-slot settle-slot' });
+  let card = null; // { key, el }
   const beatEl = h('span', { class: 'beat-chip', testid: 'year-beat', hidden: true });
   const settleBar = h('div', { class: 'settle-bar', testid: 'settle-bar', role: 'status', 'aria-live': 'polite', hidden: true });
   const floatEl = h('span', { class: 'asset-float', testid: 'asset-float', hidden: true });
@@ -87,6 +92,7 @@ export function createYearPage(root, { band, handlers }) {
       log,
     ),
     overlay,
+    settleSlot,
   );
   root.append(page);
   // 結算拍時點畫面任何地方（控制鈕除外）就跳過
@@ -193,7 +199,24 @@ export function createYearPage(root, { band, handlers }) {
         '｜',
         h('span', { class: `${info.market < 0 ? 'down' : info.market > 0 ? 'up' : ''}`, testid: 'settle-market' }, `市場 ${info.marketText}`),
       ),
+      info.reveal ? revealBlock(info.reveal, { key: `reveal|${info.yearIndex}|${(view.settle && view.settle.startedAt) || ''}`, animate: !!view.animate && active }) : null,
     );
+  }
+
+  function renderSettleCard(view, waiting) {
+    if (!waiting) {
+      if (card) clear(settleSlot);
+      card = null;
+      return;
+    }
+    const key = `${view.settle.card.yearIndex}|${view.settle.startedAt}`;
+    if (card && card.key === key) return;
+    clear(settleSlot);
+    const info = view.over || view.settle.over ? { ...view.settle.card, nextAge: null } : view.settle.card;
+    const el = settleCard(info, { onNext: () => handlers.onSettleNext && handlers.onSettleNext(), animate: !!view.animate, key, revealMs: view.diceMs });
+    settleSlot.append(el);
+    card = { key, el };
+    el.querySelector('[data-testid="btn-settle-next"]')?.focus?.();
   }
 
   function update(state, view) {
@@ -243,7 +266,9 @@ export function createYearPage(root, { band, handlers }) {
       floatEl.hidden = true;
       setNumbers(d.assets, d.indices, shares);
     }
-    renderSettleBar(view, settling);
+    const waiting = !!(settling && view.settle && view.settle.wait && view.settle.card);
+    renderSettleBar(view, settling && !waiting);
+    renderSettleCard(view, waiting);
 
     const playing = view.playing && state.phase !== 'over';
     pauseBtn.textContent = playing ? '暫停' : '繼續';
@@ -303,6 +328,7 @@ export function createYearPage(root, { band, handlers }) {
       dlg = null;
       document.body.classList.remove('dialog-open');
     }
+    if (card) document.body.classList.add('dialog-open');
   }
 
   function destroy() {

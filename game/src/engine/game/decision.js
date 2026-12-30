@@ -107,6 +107,7 @@ export function applyChoice(g, optionId) {
   const b = snap(state);
   const enjoyFactor = card.enjoyTag ? Math.pow(V.happiness.enjoyDecay, state.enjoyCounts[card.enjoyTag] || 0) : 1;
   const ctx = makeCtx(card, yi, age, enjoyFactor);
+  ctx.optionId = opt.id;
   applyEffects(state, opt.effects, ctx);
   if (ctx.pocket > 0.05) {
     ctx.notes.push(`存款不夠，其中 ${fmtMoney(-ctx.pocket)} 萬要從明年的生活費裡省下來。`);
@@ -178,6 +179,12 @@ export function applyChoice(g, optionId) {
     last.wealth = now.wealth;
     last.health = now.health;
     last.happiness = now.happiness;
+    if (last.ledger) {
+      last.ledger.eventIn = state.yearEventIn || 0;
+      last.ledger.eventOut = -(state.yearEventOut || 0);
+      last.ledger.borrowed = (last.borrowed || 0) + (state.yearLoanIn || 0);
+      last.ledger.end = state.assets;
+    }
     last.deltas = {
       wealth: last.deltas.wealth + deltas.wealth,
       health: last.deltas.health + deltas.health,

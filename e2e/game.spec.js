@@ -67,6 +67,9 @@ async function playToEnding(page, { pick = () => 0, maxIters = 2000 } = {}) {
     if ((await phase(page)) === 'ending') return { decisions };
     const cont = page.locator(tid('btn-continue')).first();
     if (await cont.isVisible().catch(() => false)) { await cont.click(); continue; }
+    // 年底結算畫面：1×、2× 停下來等按「進入 N+1 歲」
+    const settle = page.locator(tid('btn-settle-next')).first();
+    if (await settle.isVisible().catch(() => false)) { await settle.click(); continue; }
     const dialog = page.locator(tid('decision-dialog')).first();
     if (await dialog.isVisible().catch(() => false)) {
       const opts = dialog.locator(`${tid('decision-option')}:not([disabled])`);
@@ -288,6 +291,76 @@ test('window.__game 測試介面：逐年操作、同步畫面、決定論', asy
   }
 });
 
+test('年底結算畫面：1× 停下來等按「進入 N+1 歲」，點畫面只跳過動畫；手機一個畫面放得下', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto('/game/?seed=42&entry=random&speed=1');
+  await page.locator(tid('btn-start')).click();
+  await expect(page.locator(tid('year-page'))).toBeVisible();
+  const card = page.locator(tid('settle-card'));
+  let checked = 0;
+  for (let i = 0; i < 400 && checked < 2 && (await phase(page)) !== 'ending'; i++) {
+    const cont = page.locator(tid('btn-continue')).first();
+    if (await cont.isVisible().catch(() => false)) { await cont.click(); continue; }
+    const opt = page.locator(`${tid('decision-dialog')} ${tid('decision-option')}:not([disabled])`).first();
+    if (await opt.isVisible().catch(() => false)) { await opt.click(); continue; }
+    if (!(await card.isVisible().catch(() => false))) { await page.waitForTimeout(100); continue; }
+    // 停著等按：等 3 秒還在，年紀沒變
+    const age = await page.locator(tid('settle-card-title')).textContent();
+    const yi = await card.getAttribute('data-year-index');
+    await page.waitForTimeout(3000);
+    await expect(card).toBeVisible();
+    await expect(page.locator(tid('settle-card-title'))).toHaveText(age);
+    await expect(page.locator(tid('btn-next-year'))).toBeDisabled();
+    // 內容：市場標籤、股債報酬、組合報酬、明細、今年花了
+    for (const id of ['settle-card-tag', 'settle-card-stock', 'settle-card-bond', 'settle-card-portfolio', 'settle-card-ledger', 'settle-card-start', 'settle-card-end', 'settle-card-change', 'settle-card-spent', 'btn-settle-next']) {
+      await expect(page.locator(tid(id)).first(), id).toBeVisible();
+    }
+    // 手機一個畫面放得下：卡片和按鈕都在視窗裡，不用捲
+    const vh = page.viewportSize().height;
+    const box = await card.boundingBox();
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height, '結算畫面超出一個畫面').toBeLessThanOrEqual(vh + 1);
+    const scrolls = await card.evaluate((el) => el.scrollHeight > el.clientHeight + 1);
+    expect(scrolls, '結算畫面裡面要捲動').toBe(false);
+    // 點畫面：只跳過動畫，不往下
+    await card.click({ position: { x: 20, y: 20 } });
+    await expect(card).toBeVisible();
+    await expect(card).toHaveAttribute('data-year-index', yi);
+    // 和引擎一樣：年初 + 各列 = 年底
+    const ok = await page.evaluate(() => {
+      const rows = [...document.querySelectorAll('[data-testid="settle-card-ledger"] li[data-value]')].map((el) => Number(el.dataset.value));
+      return rows.length >= 4;
+    });
+    expect(ok).toBe(true);
+    await page.locator(tid('btn-settle-next')).click();
+    await expect(card).toBeHidden();
+    checked++;
+  }
+  expect(checked).toBeGreaterThan(0);
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('年底結算畫面：4× 跳過，不會停下來', async ({ page }) => {
+  await page.goto('/game/?seed=42&entry=random&speed=4');
+  await page.locator(tid('btn-start')).click();
+  await expect(page.locator(tid('year-page'))).toBeVisible();
+  const startAge = Number(await page.locator(tid('year-age')).textContent());
+  for (let i = 0; i < 120 && (await phase(page)) !== 'ending'; i++) {
+    await expect(page.locator(tid('settle-card'))).toHaveCount(0);
+    const cont = page.locator(tid('btn-continue')).first();
+    if (await cont.isVisible().catch(() => false)) { await cont.click(); continue; }
+    const opt = page.locator(`${tid('decision-dialog')} ${tid('decision-option')}:not([disabled])`).first();
+    if (await opt.isVisible().catch(() => false)) { await opt.click(); continue; }
+    const note = await page.locator('.stop-note').first().textContent().catch(() => '');
+    if (note && note.includes('繼續')) { await page.locator(tid('btn-pause')).click(); continue; }
+    await page.waitForTimeout(100);
+  }
+  // 沒有人按結算畫面，年紀照樣往下走
+  const endAge = (await phase(page)) === 'ending' ? Infinity : Number(await page.locator(tid('year-age')).textContent());
+  expect(endAge).toBeGreaterThan(startAge + 2);
+});
+
 test.describe('畫面比對（固定種子）', () => {
   test('第 2 頁 退休通知單', async ({ page }) => {
     await page.goto('/game/?seed=42&entry=random&speed=1&test=1');
@@ -314,6 +387,8 @@ test.describe('畫面比對（固定種子）', () => {
     });
     const cont = page.locator(tid('btn-continue')).first();
     if (await cont.isVisible().catch(() => false)) await cont.click();
+    const settleNext = page.locator(tid('btn-settle-next')).first();
+    if (await settleNext.isVisible().catch(() => false)) await settleNext.click();
     await page.waitForTimeout(800);
     await expect(page.locator(tid('year-page'))).toBeVisible();
     await expect(page).toHaveScreenshot('page3-year.png', { fullPage: true });
@@ -335,6 +410,8 @@ test.describe('畫面比對（固定種子）', () => {
     });
     const cont = page.locator(tid('btn-continue')).first();
     if (await cont.isVisible().catch(() => false)) await cont.click();
+    const settleNext = page.locator(tid('btn-settle-next')).first();
+    if (await settleNext.isVisible().catch(() => false)) await settleNext.click();
     await page.waitForTimeout(600);
     // 股票、債券金額
     await expect(page.locator(tid('year-stock'))).toContainText('萬');

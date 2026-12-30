@@ -9,7 +9,7 @@ import { findDecisionEntry } from '../components/decision.js';
 import { createTestApi } from './testApi.js';
 import { randomSeed, writeSeed } from '../shared/params.js';
 import { ENDING_FALLBACK_NAMES, wan } from '../shared/format.js';
-import { settleInfo, settleMs, speedFactor, FLOAT_MS, DICE_MS } from './settle.js';
+import { settleInfo, settleCardInfo, settleMs, speedFactor, FLOAT_MS, DICE_MS } from './settle.js';
 
 const YEAR_MS = { 1: 1400, 2: 700, 4: 350 };
 const STOP_RARITIES = new Set(['rare', 'legend']);
@@ -128,7 +128,7 @@ export function createApp({ root, engine, library, market, raw, params, currentY
     ui.playing = !!play;
     ui.yearPage = createYearPage(root, {
       band: ui.band,
-      handlers: { onPause, onSpeed, onNext, onChoose: (id) => choose(id), onContinue, onSkip },
+      handlers: { onPause, onSpeed, onNext, onChoose: (id) => choose(id), onContinue, onSkip, onSettleNext },
     });
     const s = state();
     if (s.phase === 'decision' && s.pending) ui.shown = { pending: s.pending, result: null };
@@ -166,14 +166,17 @@ export function createApp({ root, engine, library, market, raw, params, currentY
   }
 
   const canAnimate = () => !params.test && !ui.bot && !isMax();
+  // 年底結算畫面：1×、2× 每年停下來等按「進入 N+1 歲」；4× 以上和自動玩不出這張（Alex 2026-12-30）
+  const settleWaits = () => !ui.bot && !isMax() && Number(ui.speed || 1) < 4;
 
   // ---------- 結算拍 ----------
   function settleFor(yi, decisionEntry) {
     const s = state();
     const entry = (s.history || []).find((x) => x.yearIndex === yi) || (s.history || []).at(-1);
     const info = settleInfo(entry, { decision: !!decisionEntry });
+    const card = settleCardInfo(entry, { decision: decisionEntry });
     const money = decisionEntry ? decisionEntry.money || 0 : 0;
-    return { info, money };
+    return { info, card, money };
   }
 
   /**
@@ -183,6 +186,13 @@ export function createApp({ root, engine, library, market, raw, params, currentY
   function startSettle(yi, decisionEntry, after) {
     const st = settleFor(yi, decisionEntry);
     ui.lastSettle = st;
+    if (st.card && settleWaits()) {
+      // 停下來等按；動畫跑的時候點一下只會跳到結果，不會往下走
+      stopTimer();
+      ui.settle = { ...st, wait: true, over: state().phase === 'over', startedAt: Date.now(), after };
+      render();
+      return;
+    }
     if (!st.info || !canAnimate()) {
       ui.settle = null;
       render();
@@ -207,7 +217,11 @@ export function createApp({ root, engine, library, market, raw, params, currentY
   }
 
   function onSkip() {
-    if (ui.settle) endSettle();
+    if (ui.settle && !ui.settle.wait) endSettle();
+  }
+  /** 結算畫面的「進入 N+1 歲 →」。 */
+  function onSettleNext() {
+    if (ui.settle && ui.settle.wait) endSettle();
   }
 
   function render() {
@@ -225,7 +239,7 @@ export function createApp({ root, engine, library, market, raw, params, currentY
       botControlled: !!ui.bot,
       // 0.5 秒開獎：測試模式、自動玩、最快速度都不播
       animate: !params.test && !ui.bot && !isMax(),
-      canNext: !ui.shown || !!ui.shown.result,
+      canNext: (!ui.shown || !!ui.shown.result) && !(ui.settle && ui.settle.wait),
     });
   }
 
@@ -341,6 +355,7 @@ export function createApp({ root, engine, library, market, raw, params, currentY
   }
   function onNext() {
     if (ui.shown && !ui.shown.result) return;
+    if (ui.settle && ui.settle.wait) return;
     if (ui.settle) {
       stopTimer();
       ui.settle = null;
@@ -402,6 +417,7 @@ export function createApp({ root, engine, library, market, raw, params, currentY
     render,
     choose,
     onContinue,
+    onSettleNext,
     settleFor,
   });
 

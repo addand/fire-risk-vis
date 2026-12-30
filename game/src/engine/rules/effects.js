@@ -139,7 +139,8 @@ function applyOne(state, e, ctx) {
       if (e.callback) {
         state.delayed.push({
           atYearIndex: ctx.yi + 1,
-          callback: { kind: 'portfolio', from, to: { stockShare: state.stockShare, bondShare: state.bondShare, cashShare: state.cashShare } },
+          // 明年年底結算時揭曉（Alex 2026-12-30）：記下是哪個選項、幾歲決定的
+          callback: { kind: 'portfolio', from, to: { stockShare: state.stockShare, bondShare: state.bondShare, cashShare: state.cashShare }, optionId: ctx.optionId || null, age: ctx.age },
           sourceId,
         });
       }
@@ -170,5 +171,14 @@ function applyOne(state, e, ctx) {
 
 export function applyEffects(state, effects, ctx) {
   if (!Array.isArray(effects)) return;
-  for (const e of effects) applyOne(state, e, ctx);
+  for (const e of effects) {
+    // 年底結算畫面的明細（Alex 2026-12-30）：事件讓存款多了或少了多少；借來的錢另外記
+    const a0 = state.assets;
+    applyOne(state, e, ctx);
+    const d = state.assets - a0;
+    if (Math.abs(d) < 1e-12) continue;
+    if (e && e.type === 'loan') state.yearLoanIn = (state.yearLoanIn || 0) + d;
+    else if (d > 0) state.yearEventIn = (state.yearEventIn || 0) + d;
+    else state.yearEventOut = (state.yearEventOut || 0) - d;
+  }
 }

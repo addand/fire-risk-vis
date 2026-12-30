@@ -6,7 +6,7 @@ import { randomSeed, writeSeed } from '../shared/params.js';
  *   以及 state / stopTimer / newGame / showYear / showEnding / render / choose / onContinue / settleFor。
  */
 export function createTestApi(c) {
-  const { ui, engine, params, currentYear, state, stopTimer, newGame, showYear, showEnding, render, choose, onContinue, settleFor } = c;
+  const { ui, engine, params, currentYear, state, stopTimer, newGame, showYear, showEnding, render, choose, onContinue, onSettleNext, settleFor } = c;
   const api = {
     ready: true,
     reset(seed, inputs) {
@@ -54,6 +54,8 @@ export function createTestApi(c) {
       stopTimer();
       ui.playing = false;
       onContinue();
+      // 年底結算畫面停著等按：測試 API 直接按「進入下一歲」
+      if (ui.settle && ui.settle.wait) onSettleNext();
       stopTimer();
       return state();
     },
