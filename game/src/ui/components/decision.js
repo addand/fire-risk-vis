@@ -1,7 +1,8 @@
 // Decision UI: light dialog for small events, dialog for medium, full-page red dialog for big.
 import { h } from '../dom.js';
 import { hintDots, hintLegend } from './dots.js';
-import { deltaLine, diceTag, diceClass, diceEffectLine, RARITY_LABELS, SEVERITY_LABELS } from '../format.js';
+import { RARITY_LABELS, SEVERITY_LABELS } from '../format.js';
+import { diceBlock, effectBadges } from './dice.js';
 
 function textOf(t) {
   if (t && typeof t === 'object') return Object.values(t)[0] ?? '';
@@ -34,39 +35,35 @@ export function findDecisionEntry(state, eventId) {
   return null;
 }
 
-/** 確定效果和擲骰效果分兩段：每一行講清楚數字是從哪來的。 */
-export function outcomeNodes(entry, tag = 'p') {
-  if (!entry) return [];
-  if (!entry.dice || entry.sureText === undefined) {
-    return [entry.resultText ? h(tag, { class: 'result-text' }, entry.resultText) : null];
-  }
-  const sure = deltaLine(entry.sureDeltas);
-  const d = entry.dice;
-  const diceWords = [d.text, ...(d.notes || [])].filter(Boolean).join(' ');
-  return [
-    entry.sureText ? h(tag, { class: 'result-text' }, entry.sureText) : null,
-    h(tag, { class: 'effect-line', testid: 'sure-effect' }, h('b', {}, '確定：'), sure || '指標沒有變化'),
-    h(tag, { class: diceClass(d), testid: 'dice-tag' }, `🎲 ${diceTag(d)}`),
-    diceWords ? h(tag, { class: 'result-text dice-text' }, diceWords) : null,
-    h(tag, { class: 'effect-line', testid: 'dice-effect' }, h('b', {}, '擲骰結果：'), diceEffectLine(d)),
-  ];
+/** 確定發生：膠囊標籤 + 一句話。沒有擲骰的決定也用這個。 */
+function sureBlock(entry) {
+  const split = entry.sureText !== undefined;
+  const deltas = split ? entry.sureDeltas : entry.deltas;
+  const money = split ? entry.sureMoney ?? (entry.dice ? 0 : entry.money) : entry.money;
+  const badges = effectBadges(deltas, money);
+  const text = split ? entry.sureText : entry.resultText;
+  return h(
+    'section',
+    { class: 'sure-block', testid: 'sure-effect' },
+    h('div', { class: 'sure-head' }, h('span', { class: 'sure-label' }, entry.dice ? '確定發生' : '結果'), h('span', { class: 'fx-row' }, ...(badges.length ? badges : [h('span', { class: 'fx-none' }, '指標沒有變化')]))),
+    text ? h('p', { class: 'result-text' }, text) : null,
+  );
 }
 
-export function resultView(entry, { onContinue, compact = false } = {}) {
-  const moved = entry ? deltaLine(entry.deltas) : '';
-  const split = !!(entry?.dice && entry.sureText !== undefined);
+export function resultView(entry, { onContinue, compact = false, animate = false } = {}) {
+  const key = entry ? `${entry.yearIndex}|${entry.eventId}` : '';
   return h(
     'div',
     { class: `decision-result${compact ? ' compact' : ''}`, testid: 'decision-result', role: 'status' },
     entry?.choice ? h('p', { class: 'result-choice' }, `你選了：${entry.choice.label}`) : null,
-    ...outcomeNodes(entry),
-    split ? null : h('p', { class: 'result-moved' }, moved ? `實際變化：${moved}` : '三個指標這次沒有明顯變化'),
-    onContinue ? h('button', { type: 'button', class: 'btn primary', testid: 'btn-continue', on: { click: onContinue } }, '繼續') : null,
+    entry ? sureBlock(entry) : null,
+    entry?.dice ? diceBlock(entry.dice, { key, animate }) : null,
+    onContinue ? h('button', { type: 'button', class: 'btn primary game-btn', testid: 'btn-continue', on: { click: onContinue } }, '繼續') : null,
   );
 }
 
 /** Small/medium/big dialog. Returns the backdrop element; caller appends it and calls focus. */
-export function decisionDialog(pending, { onChoose, onContinue, result = null, disabled = false, triggerNote = '' }) {
+export function decisionDialog(pending, { onChoose, onContinue, result = null, disabled = false, triggerNote = '', animate = false }) {
   const big = pending.severity === 'big';
   const small = pending.severity === 'small';
   const titleId = `dlg-title-${pending.eventId}`;
@@ -86,14 +83,15 @@ export function decisionDialog(pending, { onChoose, onContinue, result = null, d
     h(
       'header',
       { class: 'dialog-head' },
-      h('span', { class: 'dialog-kind' }, big ? '重大決策' : SEVERITY_LABELS[pending.severity] || '需要你決定'),
+      Number.isFinite(pending.age) ? h('span', { class: 'chip chip-age' }, `${pending.age} 歲`) : null,
+      h('span', { class: `dialog-kind chip chip-${pending.severity}` }, big ? '重大決策' : SEVERITY_LABELS[pending.severity] || '需要你決定'),
       rarity ? h('span', { class: `rarity-tag rarity-${pending.rarity}` }, rarity) : null,
       triggerNote ? h('span', { class: 'dialog-trigger' }, triggerNote) : null,
     ),
     h('h2', { id: titleId, class: 'dialog-title' }, pending.title),
-    h('p', { class: 'dialog-text' }, textOf(pending.text)),
+    result ? null : h('p', { class: 'dialog-text' }, textOf(pending.text)),
     result
-      ? resultView(result, { onContinue })
+      ? resultView(result, { onContinue, animate })
       : [h('div', { class: 'options' }, pending.options.map((o) => optionButton(o, onChoose, disabled))), hintLegend()],
   );
   const backdrop = h('div', { class: `dialog-backdrop${big ? ' full' : ''}` }, dialog);

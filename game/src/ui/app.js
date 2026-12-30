@@ -167,6 +167,8 @@ export function createApp({ root, engine, library, market, raw, params, currentY
       shown: ui.shown,
       stopNote: ui.stopNote,
       botControlled: !!ui.bot,
+      // 0.5 秒開獎：測試模式、自動玩、最快速度都不播
+      animate: !params.test && !ui.bot && !isMax(),
       canNext: !ui.shown || !!ui.shown.result,
     });
   }

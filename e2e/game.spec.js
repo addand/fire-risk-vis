@@ -308,6 +308,36 @@ test.describe('畫面比對（固定種子）', () => {
     await expect(page).toHaveScreenshot('page3-year-onescreen.png');
   });
 
+  test('擲骰結果：確定發生、風險檢定條和指針、繼續按鈕', async ({ page }) => {
+    await page.goto('/game/?seed=42&entry=random&speed=1&test=1');
+    await page.locator(tid('btn-start')).click();
+    await expect(page.locator(tid('year-page'))).toBeVisible();
+    await page.locator(tid('btn-pause')).click();
+    await gameReady(page);
+    // 走到第一個有擲骰選項的決定，選那個選項
+    const picked = await page.evaluate(() => {
+      const g = /** @type {any} */ (window).__game;
+      let s = g.getState();
+      for (let guard = 0; guard < 400 && s.phase !== 'over'; guard++) {
+        if (s.phase === 'decision') {
+          const o = s.pending.options.find((x) => (x.hints || []).some((hh) => hh.kind === 'dice'));
+          if (o) { g.choose(o.id); return o.id; }
+          s = g.choose(s.pending.options[0].id);
+        } else s = g.nextYear();
+      }
+      return null;
+    });
+    expect(picked).toBeTruthy();
+    const dlg = page.locator(tid('decision-dialog'));
+    await expect(dlg).toBeVisible();
+    await expect(dlg.locator(tid('sure-effect'))).toBeVisible();
+    await expect(dlg.locator(tid('dice-block'))).toBeVisible();
+    await expect(dlg.locator(tid('dice-headline'))).toBeVisible();
+    await expect(dlg.locator(tid('dice-roll'))).toHaveText(/^\d{1,3}$/);
+    await expect(dlg.locator(tid('btn-continue'))).toBeVisible();
+    await expect(page).toHaveScreenshot('dice-result.png');
+  });
+
   test('第 4 頁 結局', async ({ page }) => {
     await page.goto('/game/?seed=42&entry=random&autoplay=neutral&speed=max');
     await page.waitForFunction(() => document.body.dataset.phase === 'ending', null, { timeout: 60_000 });

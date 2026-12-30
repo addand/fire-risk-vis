@@ -271,7 +271,7 @@ function logEntry(state, fields, at = state) {
     text: fields.text,
     deltas: fields.deltas || { wealth: 0, health: 0, happiness: 0 },
   };
-  for (const k of ['severity', 'rarity', 'eventId', 'title', 'resultText', 'sureText', 'sureDeltas', 'choice', 'dice', 'marker', 'money']) {
+  for (const k of ['severity', 'rarity', 'eventId', 'title', 'resultText', 'sureText', 'sureDeltas', 'sureMoney', 'choice', 'dice', 'marker', 'money']) {
     if (fields[k] !== undefined && fields[k] !== null) e[k] = fields[k];
   }
   state.log.push(e);
@@ -576,11 +576,13 @@ export function createGame({ inputs, seed, library, market }) {
     if (opt.dice) {
       const u = streamFor(state.seed, 'dice', yi)();
       const success = u < opt.dice.p;
+      const roll = Math.min(100, Math.floor(u * 100) + 1); // d100：1..p×100 是 success 那一邊
       const side = success ? opt.dice.success : opt.dice.fail;
       if (side) applyEffects(state, side.effects, ctx);
       dice = {
         p: opt.dice.p,
         success,
+        roll,
         stake: opt.dice.stake || null,
         lucky: diceLuck(opt.dice, success),
         text: side?.text || null,
@@ -593,7 +595,8 @@ export function createGame({ inputs, seed, library, market }) {
     const deltas = diff(b, end);
     const sureDeltas = diff(b, mid);
     const moneyText = (m) => (m < -0.05 ? `（花了 ${fmtMoney(m)} 萬）` : m > 0.05 ? `（多了 ${fmtMoney(m)} 萬）` : '');
-    const sureParts = [byLifestyle(opt, 'resultText', state), ...ctx.notes.slice(0, sureNotes), moneyText(sureMoney)].filter(Boolean);
+    const sureWords = [byLifestyle(opt, 'resultText', state), ...ctx.notes.slice(0, sureNotes)].filter(Boolean);
+    const sureParts = [...sureWords, moneyText(sureMoney)].filter(Boolean);
     if (dice) {
       dice.deltas = diff(mid, end);
       dice.money = round1(ctx.money - sureMoney);
@@ -609,7 +612,8 @@ export function createGame({ inputs, seed, library, market }) {
       title: p.title,
       text: p.text,
       resultText: parts.join(' '),
-      sureText: sureParts.join(' '),
+      sureText: sureWords.join(' '),
+      sureMoney: round1(sureMoney),
       sureDeltas,
       choice: { optionId: opt.id, label: byLifestyle(opt, 'label', state) },
       dice,

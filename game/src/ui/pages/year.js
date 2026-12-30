@@ -126,6 +126,7 @@ export function createYearPage(root, { band, handlers }) {
         result: shown.result,
         disabled: view.botControlled,
         triggerNote: TRIGGER_NOTES[shown.pending.trigger] || '',
+        animate: !!view.animate,
       });
       overlay.append(dlg);
       document.body.classList.add('dialog-open');

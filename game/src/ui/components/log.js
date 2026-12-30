@@ -1,7 +1,7 @@
 // 退休紀錄 timeline: newest year on top and largest, older years smaller.
 import { h, clear } from '../dom.js';
 import { deltaLine, RARITY_LABELS, LIFESTYLE_LABELS } from '../format.js';
-import { outcomeNodes } from './decision.js';
+import { effectWords, diceChipText, diceTone } from './dice.js';
 
 function sumDeltas(entries) {
   const out = { wealth: 0, health: 0, happiness: 0 };
@@ -22,11 +22,7 @@ function entryNode(e) {
     rarity ? h('span', { class: `rarity-tag rarity-${e.rarity}` }, rarity) : null,
     e.title && e.kind !== 'gray' ? h('strong', { class: 'log-title' }, e.title) : null,
     h('span', { class: 'log-text' }, e.text),
-    e.choice ? h('span', { class: 'log-choice' }, `你選了：${e.choice.label}`) : null,
-    ...outcomeNodes(e, 'span').map((n) => {
-      if (n && n.classList?.contains('result-text')) n.classList.add('log-result');
-      return n;
-    }),
+    ...decisionLines(e),
   );
 }
 
@@ -39,6 +35,23 @@ export function spendLine(hist) {
   const living = Number.isFinite(hist.living) ? Math.round(hist.living) : null;
   const detail = living !== null && living !== total ? `（生活 ${living} 萬）` : '';
   return `這一年花了 ${total} 萬${detail}${hist.lifestyle ? `・${LIFESTYLE_LABELS[hist.lifestyle]}的日子` : ''}`;
+}
+
+/** 紀錄裡的決定：「叫師傅來修：花 2 萬、幸福 −2」，下面一顆短膠囊「🎲 逃過熱水器又壞（40%）」。 */
+function decisionLines(e) {
+  if (!e.choice) return e.resultText ? [h('span', { class: 'log-result' }, e.resultText)] : [];
+  const split = e.sureText !== undefined;
+  const sure = split ? effectWords(e.sureDeltas, e.sureMoney ?? 0) : effectWords(e.deltas, e.money);
+  const out = [h('span', { class: 'log-choice' }, `${e.choice.label}${sure ? `：${sure}` : ''}`)];
+  const text = split ? e.sureText : e.resultText;
+  if (text) out.push(h('span', { class: 'log-result' }, text));
+  if (e.dice) {
+    const d = e.dice;
+    const moved = effectWords(d.deltas, d.money);
+    out.push(h('span', { class: `dice-chip tone-${diceTone(d)}`, testid: 'dice-chip' }, `${diceChipText(d)}${moved ? `：${moved}` : ''}`));
+    if (d.text) out.push(h('span', { class: 'log-result' }, d.text));
+  }
+  return out;
 }
 
 /**

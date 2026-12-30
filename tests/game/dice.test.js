@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { getCtx, DEFAULT_INPUTS } from './_ctx.js';
 import { diceTag, diceEffectLine } from '../../game/src/ui/format.js';
+import { diceChipText, diceHeadline, diceLabel, effectWords } from '../../game/src/ui/components/dice.js';
 
 const ctx = await getCtx();
 const E = ctx.engine;
@@ -45,6 +46,31 @@ describe('擲骰：寫出擲的是什麼，確定效果和擲骰效果分開記�
 
   it('好事的擲骰：沒發生是「可惜」', () => {
     expect(diceTag({ p: 0.7, stake: '牠完全恢復', success: false, lucky: false })).toBe('擲骰 70%「牠完全恢復」：沒發生，可惜');
+  });
+});
+
+describe('擲骰結果畫面的文字（Alex 確認的設計）', () => {
+  it('d100：擲出的點和有沒有發生一致', () => {
+    for (const e of entries) {
+      const pct = Math.round(e.dice.p * 100);
+      expect(e.dice.roll).toBeGreaterThanOrEqual(1);
+      expect(e.dice.roll).toBeLessThanOrEqual(100);
+      expect(e.dice.roll <= pct, `${e.eventId} roll ${e.dice.roll} p ${pct}`).toBe(e.dice.success);
+    }
+  });
+  it('大字結果、灰字規則、紀錄膠囊', () => {
+    const miss = { p: 0.4, stake: '熱水器又壞', success: false, lucky: true };
+    expect(diceHeadline(miss)).toBe('逃過一劫！');
+    expect(diceLabel(miss)).toBe('🎲 風險檢定 40%・熱水器又壞');
+    expect(diceChipText(miss)).toBe('🎲 逃過熱水器又壞（40%）');
+    const hit = { p: 0.4, stake: '熱水器又壞', success: true, lucky: false };
+    expect(diceHeadline(hit)).toBe('運氣不好…');
+    expect(diceChipText(hit)).toBe('🎲 熱水器又壞（40%）');
+    const good = { p: 0.7, stake: '牠完全恢復', success: true, lucky: true };
+    expect(diceHeadline(good)).toBe('好運！');
+    expect(diceLabel(good)).toBe('🎲 好運檢定 70%・牠完全恢復');
+    expect(diceChipText({ ...good, success: false, lucky: false })).toBe('🎲 沒中「牠完全恢復」（70%）');
+    expect(effectWords({ wealth: -1, health: 0, happiness: -2 }, -2)).toBe('花 2 萬、幸福 −2');
   });
 });
 
