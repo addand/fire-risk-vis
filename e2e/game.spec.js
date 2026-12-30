@@ -259,21 +259,33 @@ test('window.__game 測試介面：逐年操作、同步畫面、決定論', asy
   await expectEnding(page);
 
   // reset 之後一步一步走，畫面要跟著 getState()
-  const st = await page.evaluate(() => {
+  // 事件拍：對話框打開時，上方是事件那一年、年初的資產和指標（Alex 2026-12-30：不偷跑）
+  const ev = await page.evaluate(() => {
     const g = /** @type {any} */ (window).__game;
     g.reset(77);
     let s = g.nextYear();
-    // 跳出事件（含選完的結果畫面）時，上方年紀是事件那一年
-    let shownAge = s.age;
-    if (s.phase === 'decision') {
-      shownAge = s.pending.age;
-      s = g.choose(s.pending.options.find((o) => !o.disabled).id);
-    }
-    return { age: shownAge, phase: s.phase, wealth: Math.round(s.indices.wealth) };
+    for (let i = 0; i < 60 && s.phase !== 'decision' && s.phase !== 'over'; i++) s = g.nextYear();
+    if (s.phase !== 'decision') return null;
+    const h = s.history.find((x) => x.yearIndex === s.pending.yearIndex);
+    return { age: s.pending.age, assets: `${Math.round(h.start.assets).toLocaleString('en-US')} 萬`, wealth: Math.round(h.start.wealth), opt: s.pending.options.find((o) => !o.disabled).id };
   });
-  await page.waitForFunction(() => document.body.dataset.phase === 'year', null, { timeout: 15_000 });
-  await expect(page.locator(tid('year-age')).first()).toContainText(String(st.age));
-  await expect(page.locator(tid('bar-wealth')).first()).toHaveAttribute('data-value', String(st.wealth));
+  expect(ev).not.toBeNull();
+  await expect(page.locator(tid('year-age')).first()).toHaveText(String(ev.age));
+  await expect(page.locator(tid('year-assets')).first()).toHaveText(ev.assets);
+  await expect(page.locator(tid('bar-wealth')).first()).toHaveAttribute('data-value', String(ev.wealth));
+  await expect(page.locator(tid('year-beat')).first()).toHaveText(`● ${ev.age} 歲進行中`);
+  // 選完、收起以後：年底結算完才換成下一年
+  const st = await page.evaluate((opt) => {
+    const g = /** @type {any} */ (window).__game;
+    g.choose(opt);
+    const s = g.continue();
+    return { age: s.age, phase: s.phase, wealth: Math.round(s.indices.wealth) };
+  }, ev.opt);
+  await page.waitForFunction(() => document.body.dataset.phase === 'year' || document.body.dataset.phase === 'ending', null, { timeout: 15_000 });
+  if (st.phase !== 'over') {
+    await expect(page.locator(tid('year-age')).first()).toHaveText(String(st.age));
+    await expect(page.locator(tid('bar-wealth')).first()).toHaveAttribute('data-value', String(st.wealth));
+  }
 });
 
 test.describe('畫面比對（固定種子）', () => {

@@ -61,14 +61,17 @@ describe('擲骰結果畫面的文字（Alex 確認的設計）', () => {
   it('大字結果、灰字規則、紀錄膠囊', () => {
     const miss = { p: 0.4, stake: '熱水器又壞', success: false, lucky: true };
     expect(diceHeadline(miss)).toBe('逃過一劫！');
-    expect(diceLabel(miss)).toBe('🎲 風險檢定 40%・熱水器又壞');
+    expect(diceLabel(miss)).toBe('🎲 這一骰：「熱水器又壞」的機率 40%');
     expect(diceChipText(miss)).toBe('🎲 逃過熱水器又壞（40%）');
     const hit = { p: 0.4, stake: '熱水器又壞', success: true, lucky: false };
     expect(diceHeadline(hit)).toBe('運氣不好…');
     expect(diceChipText(hit)).toBe('🎲 熱水器又壞（40%）');
     const good = { p: 0.7, stake: '牠完全恢復', success: true, lucky: true };
     expect(diceHeadline(good)).toBe('好運！');
-    expect(diceLabel(good)).toBe('🎲 好運檢定 70%・牠完全恢復');
+    expect(diceLabel(good)).toBe('🎲 這一骰：「牠完全恢復」的機率 70%');
+    // 運氣好的一邊還是小扣了一點：不寫逃過一劫（Alex 2026-12-30：逃過一劫配 😊−1）
+    expect(diceHeadline({ p: 0.3, stake: '省到心情很差', success: false, lucky: true, deltas: { happiness: -1 } })).toBe('還好，只是小小不開心');
+    expect(diceHeadline({ p: 0.3, success: false, lucky: true, deltas: {}, money: -3 })).toBe('還好，只花了一點小錢');
     expect(diceChipText({ ...good, success: false, lucky: false })).toBe('🎲 沒中「牠完全恢復」（70%）');
     expect(effectWords({ wealth: -1, health: 0, happiness: -2 }, -2)).toBe('花 2 萬、幸福 −2');
   });

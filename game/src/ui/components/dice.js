@@ -49,18 +49,29 @@ function stakeTone(dice) {
   return successGood ? 'good' : 'bad';
 }
 
+/** 運氣好的那一邊，其實還是小扣了一點：寫「還好，只是…」，不要寫逃過一劫配一個 −1（Alex 2026-12-30）。 */
+function smallLoss(dice) {
+  const d = dice.deltas || {};
+  if (Math.round(d.happiness || 0) < 0) return '還好，只是小小不開心';
+  if (Math.round(d.health || 0) < 0) return '還好，只是有點累';
+  if ((dice.money || 0) <= -0.05) return '還好，只花了一點小錢';
+  return '';
+}
+
 /** 大字結果：逃過一劫！／好運！／運氣不好…／可惜，沒中。 */
 export function diceHeadline(dice) {
+  if (dice.lucky === true && smallLoss(dice)) return smallLoss(dice);
   if (dice.lucky === true) return dice.success ? '好運！' : '逃過一劫！';
   if (dice.lucky === false) return dice.success ? '運氣不好…' : '可惜，沒中';
   return dice.success ? '發生了' : '沒發生';
 }
 
-/** 小灰字規則：🎲 風險檢定 40%・熱水器又壞。 */
+/** 標題寫明骰的是什麼：🎲 這一骰：「熱水器又壞」的機率 40%（Alex 2026-12-30：看不出在骰什麼）。 */
 export function diceLabel(dice) {
   const pct = Math.round(dice.p * 100);
+  if (dice.stake) return `🎲 這一骰：「${dice.stake}」的機率 ${pct}%`;
   const kind = stakeTone(dice) === 'bad' ? '風險檢定' : stakeTone(dice) === 'good' ? '好運檢定' : '機率檢定';
-  return `🎲 ${kind} ${pct}%${dice.stake ? `・${dice.stake}` : ''}`;
+  return `🎲 ${kind} ${pct}%`;
 }
 
 /** 紀錄裡的短膠囊：🎲 逃過熱水器又壞（40%）。 */
@@ -76,7 +87,7 @@ export function diceChipText(dice) {
 /**
  * 風險檢定區塊。key 用來記住已經開過獎；animate=false（測試、最快速度、減少動態）直接顯示結果。
  */
-export function diceBlock(dice, { key = '', animate = false } = {}) {
+export function diceBlock(dice, { key = '', animate = false, revealMs = REVEAL_MS } = {}) {
   const pct = Math.round(dice.p * 100);
   const tone = diceTone(dice);
   const zone = stakeTone(dice); // success 區（1..pct）的顏色
@@ -87,7 +98,7 @@ export function diceBlock(dice, { key = '', animate = false } = {}) {
 
   const zoneName = (z, a, b) => `${z === 'bad' ? '危險' : z === 'good' ? '好運' : '發生'} ${a}–${b}`;
   const otherName = (z, a, b) => `${z === 'bad' ? '安全' : z === 'good' ? '沒中' : '不發生'} ${a}–${b}`;
-  const pointer = h('span', { class: 'roll-pointer', style: `left: ${play ? 0 : roll - 0.5}%` }, h('span', { class: 'roll-bubble', testid: 'dice-roll' }, String(roll)));
+  const pointer = h('span', { class: 'roll-pointer', style: `left: ${play ? 0 : roll - 0.5}%; transition-duration: ${revealMs}ms` }, h('span', { class: 'roll-bubble', testid: 'dice-roll' }, String(roll)));
   const bar = h(
     'div',
     { class: 'roll-bar', role: 'img', 'aria-label': `擲出 ${roll}，${dice.success ? `落在 1 到 ${pct}` : `落在 ${pct + 1} 到 100`}` },
@@ -125,7 +136,7 @@ export function diceBlock(dice, { key = '', animate = false } = {}) {
     setTimeout(() => {
       block.classList.remove('rolling');
       block.classList.add('done', 'flash');
-    }, REVEAL_MS);
+    }, revealMs);
   }
   return block;
 }
