@@ -46,7 +46,7 @@ export function changeAssets(state, amount, ctx) {
       // 借來的錢：同時記一筆進、一筆出
       state.familyDebt = (state.familyDebt || 0) + rest;
       ctx.borrowed += rest;
-      state.flows.in.windfall += rest;
+      state.flows.in.borrowed = (state.flows.in.borrowed || 0) + rest;
       state.flows.out[moneyCategory(ctx.card)] += rest;
     } else {
       // 明年從生活費裡省；真的付出去那年才記在流向裡

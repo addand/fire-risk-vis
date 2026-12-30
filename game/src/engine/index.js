@@ -6,11 +6,11 @@ export { prepareMarket, realReturn, stockReturn, portfolioName } from './core/ma
 export { laborInsuranceSetup, medicalCost, careCost, wealthScore, yearsOfRunway, lifestyleOf, lifestyleRatio, LIFESTYLES, LIFESTYLE_LABELS } from './core/finance.js';
 export { validateLibrary } from './content/schema.js';
 export { loadLibrary } from './content/library.js';
-export { checkConditions } from './rules/director.js';
+export { checkConditions, depletedLine, inDeficit } from './rules/director.js';
 export { textFor } from './content/text.js';
 export { optionHints, estimateOption } from './rules/hints.js';
 export { createGame, randomInputs, normalizeInputs, replay, relive, ARCHETYPES, diceLuck, laterEffects } from './game/createGame.js';
 export { endingType, computeEnding } from './rules/ending.js';
 export { BOTS, runToEnd } from './sim/bots.js';
-export { parallelLives, fanBand, whatIf, firstDecadeReturn } from './sim/parallel.js';
+export { parallelLives, fanBand, whatIf, firstDecadeReturn, assetLine } from './sim/parallel.js';
 export { happinessTarget } from './core/indices.js';

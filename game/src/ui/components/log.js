@@ -34,7 +34,13 @@ export function spendLine(hist) {
   const total = Math.round(hist.spending);
   const living = Number.isFinite(hist.living) ? Math.round(hist.living) : null;
   const tier = hist.lifestyle ? `・${LIFESTYLE_LABELS[hist.lifestyle]}的日子` : '';
-  // 錢不夠的年份：寫出原本要花多少，少掉的部分會壓低幸福和健康
+  // 錢不夠的年份：先少花非必要的生活費，連基本開銷都不夠的部分是借來的（記成欠款）
+  const borrowed = Math.round(hist.borrowed || 0);
+  const lender = hist.lender || '家人';
+  if (borrowed > 0) {
+    const cutPart = (hist.gap || 0) > 0.5 ? `，生活費先少花 ${Math.round(hist.gap)} 萬` : '';
+    return `這一年要 ${Math.round(hist.need)} 萬${cutPart}，還差的 ${borrowed} 萬跟${lender}借，欠款共 ${Math.round(hist.debt || 0)} 萬${tier}`;
+  }
   if ((hist.gap || 0) > 0.5 && Number.isFinite(hist.need)) {
     return `這一年只花得起 ${total} 萬，原本要 ${Math.round(hist.need)} 萬，少了 ${Math.round(hist.gap)} 萬${tier}`;
   }

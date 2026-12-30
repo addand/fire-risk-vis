@@ -110,6 +110,17 @@ export function playGame({ engine, library, market, cards, seed, inputs, bot = '
       if (!(s.npcs || []).some((n) => n.id === p.npc)) err(`NPC ${p.npc} not drawn this game but appeared in ${p.eventId}`);
     }
     if (card) {
+      // 財務狀態分層：觸發的當下真的在那一層（Alex 2026-12-30：還有 275 萬就跳資產見底）
+      const line = engine.depletedLine(s);
+      if (card.tags.includes('money_low') && !(s.assets > line && s.indices.wealth < 20)) err(`money_low ${card.id} with assets ${s.assets.toFixed(1)} (half-year line ${line.toFixed(1)}), wealth ${s.indices.wealth.toFixed(1)}`);
+      if (card.tags.includes('depleted') && !(s.assets > 0.5 && s.assets <= line + 1e-9)) err(`depleted ${card.id} with assets ${s.assets.toFixed(1)} (half-year line ${line.toFixed(1)})`);
+      if (card.tags.includes('safety') && !(s.assets <= 1 && engine.inDeficit(s))) err(`safety ${card.id} with assets ${s.assets.toFixed(1)}, deficit ${engine.inDeficit(s)}`);
+      // 付得起檢查：能選的選項付得起，或是借錢、或是全部付不起時留下的那一個
+      const room = p.wallet ? p.wallet.room : Infinity;
+      for (const o of p.options || []) {
+        const need = o.need ?? o.cost ?? 0;
+        if (!o.disabled && need > room + 0.1 && !o.borrow && !o.fallback) err(`option ${card.id}/${o.id} needs ${need} but wallet ${room}, not borrow or fallback`);
+      }
       if (card.npc && leftNpcs.has(card.npc)) err(`NPC ${card.npc} left but reappeared in ${card.id}`);
       if (card.once) {
         seenOnce.set(card.id, (seenOnce.get(card.id) || 0) + 1);
@@ -172,6 +183,18 @@ export function playGame({ engine, library, market, cards, seed, inputs, bot = '
     for (const k of INDEX_NAMES) if (!isNum(h[k]) || h[k] < 0 || h[k] > 100) err(`history[${h.yearIndex}].${k} out of range: ${h[k]}`);
     if (!isNum(h.assets) || h.assets < 0) err(`history[${h.yearIndex}].assets invalid: ${h.assets}`);
   }
+  // 會計守恆：退休時的資產 + 所有流入 = 所有流出 + 留下來的錢（誤差 ≤ 1 元 = 0.0001 萬）
+  const sumIn = Object.values(s.flows?.in || {}).reduce((x, y) => x + y, 0);
+  const sumOut = Object.values(s.flows?.out || {}).reduce((x, y) => x + y, 0);
+  if (Math.abs(sumIn - sumOut) > 0.0001) err(`flows do not balance: in ${sumIn.toFixed(4)} out ${sumOut.toFixed(4)} (diff ${(sumIn - sumOut).toFixed(4)} 萬)`);
+  if (Math.abs((s.flows?.out?.remaining ?? NaN) - s.assets) > 1e-6) err(`flows.out.remaining ${s.flows?.out?.remaining} != assets ${s.assets}`);
+  // 欠款：借來的錢 − 還掉的錢 = 欠款
+  const debtFlow = (s.flows?.in?.borrowed || 0) - (s.flows?.out?.repaid || 0);
+  if (Math.abs(debtFlow - (s.familyDebt || 0)) > 0.0001) err(`debt ${s.familyDebt} != borrowed − repaid ${debtFlow}`);
+  // 資產線點數 = 年數 + 1（含退休那年年初）
+  const line = engine.assetLine(s.history || []);
+  if (line.length !== (s.history || []).length + 1) err(`assetLine has ${line.length} points for ${(s.history || []).length} years`);
+  if (line.length && Math.abs(line[0].assets - (s.history[0].start?.assets ?? NaN)) > 1e-9) err('assetLine does not start at the opening assets');
   if (!s.ending) err('no ending');
   else {
     if (!ENDING_TYPES.includes(s.ending.type)) err(`unknown ending type ${s.ending.type}`);

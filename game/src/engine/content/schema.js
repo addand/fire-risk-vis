@@ -8,7 +8,7 @@ export const SEVERITIES = ['small', 'medium', 'big'];
 export const RARITIES = ['common', 'uncommon', 'rare', 'legend'];
 export const TRIGGERS = ['random', 'threshold', 'world', 'chain', 'mandatory'];
 export const SOURCES = ['history', 'official', 'calibrated', 'assumption', 'narrative', 'scenario'];
-export const CARE_MODES = ['aide', 'facility', 'family'];
+export const CARE_MODES = ['aide', 'facility', 'family', 'ltc'];
 export const BACKGROUNDS = ['capable', 'eager', 'broke'];
 export const GRAY_KINDS = ['humor', 'time', 'callback', 'quiet'];
 export const FAMILY = ['single', 'single_kids', 'partner', 'partner_kids'];
@@ -23,7 +23,7 @@ const EFFECT_TARGETS = {
 };
 const COND_KEYS = new Set([
   'minAge', 'maxAge', 'home', 'kids', 'partner', 'partnerAlive', 'portfolio', 'insurance', 'min', 'max',
-  'flags', 'notFlags', 'npcAffinity', 'npcBackground', 'world', 'moneyOut', 'care', 'lifestyle',
+  'flags', 'notFlags', 'npcAffinity', 'npcBackground', 'world', 'moneyOut', 'deficit', 'care', 'lifestyle',
 ]);
 export const LIFESTYLE_KEYS = ['frugal', 'normal', 'comfortable'];
 
@@ -68,7 +68,7 @@ export function validateConditions(c, where, errors, ctx) {
     errors.push(`${where}: lifestyle must be an array of ${LIFESTYLE_KEYS.join('|')}`);
   }
   if ('home' in c && !['own', 'rent', 'family'].includes(c.home)) errors.push(`${where}: home must be own|rent|family`);
-  for (const k of ['kids', 'partner', 'partnerAlive', 'insurance', 'moneyOut']) {
+  for (const k of ['kids', 'partner', 'partnerAlive', 'insurance', 'moneyOut', 'deficit']) {
     if (k in c && !isBool(c[k])) errors.push(`${where}: ${k} must be boolean`);
   }
   if ('care' in c) {

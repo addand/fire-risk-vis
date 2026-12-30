@@ -7,8 +7,8 @@ import { rollDeathAge } from './fate.js';
 
 export function emptyFlows() {
   return {
-    in: { assets: 0, laborInsurance: 0, work: 0, windfall: 0, market: 0 },
-    out: { living: 0, medical: 0, care: 0, kids: 0, travel: 0, scam: 0, loan: 0, other: 0, marketLoss: 0, remaining: 0 },
+    in: { assets: 0, laborInsurance: 0, work: 0, windfall: 0, market: 0, borrowed: 0 },
+    out: { living: 0, medical: 0, care: 0, kids: 0, travel: 0, scam: 0, loan: 0, other: 0, repaid: 0, marketLoss: 0, remaining: 0 },
   };
 }
 

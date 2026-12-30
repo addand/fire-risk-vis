@@ -42,7 +42,6 @@ function settleMoney(g, y) {
   const inc = incomeFor(state, age, yi);
   state.lifestyle = lifestyleOf(state);
   const sp = spendingFor(state, age, yi);
-  let scale = 1;
   // 上一年選項花費超過存款、從零用錢挪的部分，今年要從生活費裡省下來
   const carried = state.pocketShort || 0;
   state.pocketShort = 0;
@@ -51,22 +50,36 @@ function settleMoney(g, y) {
   const base = available - sp.total - carriedPaid;
   let moneyOutNow = false;
   let assetsBase;
+  // 缺口：今年的支出加上去年欠著的零用錢，存款加收入付不起的部分
   const gap = Math.max(0, -base) + (carried - carriedPaid);
   state.flows.out.other += carriedPaid;
   state.yearMarketGain = 0;
+  // 錢不夠不能憑空付（Alex 2026-12-30）：先把非必要的生活費砍到基本生活費，還不夠的部分記成欠款
+  let cut = 0;
+  let borrowed = 0;
   if (base < 0) {
-    scale = sp.total > 0 ? Math.max(0, available - carriedPaid) / sp.total : 0;
+    const persons = 1 + (state.family.partner && state.family.partnerAlive ? 1 : 0);
+    const basicLiving = (V.broke.basicMonthly * 12 * persons) / 10000;
+    cut = Math.min(gap, Math.max(0, sp.living - basicLiving));
+    borrowed = gap - cut;
     state.assets = 0;
     assetsBase = 0;
     if (state.moneyOutAge === null) {
       state.moneyOutAge = age;
       moneyOutNow = true;
     }
+    // 去年欠著的零用錢今年一定付掉（靠少花或借錢）
+    state.flows.out.other += carried - carriedPaid;
+    if (borrowed > 0) {
+      state.familyDebt = (state.familyDebt || 0) + borrowed;
+      state.flows.in.borrowed += borrowed;
+    }
   } else {
     assetsBase = base;
+    // 投資報酬只算在付完支出後還在的錢上；資產是 0 就沒有報酬
     const gain = base * r;
     state.yearMarketGain = gain;
-    state.assets = Math.max(0, base + gain);
+    state.assets = base + gain;
     // 市場損益：淨值為正記在 in.market，為負記在 out.marketLoss（桑基圖兩邊加總相等）
     const net = state.flows.in.market - state.flows.out.marketLoss + gain;
     state.flows.in.market = Math.max(0, net);
@@ -77,20 +90,19 @@ function settleMoney(g, y) {
   const f = state.flows;
   f.in.laborInsurance += inc.labor;
   f.in.work += inc.work;
-  f.out.living += sp.living * scale;
-  f.out.medical += sp.medical * scale;
-  f.out.care += sp.care * scale;
-  f.out.loan += sp.loan * scale;
-  // 錢不夠：少花的部分照實記，幸福跟著掉；醫療和長照沒付的部分，健康掉得更快
+  f.out.living += sp.living - cut;
+  f.out.medical += sp.medical;
+  f.out.care += sp.care;
+  f.out.loan += sp.loan;
+  // 少花的生活費和借來的錢都會壓低幸福；醫療和照顧有付（借來的也算），健康不另外扣
   state.yearNeed = sp.total;
+  state.yearBorrowed = borrowed;
   if (gap > 0.05 && sp.total > 0) {
-    const gapRatio = Math.min(1, gap / sp.total);
-    const careNeed = sp.medical + sp.care;
-    const careGap = careNeed > 0 ? Math.min(1, (careNeed * (1 - scale)) / careNeed) : 0;
     const b0 = snap(state);
-    state.indices.happiness = clampIndex(state.indices.happiness - V.broke.happinessAtFullGap * gapRatio);
-    state.indices.health = clampIndex(state.indices.health - V.broke.healthAtFullCareGap * careGap);
-    state.yearGap = gap;
+    const cutRatio = Math.min(1, cut / sp.total);
+    const debtRatio = Math.min(1, borrowed / sp.total);
+    state.indices.happiness = clampIndex(state.indices.happiness - V.broke.happinessAtFullGap * cutRatio - V.broke.debtHappinessAtFull * debtRatio);
+    state.yearGap = cut;
     state.yearGapDeltas = diff(b0, snap(state));
   } else {
     state.yearGap = 0;
@@ -99,14 +111,16 @@ function settleMoney(g, y) {
   // 欠家人的錢：有存款時慢慢還
   let repaid = 0;
   if ((state.familyDebt || 0) > 0 && state.assets > 0) {
-    const pay = Math.min(state.familyDebt, state.assets * V.broke.repayShare);
+    let pay = Math.min(state.familyDebt, state.assets * V.broke.repayShare);
+    // 只剩一點點（≤ 500 元）就一次還清，欠款和流向對得起來
+    if (state.familyDebt - pay <= 0.05 && state.assets >= state.familyDebt) pay = state.familyDebt;
     state.assets -= pay;
     state.familyDebt -= pay;
-    state.flows.out.other += pay;
+    state.flows.out.repaid += pay;
     repaid = pay;
     if (state.familyDebt <= 0.05) {
       state.familyDebt = 0;
-      logEntry(state, { kind: 'system', text: '跟孩子借的錢還清了。孩子說不用還，你還是還了。', marker: 'debtPaid' });
+      logEntry(state, { kind: 'system', text: state.family.kids ? '跟孩子借的錢還清了。孩子說不用還，你還是還了。' : '跟親友借的錢還清了。你請大家吃了一頓飯。', marker: 'debtPaid' });
     }
   }
   const hadLoan = state.loan.balance > 0;
@@ -137,7 +151,7 @@ function settleMoney(g, y) {
   }
   state.delayed = state.delayed.filter((d) => !(d.callback && d.atYearIndex <= yi));
 
-  return { before, startAssets, inc, sp, scale, carriedPaid, repaid };
+  return { before, startAssets, inc, sp, cut, borrowed, carriedPaid, repaid };
 }
 
 /** 2–4. 健康與幸福、伴侶、到期的延遲效果，最後重算財富。 */
@@ -200,7 +214,8 @@ function directYear(g, y) {
   if (!worldDecision && (wld.crash || wld.boom || wld.inflationHigh)) {
     const pct = Math.round(stock * 100);
     // 錢用完以後手上沒有股票，股市的漲跌只是新聞（Alex 2026-12-30 回報）
-    const broke = state.assets <= 0;
+    // 付完支出就沒有錢可以投資（今年沒有市場損益）
+    const broke = wld.portfolio === null;
     // 新聞寫股市的漲跌，也寫你的資產因為市場實際變了多少，兩個數字都是引擎當年用的
     const gain = state.yearMarketGain || 0;
     const mine = Math.abs(gain) < 0.5 ? '你的資產幾乎沒受影響。' : gain < 0 ? `你的資產因為市場少了大約 ${Math.round(-gain).toLocaleString('en-US')} 萬。` : `你的資產因為市場反而多了大約 ${Math.round(gain).toLocaleString('en-US')} 萬。`;
@@ -250,14 +265,19 @@ function recordYear(g, y, m) {
     inflation: my.inflation,
     marketYear: my.year,
     income: m.inc.total,
-    spending: m.sp.total * m.scale,
+    spending: m.sp.total - m.cut,
     marketGain: state.yearMarketGain || 0,
     need: state.yearNeed ?? m.sp.total,
     gap: state.yearGap || 0,
     gapDeltas: state.yearGapDeltas || null,
     carriedPaid: m.carriedPaid,
     repaid: m.repaid,
-    living: m.sp.living * m.scale,
+    living: m.sp.living - m.cut,
+    borrowed: m.borrowed,
+    debt: state.familyDebt || 0,
+    lender: state.family.kids ? '孩子' : '親友',
+    // 淨資產 = 存款 − 欠款，資產線可以跌到 0 以下（Alex 2026-12-30）
+    net: state.assets - (state.familyDebt || 0),
     lifestyle: state.lifestyle,
     deltas: diff(m.before, after),
   });

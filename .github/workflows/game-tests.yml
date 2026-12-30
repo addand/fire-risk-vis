@@ -29,8 +29,8 @@ jobs:
       - run: npm ci
       - name: npm test (whole site, includes tests/game)
         run: npm test
-      - name: Bot simulation, 3 bots x 1000 games
-        run: node game/sim.js --bot all --runs 1000 --seed 20261230 --json sim-report/sim-report.json
+      - name: Bot simulation, 3 bots x 3334 games (≈1 萬局不變量)
+        run: node game/sim.js --bot all --runs 3334 --seed 20261230 --json sim-report/sim-report.json
       - name: Bot simulation with default inputs
         if: always()
         run: node game/sim.js --bot all --runs 300 --seed 42 --inputs default --json sim-report/sim-report-default.json

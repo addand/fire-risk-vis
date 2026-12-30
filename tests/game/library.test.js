@@ -100,7 +100,7 @@ describe('schema 驗證', () => {
           if (EFFECT_TARGETS[e.type] && !EFFECT_TARGETS[e.type].includes(e.target)) problems.push(`${c.id}.${o.id} ${where}: ${e.type} target ${e.target}`);
           if (e.type === 'timed' && !(e.years >= 1)) problems.push(`${c.id}.${o.id}: timed without years`);
           if (e.type === 'delayed' && !(e.years >= 1)) problems.push(`${c.id}.${o.id}: delayed without years`);
-          if (e.type === 'care' && !['aide', 'facility', 'family'].includes(e.mode)) problems.push(`${c.id}.${o.id}: care mode ${e.mode}`);
+          if (e.type === 'care' && !['aide', 'facility', 'family', 'ltc'].includes(e.mode)) problems.push(`${c.id}.${o.id}: care mode ${e.mode}`);
           if (e.type === 'portfolio' && !(e.stockShare >= 0 && e.stockShare <= 1)) problems.push(`${c.id}.${o.id}: stockShare ${e.stockShare}`);
           if ((e.type === 'npc' || e.type === 'npcLeave') && !npcs.some((n) => n.id === e.npc)) problems.push(`${c.id}.${o.id}: unknown npc ${e.npc}`);
           // 幅度準則：幸福大 ≤ 20、健康大 ≤ 10

@@ -33,6 +33,7 @@ export function setPending(g, sel, wld) {
   if (sel.chainEntry) state.delayed = state.delayed.filter((d) => d !== sel.chainEntry);
   if (card.rarity === 'legend' || source === 'legend') state.legendUsed = true;
   if (card.tags.includes('money_low')) state.flags._money_low = true;
+  if (card.tags.includes('depleted')) state.flags._depleted = true;
   if (card.tags.includes('partner_loss')) delete state.flags._partner_loss_pending;
   state.lastDecisionYearIndex = yi;
   if (card.severity === 'big') state.lastBigYearIndex = yi;
@@ -48,6 +49,7 @@ export function setPending(g, sel, wld) {
   const prev = [...state.log].reverse().find((l) => l.kind === 'decision' && l.eventId === card.id);
   const last = prev && prev.choice ? { optionId: prev.choice.optionId, label: prev.choice.label.replace(/（上次選的）|（錢不夠，跟.+借）/g, '') } : null;
   const again = !!(last && card.textAgain);
+  const wallet = walletCheck(state, card.options);
   state.pending = {
     eventId: card.id,
     severity: card.severity,
@@ -62,11 +64,15 @@ export function setPending(g, sel, wld) {
     yearIndex: yi,
     age: state.age,
     calendarYear: state.calendarYear,
-    options: walletCheck(state, card.options).map(({ o, cost, disabled, borrow, lender }) => ({
+    // 錢包：存款 + 零用錢（萬）。選項的 need（一次花的 + 每年的 × 年數）超過它就付不起
+    wallet: { room: round1(wallet.room) },
+    options: wallet.map(({ o, cost, perYear, years, need, disabled, borrow, fallback, lender }) => ({
       id: o.id,
       label: byLifestyle(o, 'label', state) + (last && last.optionId === o.id ? '（上次選的）' : '') + (borrow ? `（錢不夠，跟${lender}借）` : ''),
       cost,
+      ...(perYear > 0 ? { perYear: round1(perYear), years, need: round1(need) } : {}),
       ...(disabled ? { disabled: true } : {}),
+      ...(fallback ? { fallback: true } : {}),
       ...(borrow ? { borrow: true } : {}),
       hints: optionHints(o, state, state.age),
       future: optionHasFuture(o, state, state.age),

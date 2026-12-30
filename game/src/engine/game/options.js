@@ -1,6 +1,6 @@
 /** 選項：機器人用的估計、錢包檢查（付不起就停用或借錢）、擲骰好壞、之後才看得到的效果。 */
 import { V } from '../config/assumptions.js';
-import { incomeFor } from '../core/finance.js';
+import { incomeFor, careCost } from '../core/finance.js';
 import { estimateOption } from '../rules/hints.js';
 import { round1 } from './util.js';
 
@@ -22,8 +22,35 @@ export function optionCost(o) {
 }
 
 /**
- * 選項看錢包：花費超過「存款 + 零用錢（一年收入的 5%）」就付不起。
- * 有兒女可以跟孩子借；沒有就不能選。全部都付不起時，最便宜的那個可以跟親友借，總有路可走。
+ * 選項之後每年要多付的錢（萬／年）和要看幾年：請看護、住安養中心、開銷變多。
+ * 限時效果看它自己的年數；照顧和永久的開銷先看 V.broke.recurringYears 年。
+ */
+export function recurringCost(o, state) {
+  let perYear = 0;
+  let years = 0;
+  const open = V.broke.recurringYears;
+  for (const e of o.effects || []) {
+    let add = 0;
+    let y = open;
+    if (e.type === 'care') add = Math.max(0, careCost(e.mode, state.inputs.insurance) - careCost(state.care, state.inputs.insurance));
+    else if (e.type === 'ongoing' && e.target === 'annualSpend' && e.amount > 0) add = e.amount;
+    else if (e.type === 'ongoing' && e.target === 'annualSpendPct' && e.amount > 0) add = e.amount * state.annualSpend;
+    else if (e.type === 'timed' && e.target === 'annualSpendPct' && e.amount > 0) {
+      add = e.amount * state.annualSpend;
+      y = e.years;
+    }
+    if (add > 0) {
+      perYear += add;
+      years = Math.max(years, y);
+    }
+  }
+  return { perYear, years, total: perYear * years };
+}
+
+/**
+ * 選項看錢包：一次花的錢 + 之後每年要付的錢 × 年數，超過「存款 + 零用錢（一年收入的 5%）」就付不起。
+ * 一次花的錢有兒女可以跟孩子借；每年都要付的（看護、安養中心）不能用借的，付不起就不能選。
+ * 全部都付不起時，總花費最少的那個可以選（一次的部分跟親友借），總有路可走。
  */
 export function walletCheck(state, options) {
   const pocket = V.broke.pocketShare * incomeFor(state, state.age, state.yearIndex).total;
@@ -31,14 +58,28 @@ export function walletCheck(state, options) {
   const lender = state.family.kids ? '孩子' : '親友';
   const rows = options.map((o) => {
     const cost = optionCost(o);
-    const ok = cost <= 0.05 || cost <= room + 1e-9;
-    return { o, cost, disabled: !ok && !state.family.kids, borrow: !ok && state.family.kids, lender };
+    const rec = recurringCost(o, state);
+    const need = cost + rec.total;
+    const ok = need <= 0.05 || need <= room + 1e-9;
+    const recurringShort = !ok && rec.total > 0;
+    return {
+      o,
+      cost,
+      perYear: rec.perYear,
+      years: rec.years,
+      need,
+      disabled: !ok && (recurringShort || !state.family.kids),
+      borrow: !ok && !recurringShort && state.family.kids,
+      lender,
+    };
   });
   if (rows.every((r) => r.disabled)) {
-    const cheapest = rows.reduce((a, b) => (b.cost < a.cost ? b : a));
+    const cheapest = rows.reduce((a, b) => (b.need < a.need ? b : a));
     cheapest.disabled = false;
-    cheapest.borrow = true;
+    cheapest.borrow = cheapest.cost > room + 1e-9;
+    cheapest.fallback = true;
   }
+  rows.room = room;
   return rows;
 }
 

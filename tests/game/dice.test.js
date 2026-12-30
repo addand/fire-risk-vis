@@ -84,11 +84,15 @@ describe('錢用完以後，股市事件不再找上你', () => {
       const out = s.moneyOutAge;
       if (out === null) continue;
       const assetsAt = (age) => s.history.find((h) => h.age === age)?.assets;
+      const histAt = (age) => s.history.find((h) => h.age === age);
       // 股市事件只在當年還有錢時出現（錢歸零後又有錢，例如勞保有剩、孩子還錢，可以再出現）
       for (const d of s.decisions) if (['market_crash', 'market_boom', 'tsmc_party'].includes(d.eventId)) expect(assetsAt(d.age), `seed ${seed} age ${d.age}`).toBeGreaterThan(0);
       for (const e of s.log) {
         if (e.kind !== 'world' || !/股市/.test(e.text)) continue;
-        if (assetsAt(e.age - 1) <= 0 && assetsAt(e.age) <= 0) expect(e.text, `seed ${seed} age ${e.age}`).toMatch(/手上已經沒有股票/);
+        // 那一年付完支出就沒有錢可以投資（市場損益是 0）：新聞說手上已經沒有股票
+        const h = histAt(e.age);
+        if (h && h.marketGain === 0) expect(e.text, `seed ${seed} age ${e.age}`).toMatch(/手上已經沒有股票/);
+        else expect(e.text, `seed ${seed} age ${e.age}`).not.toMatch(/手上已經沒有股票/);
       }
     }
   });

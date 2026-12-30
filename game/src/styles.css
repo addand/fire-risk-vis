@@ -146,6 +146,8 @@ h1, h2 { line-height: 1.25; }
 .gray-line { fill: none; stroke: #8a929c; stroke-opacity: .22; stroke-width: .8; }
 .own-seg { stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; }
 .own-seg.crash { stroke: var(--mkt-down); stroke-width: 2.8; }
+.own-seg.debt { stroke: var(--luck-bad); stroke-dasharray: 4 3; }
+.zero-line { stroke: var(--quiet); stroke-width: 1; stroke-dasharray: 2 3; }
 .marker { stroke: #fff; stroke-width: 1.2; }
 .marker-crash { fill: var(--mkt-down); }
 .marker-boom { fill: var(--mkt-up); }
@@ -442,3 +444,5 @@ h1, h2 { line-height: 1.25; }
 @keyframes settlein { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 @keyframes settleshake { 0%, 100% { transform: none; } 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
 @media (prefers-reduced-motion: reduce) { .settle-bar, .settle-bar.dramatic, .asset-float, .dialog-body.morph-in { animation: none; } }
+.mix-debt { color: var(--luck-bad); font-weight: 700; }
+.sk-leader { stroke: var(--quiet); stroke-width: 0.8; }

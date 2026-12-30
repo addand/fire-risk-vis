@@ -111,7 +111,8 @@ export function diceBlock(dice, { key = '', animate = false, revealMs = REVEAL_M
     'div',
     { class: 'roll-scale' },
     h('span', { class: `scale-a zone-text-${zone}` }, zoneName(zone, 1, pct)),
-    h('span', { class: 'scale-mid', style: `left: ${pct}%` }, String(pct)),
+    // 門檻數字靠近兩端時會和範圍文字疊在一起（Alex 2026-12-30：好運 1–2020），範圍文字已經寫了，就不另外標
+    pct >= 30 && pct <= 70 ? h('span', { class: 'scale-mid', testid: 'scale-mid', style: `left: ${pct}%` }, String(pct)) : null,
     h('span', { class: `scale-b zone-text-${zone === 'bad' ? 'good' : zone === 'good' ? 'bad' : 'even'}` }, otherName(zone, pct + 1, 100)),
   );
   const words = [dice.text, ...(dice.notes || [])].filter(Boolean).join(' ');
