@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { getCtx } from './_ctx.js';
-import { settleInfo, settleMs, marketLabel } from '../../game/src/ui/settle.js';
+import { settleInfo, settleMs, marketLabel } from '../../game/src/ui/app/settle.js';
 import { laterText } from '../../game/src/ui/components/decision.js';
 
 // Alex 2026-12-30：一年分成「事件拍 → 結算拍 → 下一年」。事件拍顯示年初的數字，結算拍從年初滾到年底。

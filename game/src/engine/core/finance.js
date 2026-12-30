@@ -3,8 +3,8 @@ import {
   laborInsuranceMonthly,
   laborInsuranceLumpSum,
   laborInsuranceStatutoryAge,
-} from '../../../src/domain/taiwanBenefits.js';
-import { V, clamp } from './assumptions.js';
+} from '#domain/taiwanBenefits.js';
+import { V, clamp } from '../config/assumptions.js';
 
 /** 勞保：年資 = 退休年齡 − 22；未滿 15 年改領一次金。 */
 export function laborInsuranceSetup(inputs) {

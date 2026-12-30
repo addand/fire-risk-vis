@@ -1,6 +1,6 @@
 // Ending: 100 squares, one per parallel you, colored by ending type; your own square flashes.
-import { h } from '../dom.js';
-import { ENDING_COLORS, ENDING_TYPES } from '../format.js';
+import { h } from '../shared/dom.js';
+import { ENDING_COLORS, ENDING_TYPES } from '../shared/format.js';
 
 export function endingGrid({ lives = [], pathNo, myType, names }) {
   const types = lives.map((l, i) => (i + 1 === pathNo ? myType : l.ending?.type));

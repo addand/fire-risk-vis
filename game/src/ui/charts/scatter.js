@@ -1,7 +1,7 @@
 // Ending: return-sequence scatter. x = first-decade return of each world, y = lifetime average 財富.
 import * as d3 from 'd3';
 import { makeSvg } from './base.js';
-import { ENDING_COLORS, pct } from '../format.js';
+import { ENDING_COLORS, pct } from '../shared/format.js';
 
 export function drawScatter(container, { lives = [], pathNo, state }) {
   container.innerHTML = '';

@@ -1,7 +1,7 @@
 /** 市場：歷史年份、區塊拔靴、實質報酬。 */
-import { realPortfolioReturn } from '../../../src/domain/portfolio.js';
-import { recenterReturns } from '../../../src/domain/returnAssumptions.js';
-import { V } from './assumptions.js';
+import { realPortfolioReturn } from '#domain/portfolio.js';
+import { recenterReturns } from '#domain/returnAssumptions.js';
+import { V } from '../config/assumptions.js';
 import { randomInt } from './streams.js';
 
 /**

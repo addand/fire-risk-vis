@@ -31,7 +31,7 @@ const cleanYear = (step, index) =>
 
 describe('ASSUMPTIONS 與起始狀態', () => {
   it('assumptions.js 匯出 ASSUMPTIONS 物件', async () => {
-    const mod = await import('../../game/src/engine/assumptions.js');
+    const mod = await import('../../game/src/engine/config/assumptions.js');
     expect(mod.ASSUMPTIONS).toBeTypeOf('object');
     expect(Object.keys(mod.ASSUMPTIONS).length).toBeGreaterThan(3);
   });

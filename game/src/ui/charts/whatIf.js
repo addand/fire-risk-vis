@@ -1,6 +1,6 @@
 // Ending: 如果當初 — the one decision whose alternatives swing the ending most (engine's whatIf()).
-import { h } from '../dom.js';
-import { INDEX_KEYS, INDEX_NAMES, ENDING_COLORS, int } from '../format.js';
+import { h } from '../shared/dom.js';
+import { INDEX_KEYS, INDEX_NAMES, ENDING_COLORS, int } from '../shared/format.js';
 
 function miniBars(avg = {}) {
   return h(

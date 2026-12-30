@@ -1,7 +1,7 @@
 // Ending: lifetime cash-flow Sankey (simple, no plugin). Left: where money came from; right: where it went.
 import * as d3 from 'd3';
 import { makeSvg } from './base.js';
-import { wan } from '../format.js';
+import { wan } from '../shared/format.js';
 
 const IN_LABELS = { assets: '退休時的資產', laborInsurance: '勞保年金', work: '打工收入', windfall: '意外之財', market: '市場賺到的', returns: '投資賺到的' };
 const OUT_LABELS = {

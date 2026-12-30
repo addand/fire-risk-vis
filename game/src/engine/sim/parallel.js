@@ -1,10 +1,10 @@
 /** 100 個平行的你、區間帶、如果當初。 */
-import { createGame, replay, buildWorld, normalizeInputs } from './game.js';
+import { createGame, replay, buildWorld, normalizeInputs } from '../game/createGame.js';
 import { BOTS, runToEndInternal } from './bots.js';
-import { hash32 } from './streams.js';
-import { realReturn } from './market.js';
-import { V } from './assumptions.js';
-import { annualized } from '../../../src/domain/portfolio.js';
+import { hash32 } from '../core/streams.js';
+import { realReturn } from '../core/market.js';
+import { V } from '../config/assumptions.js';
+import { annualized } from '#domain/portfolio.js';
 
 /** 退休頭 10 年（開局組合）的年化實質報酬。 */
 export function firstDecadeReturn(game) {

@@ -5,7 +5,7 @@
  */
 import { describe, it, expect, beforeAll } from 'vitest';
 import { getCtx, runBatch } from './_ctx.js';
-import { dominance, ENDING_TYPES } from '../../game/sim.js';
+import { dominance, ENDING_TYPES } from '../../game/tools/simulation.js';
 
 const RUNS = Number(process.env.GAME_BOT_RUNS || 200);
 const SEED = 20261230;

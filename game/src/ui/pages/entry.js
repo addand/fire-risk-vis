@@ -1,21 +1,10 @@
 // Page 1 (v4): cover with two entrances; 「用自己的條件玩」 expands the form (three groups, no numbers).
-import { h, clear } from '../dom.js';
-import { assumptionsList } from '../assumptions.js';
+import { h, clear } from '../shared/dom.js';
+import { assumptionsList } from '../components/assumptionsList.js';
 import { drawFanChart } from '../charts/fanChart.js';
 
-export const DEFAULT_INPUTS = {
-  retireAge: 60,
-  assets: 1500,
-  annualSpend: 48,
-  home: 'own',
-  mortgageMonthly: 0,
-  mortgageYears: 0,
-  rentMonthly: 15000,
-  partner: true,
-  kids: true,
-  insurancePremium: 3,
-  portfolio: 'balanced',
-};
+/** 表單上沒填過的欄位：租屋的月租先放 15,000 元（其他預設值由引擎的 DEFAULT_INPUTS 經 initial 傳進來）。 */
+const FORM_DEFAULTS = { rentMonthly: 15000 };
 
 export const PORTFOLIO_CARDS = {
   conservative: { name: '保守', stock: 30, bond: 70, note: '股票少、債券多，大跌時資產掉得比較少，平常也漲得比較慢。' },
@@ -170,8 +159,8 @@ function formStateFrom(i) {
   };
 }
 
-export function renderEntry(root, { initial = DEFAULT_INPUTS, currentYear, assumptions, cover, openForm = false, onSubmit, onRandom }) {
-  const f = formStateFrom({ ...DEFAULT_INPUTS, ...initial });
+export function renderEntry(root, { initial, currentYear, assumptions, cover, openForm = false, onSubmit, onRandom }) {
+  const f = formStateFrom({ ...FORM_DEFAULTS, ...initial });
   const formWrap = h('div', { class: 'form-wrap', id: 'entry-form-wrap', testid: 'entry-form', hidden: !openForm });
   const coverChart = h('div', { class: 'chart cover-chart', testid: 'cover-chart' });
 

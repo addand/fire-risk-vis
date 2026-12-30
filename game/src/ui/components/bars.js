@@ -1,6 +1,6 @@
 // Three index bars (財富／健康／幸福). Red below 30, flashes when crossing 30.
-import { h } from '../dom.js';
-import { INDEX_KEYS, INDEX_NAMES, int } from '../format.js';
+import { h } from '../shared/dom.js';
+import { INDEX_KEYS, INDEX_NAMES, int } from '../shared/format.js';
 
 const LOW = 30;
 

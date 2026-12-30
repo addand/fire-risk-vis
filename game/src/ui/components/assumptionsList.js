@@ -1,5 +1,5 @@
 // Render the engine's ASSUMPTIONS object (Chinese descriptions) without knowing its exact shape.
-import { h } from './dom.js';
+import { h } from '../shared/dom.js';
 
 const TEXT_KEYS = ['zh', 'text', 'desc', 'description', 'explain', 'summary'];
 const GROUP_NAMES = {

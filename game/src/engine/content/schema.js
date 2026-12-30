@@ -1,8 +1,8 @@
 /**
- * 事件庫驗證與載入（events / gray / codenames / story）。
+ * 事件庫的格式：列舉值、條件與效果的欄位、validateLibrary（events / gray / codenames / story）。
  * validateLibrary 收集「所有」問題：errors 會讓 loadLibrary 丟錯；warnings 是設計準則，不擋載入。
  */
-import { V, STAGES, ENDING_NAMES } from './assumptions.js';
+import { V, STAGES, ENDING_NAMES } from '../config/assumptions.js';
 
 export const SEVERITIES = ['small', 'medium', 'big'];
 export const RARITIES = ['common', 'uncommon', 'rare', 'legend'];
@@ -450,48 +450,4 @@ export function validateLibrary(raw) {
   validateCodenames(raw.codenames, errors);
   validateStory(raw.story, errors, warnings);
   return { ok: errors.length === 0, errors, warnings };
-}
-
-function hasTag(card, tag) {
-  return card.tags.includes(tag);
-}
-
-/** 驗證並整理；有錯就丟 Error（訊息列出所有問題）。 */
-export function loadLibrary(raw) {
-  const res = validateLibrary(raw);
-  if (!res.ok) {
-    const err = new Error(`Invalid game library (${res.errors.length} problems):\n- ${res.errors.join('\n- ')}`);
-    err.errors = res.errors;
-    throw err;
-  }
-  const events = raw.events.events.map((e) => ({
-    ...e,
-    tags: e.tags ? e.tags.slice() : [],
-    conditions: e.conditions || {},
-    weight: e.weight === undefined ? 1 : e.weight,
-    cooldown: e.cooldown === undefined ? (e.trigger === 'random' ? V.director.randomCooldown : 0) : e.cooldown,
-    // 選擇題預設一局只出一次；寫了 repeat 的卡（年年會有的小事）最多出 repeat 次
-    once: e.once === true || (e.repeat === undefined && ['random', 'world', 'threshold'].includes(e.trigger)),
-    maxRepeat: e.repeat === undefined ? 0 : e.repeat,
-  }));
-  const byId = Object.fromEntries(events.map((e) => [e.id, e]));
-  const lib = {
-    npcs: raw.events.npcs.map((n) => ({ ...n })),
-    events,
-    byId,
-    gray: raw.gray.lines.map((l) => ({ ...l, conditions: l.conditions || null, kind: l.kind || 'quiet' })),
-    codenames: raw.codenames,
-    story: raw.story,
-    warnings: res.warnings,
-    pools: {
-      random: events.filter((e) => e.trigger === 'random' && e.rarity !== 'legend'),
-      legend: events.filter((e) => e.trigger === 'random' && e.rarity === 'legend'),
-      world: events.filter((e) => e.trigger === 'world'),
-      threshold: events.filter((e) => e.trigger === 'threshold'),
-      care: events.filter((e) => e.trigger === 'mandatory' && hasTag(e, 'care')),
-      moneyLow: events.filter((e) => e.trigger === 'mandatory' && hasTag(e, 'money_low')),
-      partnerLoss: events.filter((e) => e.trigger === 'mandatory' && hasTag(e, 'partner_loss')),
-    },
-  };
-  return lib;
 }

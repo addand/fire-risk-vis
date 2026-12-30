@@ -75,6 +75,34 @@ tests/             對應各層的單元測試（含以真實 Shiller 資料驗�
 scripts/           一次性資料前處理（Python）
 ```
 
+## 退休人生模擬器（/game/）架構
+
+引擎和畫面分開，引擎是同一個種子永遠同一局的純函式；退休的共用計算（生命表、勞保、組合報酬、亂數）直接用 `src/domain/`，以 `#domain/*` 引用（`package.json` 的 `imports`）。引用規則寫在 `tests/architecture.test.js`，違反就測試失敗。
+
+```
+game/
+  data/            事件庫 JSON：events、gray（灰字）、codenames、story
+  src/
+    engine/        純計算：不碰 DOM、不讀檔、不用時間和 Math.random；對外只開 index.js
+      config/        假設值（ASSUMPTIONS／V，附中文說明）、DEFAULT_INPUTS
+      core/          種子亂數、市場報酬（block bootstrap）、現金流與勞保、三個指標
+      content/       事件庫：schema.js 檢查格式、library.js 載入、text.js 挑文字和填佔位符
+      rules/         效果、選項提示（Reigns 點點）、導演（哪年出什麼事件）、結局
+      game/          一局：inputs、world（開局）、fate（壽命）、year（一年四段）、decision（做決定）、options、log
+      sim/           機器人、100 個平行人生、如果當初
+    ui/            畫面：引擎由 main.js 注入，ui/ 底下不引用引擎內部
+      app/           頁面流程、事件拍和結算拍（settle.js）、測試模式的 window.__game（testApi.js）
+      pages/         封面與表單、退休通知單、一年一畫面、結局、載入失敗
+      components/    對話框、擲骰、紀錄、指標條、提示點點
+      charts/        D3 圖
+      shared/        DOM、格式化、網址參數
+    main.js        Composition root：載資料、建事件庫和市場、啟動畫面
+  tools/simulation.js  批次模擬和不變量（測試和 CLI 共用）
+  sim.js           命令列：node game/sim.js --bot all --runs 1000
+```
+
+分層只往下引用：引擎是 `config ← core ← content ← rules ← game ← sim`，畫面是 `shared ← components／charts ← pages ← app`。
+
 ## 視圖分工
 
 改設定後，V1 的中位數與 V4 的曲線會留一條灰色虛線「改之前」，直接看到這次修改的影響；換資料集或顯示單位時不畫。

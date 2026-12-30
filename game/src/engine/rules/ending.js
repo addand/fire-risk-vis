@@ -1,7 +1,8 @@
 /** 結局：8 種類型、反思句、人生小傳。 */
-import { ENDING_NAMES } from './assumptions.js';
-import { yearsOfRunway } from './finance.js';
-import { hash32 } from './streams.js';
+import { ENDING_NAMES } from '../config/assumptions.js';
+import { yearsOfRunway } from '../core/finance.js';
+import { hash32 } from '../core/streams.js';
+import { fillTemplate } from '../content/text.js';
 
 /** 依三指標一生平均（>= 50 為高）判斷結局類型。 */
 export function endingType({ wealth, health, happiness }) {
@@ -30,9 +31,6 @@ export function lifetimeAverages(state) {
   return { wealth: s.wealth / rows.length, health: s.health / rows.length, happiness: s.happiness / rows.length };
 }
 
-export function fillTemplate(t, vars) {
-  return t.replace(/\{(\w+)\}/g, (m, k) => (vars[k] === undefined || vars[k] === null ? m : String(vars[k])));
-}
 
 function pick(arr, seed, key) {
   if (!Array.isArray(arr) || arr.length === 0) return null;

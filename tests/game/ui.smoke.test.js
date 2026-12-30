@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 /**
- * 畫面組的互動冒煙測試（不需要瀏覽器）：直接掛 game/src/ui/app.js 與真引擎，
+ * 畫面組的互動冒煙測試（不需要瀏覽器）：直接掛 game/src/ui/app/app.js 與真引擎，
  * 走表單驗證 → 通知單 → 一年一畫面（__game 逐年、點選項、對話框）→ 結局 → 重活／再抽，
  * 以及用假計時器跑 4× autoplay。ui.dom.test.js 則測 main.js 的 speed=max 自動跑完。
  */
@@ -12,7 +12,7 @@ import events from '../../game/data/events.json';
 import gray from '../../game/data/gray.json';
 import codenames from '../../game/data/codenames.json';
 import story from '../../game/data/story.json';
-import { createApp } from '../../game/src/ui/app.js';
+import { createApp } from '../../game/src/ui/app/app.js';
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const RAW = { events, gray, codenames, story };

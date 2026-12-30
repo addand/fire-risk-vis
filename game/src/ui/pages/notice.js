@@ -1,7 +1,7 @@
 // Page 2: 退休通知單. Number hidden until the ending. No indices here.
-import { h } from '../dom.js';
+import { h } from '../shared/dom.js';
 import { drawFanChart } from '../charts/fanChart.js';
-import { wan, yuan, wanPerYearAsMonthly, HOME_LABELS, FAMILY_LABELS, PORTFOLIO_LABELS, LIFESTYLE_LABELS } from '../format.js';
+import { wan, yuan, wanPerYearAsMonthly, HOME_LABELS, FAMILY_LABELS, PORTFOLIO_LABELS, LIFESTYLE_LABELS } from '../shared/format.js';
 
 export function hiddenNumber(state) {
   return `No. TW-${state.retireYear}-????`;

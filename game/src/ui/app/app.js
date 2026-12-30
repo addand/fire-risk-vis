@@ -1,17 +1,20 @@
 // Controller: owns the Game object, the page flow (entry → notice → year → ending), pacing and window.__game.
 // Reads numbers only from game.getState() / engine helpers; formatting happens in the page modules.
-import { h, clear } from './dom.js';
-import { renderEntry, DEFAULT_INPUTS } from './pages/entry.js';
-import { renderNotice } from './pages/notice.js';
-import { createYearPage } from './pages/year.js';
-import { renderEnding } from './pages/ending.js';
-import { findDecisionEntry } from './components/decision.js';
-import { randomSeed, writeSeed } from './params.js';
-import { ENDING_FALLBACK_NAMES, wan } from './format.js';
+import { clear } from '../shared/dom.js';
+import { renderEntry } from '../pages/entry.js';
+import { renderNotice } from '../pages/notice.js';
+import { createYearPage } from '../pages/year.js';
+import { renderEnding } from '../pages/ending.js';
+import { findDecisionEntry } from '../components/decision.js';
+import { createTestApi } from './testApi.js';
+import { randomSeed, writeSeed } from '../shared/params.js';
+import { ENDING_FALLBACK_NAMES, wan } from '../shared/format.js';
 import { settleInfo, settleMs, speedFactor, FLOAT_MS, DICE_MS } from './settle.js';
 
 const YEAR_MS = { 1: 1400, 2: 700, 4: 350 };
 const STOP_RARITIES = new Set(['rare', 'legend']);
+
+export { renderError } from '../pages/error.js';
 
 export function createApp({ root, engine, library, market, raw, params, currentYear, assumptions, baseUrl = '/' }) {
   const names = { ...ENDING_FALLBACK_NAMES };
@@ -90,7 +93,7 @@ export function createApp({ root, engine, library, market, raw, params, currentY
   // 封面的 100 條示意線：固定用預設條件和固定種子，永遠不是玩家自己的
   function coverLives() {
     if (!ui.cover) {
-      const lives = engine.parallelLives({ inputs: { ...DEFAULT_INPUTS, currentYear }, seed: 2026, library, market, n: 100 });
+      const lives = engine.parallelLives({ inputs: { ...engine.DEFAULT_INPUTS, currentYear }, seed: 2026, library, market, n: 100 });
       ui.cover = { lives, band: engine.fanBand(lives) };
     }
     return ui.cover;
@@ -99,7 +102,7 @@ export function createApp({ root, engine, library, market, raw, params, currentY
   function showEntry() {
     setPhase('entry');
     renderEntry(root, {
-      initial: ui.inputs || DEFAULT_INPUTS,
+      initial: ui.inputs || engine.DEFAULT_INPUTS,
       currentYear,
       assumptions,
       cover: coverLives(),
@@ -369,7 +372,7 @@ export function createApp({ root, engine, library, market, raw, params, currentY
   // ---------- autoplay entry ----------
   function boot() {
     if (ui.bot && !(params.entryExplicit && params.entry === 'form')) {
-      const inputs = params.entry === 'random' ? engine.randomInputs(ui.seed, currentYear) : { ...DEFAULT_INPUTS, currentYear };
+      const inputs = params.entry === 'random' ? engine.randomInputs(ui.seed, currentYear) : { ...engine.DEFAULT_INPUTS, currentYear };
       newGame(inputs);
       if (isMax()) {
         engine.runToEnd(ui.game, ui.bot);
@@ -385,84 +388,21 @@ export function createApp({ root, engine, library, market, raw, params, currentY
   }
 
   // ---------- window.__game (test mode) ----------
-  const api = {
-    ready: true,
-    reset(seed, inputs) {
-      stopTimer();
-      ui.seed = Number.isFinite(Number(seed)) ? Number(seed) : randomSeed();
-      writeSeed(ui.seed);
-      newGame(inputs ?? (params.entry === 'random' ? engine.randomInputs(ui.seed, currentYear) : { ...DEFAULT_INPUTS, currentYear }));
-      showYear(false);
-      return state();
-    },
-    getState() {
-      return ui.game ? state() : null;
-    },
-    nextYear() {
-      if (!ui.game) api.reset(ui.seed);
-      stopTimer();
-      if (ui.phase !== 'year') showYear(false);
-      ui.playing = false;
-      if (ui.shown?.result) ui.shown = null;
-      ui.settle = null;
-      const s = ui.game.nextYear();
-      ui.shown = s.phase === 'decision' && s.pending ? { pending: s.pending, result: null } : null;
-      if (!ui.shown && s.history?.length) ui.lastSettle = settleFor(s.history.at(-1).yearIndex, null);
-      if (s.phase === 'over' && !ui.shown) showEnding();
-      else render();
-      return state();
-    },
-    choose(optionId) {
-      if (!ui.game) throw new Error('no game');
-      stopTimer();
-      if (ui.phase !== 'year') showYear(false);
-      ui.playing = false;
-      const s = choose(optionId);
-      stopTimer();
-      if (s.phase === 'over') {
-        ui.shown = null;
-        showEnding();
-      }
-      return state();
-    },
-    /** 收起決定的結果（等於按「看今年結算 →」），跑完年底結算。 */
-    continue() {
-      if (!ui.game) throw new Error('no game');
-      if (!ui.shown) return state();
-      stopTimer();
-      ui.playing = false;
-      onContinue();
-      stopTimer();
-      return state();
-    },
-    runToEnd(botName = 'neutral') {
-      if (!ui.game) api.reset(ui.seed);
-      stopTimer();
-      const bot = engine.BOTS[botName];
-      if (!bot) throw new Error(`unknown bot ${botName}`);
-      ui.shown = null;
-      engine.runToEnd(ui.game, bot);
-      showEnding();
-      return state();
-    },
-    getRecord() {
-      return ui.game ? ui.game.getRecord() : null;
-    },
-  };
+  const api = createTestApi({
+    ui,
+    engine,
+    params,
+    currentYear,
+    state,
+    stopTimer,
+    newGame,
+    showYear,
+    showEnding,
+    render,
+    choose,
+    onContinue,
+    settleFor,
+  });
 
   return { boot, api, ui };
-}
-
-export function renderError(root, err) {
-  document.body.dataset.phase = 'error';
-  clear(root);
-  root.append(
-    h(
-      'section',
-      { class: 'page card', testid: 'load-error', role: 'alert' },
-      h('h1', {}, '遊戲載入失敗'),
-      h('p', {}, '資料或引擎有問題，請重新整理再試一次。'),
-      h('pre', { class: 'err-detail' }, String(err?.message || err)),
-    ),
-  );
 }

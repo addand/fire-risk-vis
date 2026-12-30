@@ -1,6 +1,6 @@
 // Shared chart scaffolding: responsive SVG via viewBox, axes in 萬 and 歲.
 import * as d3 from 'd3';
-import { widthOf } from '../dom.js';
+import { widthOf } from '../shared/dom.js';
 
 export function makeSvg(container, { height = 220, margin = { top: 12, right: 14, bottom: 26, left: 46 }, label = '' } = {}) {
   const width = Math.min(widthOf(container, 360), 900);

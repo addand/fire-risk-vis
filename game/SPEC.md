@@ -9,13 +9,13 @@
 | 路徑 | 擁有者 | 內容 |
 |---|---|---|
 | `game/SPEC.md` | 整合者 | 本檔 |
-| `game/src/engine/*.js` | 引擎組 | 純引擎，不碰 DOM、不讀檔、不 fetch、不用 `Date`/`Math.random` |
+| `game/src/engine/**` | 引擎組 | 純引擎，不碰 DOM、不讀檔、不 fetch、不用 `Date`/`Math.random` |
 | `game/data/events.json` | 事件組 | 故事節點（事件卡） |
 | `game/data/gray.json` | 事件組 | 灰字 |
 | `game/data/codenames.json` | 事件組 | 代號（形容詞與身分） |
 | `game/data/story.json` | 事件組 | 結局用句型、結局名稱與反思句 |
 | `game/index.html`, `game/src/ui/*`, `game/src/main.js`, `game/src/styles.css`, `vite.config.js` | 畫面組 | 四個頁面 |
-| `game/sim.js`, `tests/game/**`, `e2e/**`, `playwright.config.js`, `.github/workflows/game-tests.yml`, `package.json` | 測試組 | 測試框架 |
+| `game/sim.js`, `game/tools/**`, `tests/game/**`, `e2e/**`, `playwright.config.js`, `.github/workflows/game-tests.yml`, `package.json` | 測試組 | 測試框架 |
 
 不要改別組的檔案；需要對方改時，寫在你最後的回報裡。不要改 `src/` 底下原網站的程式（只能 import 它的 `src/domain/*.js` 純函式）。
 不要 `git commit` 或 `git push`，整合者負責。
@@ -53,7 +53,7 @@
 
 `randomInputs(seed)`：「幫我抽一個人生」用，先從 `ARCHETYPES` 抽一種典型人物（提早退休的工程師、平凡上班族、租屋的自由工作者、退休金有限的勞工、資產充裕的退休族），再在它的範圍內小幅隨機，回傳合法的 `Inputs`（多帶 `archetype`、`archetypeName`）。
 
-## 3. 假設（全部放在 `game/src/engine/assumptions.js`，`ASSUMPTIONS` 物件附中文說明，畫面列出）
+## 3. 假設（全部放在 `game/src/engine/config/assumptions.js`，`ASSUMPTIONS` 物件附中文說明，畫面列出）
 
 - 股票報酬 = 美股與台股各半；債券 = 美債；定存 = `cash`。資料是 `public/data/tw_investor_annual.json` 的 `years`（台幣名目）。
   實質報酬 = `(1 + 股比 × 股報酬 + 債比 × 債報酬 + 定存比 × 定存報酬) ÷ (1 + 通膨) − 1`，三者取同一個抽到的年份

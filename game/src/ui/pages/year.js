@@ -1,10 +1,10 @@
 // Page 3: one year per screen. Header, controls, three bars, chart, 退休紀錄, decisions.
-import { h, clear } from '../dom.js';
+import { h, clear } from '../shared/dom.js';
 import { createBars } from '../components/bars.js';
 import { renderLog } from '../components/log.js';
 import { decisionDialog } from '../components/decision.js';
 import { drawYearChart } from '../charts/yearChart.js';
-import { wan } from '../format.js';
+import { wan } from '../shared/format.js';
 
 // 一個手機畫面放得下（Alex 2026-12-30）：資產圖矮一半，紀錄只列最近 3 年
 const CHART_HEIGHT = 120;
