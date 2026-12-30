@@ -109,6 +109,7 @@ describe('第 3、4 頁', () => {
       expect(q(id), id).toBeTruthy();
     }
     const seen = new Set();
+    let diceSeen = 0;
     for (let guard = 0; guard < 300 && document.body.dataset.phase === 'year'; guard++) {
       const s = app.api.getState();
       if (s.phase === 'decision') {
@@ -122,9 +123,18 @@ describe('第 3、4 頁', () => {
         expect(document.activeElement).toBe(d);
         const opts = qa('decision-option');
         expect(opts.map((o) => o.getAttribute('data-option-id'))).toEqual(s.pending.options.map((o) => o.id));
+        const chosen = s.pending.options.at(-1).id;
         opts.at(-1).click();
         if (document.body.dataset.phase !== 'year') break;
         expect(q('decision-result')).toBeTruthy();
+        // 有擲骰的選項：結果畫面有風險檢定條、指針上的點數和大字結果
+        const card = events.events.find((e) => e.id === s.pending.eventId);
+        if (card?.options.find((o) => o.id === chosen)?.dice) {
+          diceSeen++;
+          expect(q('dice-block')).toBeTruthy();
+          expect(q('dice-roll').textContent).toMatch(/^\d{1,3}$/);
+          expect(q('dice-headline').textContent.length).toBeGreaterThan(0);
+        }
         q('btn-continue')?.click();
       } else if (s.phase === 'running') {
         q('btn-next-year').click();
@@ -148,6 +158,7 @@ describe('第 3、4 頁', () => {
       } else break;
     }
     expect(seen.size).toBeGreaterThan(0);
+    expect(diceSeen).toBeGreaterThan(0);
     if (document.body.dataset.phase !== 'ending') app.api.runToEnd('neutral');
     expect(document.body.dataset.phase).toBe('ending');
     const s = app.api.getState();

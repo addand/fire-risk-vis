@@ -4,6 +4,11 @@
  * 桌面與手機兩個 project 都跑（playwright.config.js）。失敗時印出種子和選擇紀錄。
  */
 import { test, expect } from '@playwright/test';
+import fs from 'node:fs';
+
+/** 事件庫裡有擲骰的選項（eventId.optionId）。 */
+const DICE_OPTIONS = JSON.parse(fs.readFileSync(new URL('../game/data/events.json', import.meta.url), 'utf8'))
+  .events.flatMap((e) => e.options.filter((o) => o.dice).map((o) => `${e.id}.${o.id}`));
 
 const ENDING_TYPES = ['full', 'poor_happy', 'rich_quiet', 'memories', 'laughing', 'long_road', 'kept_money', 'impermanence'];
 const tid = (id) => `[data-testid="${id}"]`;
@@ -315,18 +320,19 @@ test.describe('畫面比對（固定種子）', () => {
     await page.locator(tid('btn-pause')).click();
     await gameReady(page);
     // 走到第一個有擲骰選項的決定，選那個選項
-    const picked = await page.evaluate(() => {
+    const picked = await page.evaluate((diceOptions) => {
       const g = /** @type {any} */ (window).__game;
+      const withDice = new Set(diceOptions);
       let s = g.getState();
       for (let guard = 0; guard < 400 && s.phase !== 'over'; guard++) {
         if (s.phase === 'decision') {
-          const o = s.pending.options.find((x) => (x.hints || []).some((hh) => hh.kind === 'dice'));
+          const o = s.pending.options.find((x) => withDice.has(`${s.pending.eventId}.${x.id}`));
           if (o) { g.choose(o.id); return o.id; }
           s = g.choose(s.pending.options[0].id);
         } else s = g.nextYear();
       }
       return null;
-    });
+    }, DICE_OPTIONS);
     expect(picked).toBeTruthy();
     const dlg = page.locator(tid('decision-dialog'));
     await expect(dlg).toBeVisible();
