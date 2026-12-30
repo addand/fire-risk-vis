@@ -237,7 +237,7 @@ export function runBatch(ctx, { seed = 42, bot = 'random', runs = 100, inputsMod
   const errors = [];
   const fires = Object.fromEntries([...cards.keys()].map((id) => [id, 0]));
   const endings = Object.fromEntries(ENDING_TYPES.map((t) => [t, 0]));
-  const decisionCounts = [], per30 = [], bigCounts = [], legendGames = [], deathAges = [], moneyOutAges = [], yearsPlayed = [];
+  const decisionCounts = [], per30 = [], bigCounts = [], legendGames = [], deathAges = [], tableDeathAges = [], healthDeaths = [], moneyOutAges = [], yearsPlayed = [];
   const avg = { wealth: [], health: [], happiness: [] };
   const sev = { small: [], medium: [], big: [] };
   let moneyOut = 0;
@@ -268,7 +268,11 @@ export function runBatch(ctx, { seed = 42, bot = 'random', runs = 100, inputsMod
       endings[st.ending.type] = (endings[st.ending.type] || 0) + 1;
       for (const k of INDEX_NAMES) avg[k].push(st.ending.averages[k]);
     }
-    if (st.fate) deathAges.push(st.fate.deathAge);
+    if (st.fate) {
+      deathAges.push(st.fate.deathAge);
+      tableDeathAges.push(st.fate.tableDeathAge ?? st.fate.deathAge);
+      healthDeaths.push(st.fate.cause === 'health' ? 1 : 0);
+    }
     if (st.moneyOutAge != null) { moneyOut++; moneyOutAges.push(st.moneyOutAge); }
     if (keepGames) games.push({ seed: s, inputs, state: st, record: res.record, pendings: res.pendings });
   }
@@ -289,6 +293,9 @@ export function runBatch(ctx, { seed = 42, bot = 'random', runs = 100, inputsMod
     endingShare: Object.fromEntries(Object.entries(endings).map(([k, v]) => [k, round(v / n)])),
     moneyOutRate: round(moneyOut / n),
     avgDeathAge: round(mean(deathAges), 2),
+    // 生命表抽到的年齡（不受選擇影響）和健康耗盡提早離開的比例
+    avgTableDeathAge: round(mean(tableDeathAges), 2),
+    healthDeathRate: round(mean(healthDeaths), 3),
     avgMoneyOutAge: round(mean(moneyOutAges), 2),
     averages: Object.fromEntries(INDEX_NAMES.map((k) => [k, round(mean(avg[k]), 2)])),
     eventFires: fires,

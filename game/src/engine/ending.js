@@ -95,6 +95,7 @@ export function lifeStory(state, lib, type) {
     const s = fillTemplate(l, { age: state.inputs.retireAge, n: state.fate.deathAge - state.inputs.retireAge });
     if (!/\{\w+\}/.test(s) && !out.includes(s)) out.push(s);
   }
+  if (state.fate.cause === 'health') out.unshift(`你在 ${state.fate.deathAge} 歲那年，健康先用完了。錢和日子都還在，身體已經走不動了。`);
   if (out.length < 3) out.push(`你在 ${state.inputs.retireAge} 歲退休，走到了 ${state.fate.deathAge} 歲。`);
   if (out.length < 3) out.push(`這一路上你做了 ${state.decisions.length} 個決定。`);
   if (out.length < 3) out.push('平凡的日子，也是一輩子。');
@@ -113,6 +114,7 @@ export function computeEnding(state, lib) {
     story: lifeStory(state, lib, type),
     averages,
     deathAge: state.fate.deathAge,
+    deathCause: state.fate.cause || 'table',
     moneyOutAge: state.moneyOutAge,
     yearsMoneyOutlived: n,
   };

@@ -62,9 +62,13 @@ describe.each(['random', 'frugal', 'enjoy'])('bot %s', (bot) => {
 });
 
 describe('三個機器人比較', () => {
-  it('同一批世界：三個 bot 的平均死亡年齡完全相同（壽命不受選擇影響）', () => {
-    expect(reports.frugal.avgDeathAge).toBe(reports.random.avgDeathAge);
-    expect(reports.enjoy.avgDeathAge).toBe(reports.random.avgDeathAge);
+  it('同一批世界：三個 bot 的生命表壽命完全相同；健康耗盡會讓實際離開提早一些', () => {
+    expect(reports.frugal.avgTableDeathAge).toBe(reports.random.avgTableDeathAge);
+    expect(reports.enjoy.avgTableDeathAge).toBe(reports.random.avgTableDeathAge);
+    for (const r of Object.values(reports)) {
+      expect(r.avgDeathAge).toBeLessThanOrEqual(r.avgTableDeathAge);
+      expect(r.avgTableDeathAge - r.avgDeathAge).toBeLessThan(3);
+    }
   });
 
   it('沒有一種策略在財富、健康、幸福三個平均上全面勝出', () => {
