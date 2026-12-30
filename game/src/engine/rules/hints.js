@@ -2,9 +2,9 @@
  * Reigns 式圓點提示：由效果自動計算（不寫在 JSON）。也提供效果的「估計影響」給機器人用。
  * 估計：錢以萬計（正 = 錢變多），幸福／健康以點數計；持續效果用 clamp(85 − 年齡, 5, 20) 年估總影響。
  */
-import { V, clamp } from './assumptions.js';
-import { careCost } from './finance.js';
-import { naturalDecay } from './indices.js';
+import { V, clamp } from '../config/assumptions.js';
+import { careCost } from '../core/finance.js';
+import { naturalDecay } from '../core/indices.js';
 
 export const CARE_YEARS_ESTIMATE = 5;
 

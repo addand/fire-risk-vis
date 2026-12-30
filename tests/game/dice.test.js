@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { getCtx, DEFAULT_INPUTS } from './_ctx.js';
-import { diceTag, diceEffectLine } from '../../game/src/ui/format.js';
+import { diceTag, diceEffectLine } from '../../game/src/ui/shared/format.js';
 import { diceChipText, diceHeadline, diceLabel, effectWords } from '../../game/src/ui/components/dice.js';
 
 const ctx = await getCtx();

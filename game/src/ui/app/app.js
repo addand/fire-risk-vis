@@ -1,13 +1,13 @@
 // Controller: owns the Game object, the page flow (entry → notice → year → ending), pacing and window.__game.
 // Reads numbers only from game.getState() / engine helpers; formatting happens in the page modules.
-import { h, clear } from './dom.js';
-import { renderEntry, DEFAULT_INPUTS } from './pages/entry.js';
-import { renderNotice } from './pages/notice.js';
-import { createYearPage } from './pages/year.js';
-import { renderEnding } from './pages/ending.js';
-import { findDecisionEntry } from './components/decision.js';
-import { randomSeed, writeSeed } from './params.js';
-import { ENDING_FALLBACK_NAMES, wan } from './format.js';
+import { h, clear } from '../shared/dom.js';
+import { renderEntry, DEFAULT_INPUTS } from '../pages/entry.js';
+import { renderNotice } from '../pages/notice.js';
+import { createYearPage } from '../pages/year.js';
+import { renderEnding } from '../pages/ending.js';
+import { findDecisionEntry } from '../components/decision.js';
+import { randomSeed, writeSeed } from '../shared/params.js';
+import { ENDING_FALLBACK_NAMES, wan } from '../shared/format.js';
 import { settleInfo, settleMs, speedFactor, FLOAT_MS, DICE_MS } from './settle.js';
 
 const YEAR_MS = { 1: 1400, 2: 700, 4: 350 };

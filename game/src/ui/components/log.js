@@ -1,6 +1,6 @@
 // 退休紀錄 timeline: newest year on top and largest, older years smaller.
-import { h, clear } from '../dom.js';
-import { deltaLine, RARITY_LABELS, LIFESTYLE_LABELS } from '../format.js';
+import { h, clear } from '../shared/dom.js';
+import { deltaLine, RARITY_LABELS, LIFESTYLE_LABELS } from '../shared/format.js';
 import { effectWords, diceChipText, diceTone } from './dice.js';
 
 function sumDeltas(entries) {

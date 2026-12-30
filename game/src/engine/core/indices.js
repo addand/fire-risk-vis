@@ -1,5 +1,5 @@
 /** 健康與幸福的每年更新。 */
-import { V, clamp, clampIndex } from './assumptions.js';
+import { V, clamp, clampIndex } from '../config/assumptions.js';
 import { timedSum, lifestyleRatio } from './finance.js';
 import { randomInt } from './streams.js';
 

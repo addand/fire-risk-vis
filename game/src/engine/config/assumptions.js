@@ -2,7 +2,7 @@
  * 退休人生模擬器的全部假設與常數。畫面可以直接列出 ASSUMPTIONS（每項附中文說明）。
  * 金額一律「萬元、實質（今天的錢）」。
  */
-import { LI_MAX_SALARY, NHI_CLASS6_MONTHLY } from '../../../src/domain/taiwanBenefits.js';
+import { LI_MAX_SALARY, NHI_CLASS6_MONTHLY } from '#domain/taiwanBenefits.js';
 
 const a = (value, label, note = '') => ({ value, label, note });
 

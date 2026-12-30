@@ -1,6 +1,6 @@
 // Page 1 (v4): cover with two entrances; 「用自己的條件玩」 expands the form (three groups, no numbers).
-import { h, clear } from '../dom.js';
-import { assumptionsList } from '../assumptions.js';
+import { h, clear } from '../shared/dom.js';
+import { assumptionsList } from '../components/assumptionsList.js';
 import { drawFanChart } from '../charts/fanChart.js';
 
 export const DEFAULT_INPUTS = {

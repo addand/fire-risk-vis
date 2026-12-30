@@ -1,7 +1,7 @@
 // Decision UI: light dialog for small events, dialog for medium, full-page red dialog for big.
-import { h, clear } from '../dom.js';
+import { h, clear } from '../shared/dom.js';
 import { hintDots, hintLegend } from './dots.js';
-import { RARITY_LABELS, SEVERITY_LABELS } from '../format.js';
+import { RARITY_LABELS, SEVERITY_LABELS } from '../shared/format.js';
 import { diceBlock, effectBadges } from './dice.js';
 
 function textOf(t) {

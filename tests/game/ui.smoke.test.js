@@ -12,7 +12,7 @@ import events from '../../game/data/events.json';
 import gray from '../../game/data/gray.json';
 import codenames from '../../game/data/codenames.json';
 import story from '../../game/data/story.json';
-import { createApp } from '../../game/src/ui/app.js';
+import { createApp } from '../../game/src/ui/app/app.js';
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const RAW = { events, gray, codenames, story };

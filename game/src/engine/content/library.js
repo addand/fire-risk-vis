@@ -2,7 +2,7 @@
  * 事件庫驗證與載入（events / gray / codenames / story）。
  * validateLibrary 收集「所有」問題：errors 會讓 loadLibrary 丟錯；warnings 是設計準則，不擋載入。
  */
-import { V, STAGES, ENDING_NAMES } from './assumptions.js';
+import { V, STAGES, ENDING_NAMES } from '../config/assumptions.js';
 
 export const SEVERITIES = ['small', 'medium', 'big'];
 export const RARITIES = ['common', 'uncommon', 'rare', 'legend'];

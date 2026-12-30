@@ -1,5 +1,5 @@
 /** 套用事件效果（SPEC §7 的 Effect）。全部就地修改 state。 */
-import { V, clampIndex } from './assumptions.js';
+import { V, clampIndex } from '../config/assumptions.js';
 
 /** 依事件標籤決定負金額歸到金流的哪一類。 */
 export function moneyCategory(card) {

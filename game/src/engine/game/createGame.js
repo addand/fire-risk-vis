@@ -1,15 +1,15 @@
 /** 遊戲主體：createGame / nextYear / choose / getRecord / replay / relive / randomInputs。 */
-import { survival } from '../../../src/domain/lifeTable.js';
-import { V, clampIndex } from './assumptions.js';
-import { streamFor, randomInt, shuffled, hash32 } from './streams.js';
-import { bootstrapIndices, realReturn, stockReturn } from './market.js';
-import { laborInsuranceSetup, spendingFor, incomeFor, wealthScore, yearsOfRunway, lifestyleOf } from './finance.js';
-import { updateHealth, updateHappiness } from './indices.js';
-import { applyEffects, makeCtx } from './effects.js';
-import { optionHints, optionHasFuture, estimateOption } from './hints.js';
-import { selectDecision, pickGray, pruneChains, textFor, worldOf, worldCats, byLifestyle } from './director.js';
-import { computeEnding, fillTemplate } from './ending.js';
-import { FAMILY, PORTFOLIOS } from './library.js';
+import { survival } from '#domain/lifeTable.js';
+import { V, clampIndex } from '../config/assumptions.js';
+import { streamFor, randomInt, shuffled, hash32 } from '../core/streams.js';
+import { bootstrapIndices, realReturn, stockReturn } from '../core/market.js';
+import { laborInsuranceSetup, spendingFor, incomeFor, wealthScore, yearsOfRunway, lifestyleOf } from '../core/finance.js';
+import { updateHealth, updateHappiness } from '../core/indices.js';
+import { applyEffects, makeCtx } from '../rules/effects.js';
+import { optionHints, optionHasFuture, estimateOption } from '../rules/hints.js';
+import { selectDecision, pickGray, pruneChains, textFor, worldOf, worldCats, byLifestyle } from '../rules/director.js';
+import { computeEnding, fillTemplate } from '../rules/ending.js';
+import { FAMILY, PORTFOLIOS } from '../content/library.js';
 
 const round1 = (x) => Math.round(x * 10) / 10 + 0; // + 0 把 −0 變成 0
 const fmtMoney = (x) => {

@@ -1,6 +1,6 @@
 // 年底結算拍：一年分成「事件拍 → 結算拍 → 下一年」（Alex 2026-12-30 確認）。
 // 這裡只把引擎的 history 換成要顯示的字，數字都從引擎來。
-import { wan } from './format.js';
+import { wan } from '../shared/format.js';
 
 /** 劇烈的年份停久一點：股市跌 15% 以上或漲 20% 以上。 */
 export const DRAMATIC_DOWN = -0.15;

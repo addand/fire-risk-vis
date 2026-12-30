@@ -1,7 +1,7 @@
 // 結果畫面：確定效果的膠囊標籤、風險檢定（d100 條＋指針）、0.5 秒開獎，紀錄裡的短膠囊。
 // Alex 2026-12-30 確認的樣子：先給情緒結果（逃過一劫！），再給規則（風險檢定 40%・熱水器又壞）。
-import { h } from '../dom.js';
-import { signed } from '../format.js';
+import { h } from '../shared/dom.js';
+import { signed } from '../shared/format.js';
 
 const REVEAL_MS = 500;
 const revealed = new Set(); // 已經開過獎的結果，重畫時不再重播

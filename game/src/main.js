@@ -1,13 +1,12 @@
 // Entry point for /game/. Loads market data + game JSON, validates the library, boots the UI.
 import './styles.css';
 import * as engine from './engine/index.js';
-import { ASSUMPTIONS } from './engine/assumptions.js';
 import events from '../data/events.json';
 import gray from '../data/gray.json';
 import codenames from '../data/codenames.json';
 import story from '../data/story.json';
-import { createApp, renderError } from './ui/app.js';
-import { readParams } from './ui/params.js';
+import { createApp, renderError } from './ui/app/app.js';
+import { readParams } from './ui/shared/params.js';
 
 async function main() {
   const root = document.getElementById('app');
@@ -30,7 +29,7 @@ async function main() {
       params,
       // 測試模式固定 2026，截圖基準不會因為跨年改變
       currentYear: params.test || params.autoplay ? 2026 : new Date().getFullYear(),
-      assumptions: ASSUMPTIONS ?? engine.ASSUMPTIONS,
+      assumptions: engine.ASSUMPTIONS,
       baseUrl: import.meta.env.BASE_URL,
     });
     if (params.test) window.__game = app.api;

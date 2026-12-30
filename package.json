@@ -27,5 +27,8 @@
     "vitest": "^5.1.2"
   },
   "type": "module",
-  "private": true
+  "private": true,
+  "imports": {
+    "#domain/*": "./src/domain/*"
+  }
 }

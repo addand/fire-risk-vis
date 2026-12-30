@@ -2,7 +2,7 @@
  * 自動玩家。簽名：(state, pending) => optionId（第三個參數 card 可省略，不會用到）。
  * 機器人只看 pending.options[].estimate（引擎算好的效果估計，畫面不要顯示），所以逐步呼叫和 runToEnd 結果一樣。
  */
-import { streamFor, randomInt } from './streams.js';
+import { streamFor, randomInt } from '../core/streams.js';
 
 const PORTFOLIO_MAGNITUDE = 5;
 

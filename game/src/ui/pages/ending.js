@@ -1,13 +1,13 @@
 // Page 4: ending. Order per design doc §7: card → 100 squares → red line reveal → (below the fold)
 // Sankey → scatter → 如果當初 → decisions recap → buttons.
-import { h } from '../dom.js';
+import { h } from '../shared/dom.js';
 import { averageBars } from '../components/bars.js';
 import { endingGrid } from '../charts/grid.js';
 import { drawRevealChart } from '../charts/revealChart.js';
 import { drawSankey } from '../charts/sankey.js';
 import { drawScatter } from '../charts/scatter.js';
 import { whatIfView } from '../charts/whatIf.js';
-import { SEVERITY_LABELS, ENDING_COLORS } from '../format.js';
+import { SEVERITY_LABELS, ENDING_COLORS } from '../shared/format.js';
 import { diceChipText, diceTone } from '../components/dice.js';
 
 function section(testid, title, ...children) {

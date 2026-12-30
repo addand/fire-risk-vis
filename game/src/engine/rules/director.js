@@ -1,4 +1,4 @@
-import { lifestyleOf } from './finance.js';
+import { lifestyleOf } from '../core/finance.js';
 /**
  * 事件導演（SPEC §6 步驟 5–9）。
  *
@@ -23,9 +23,9 @@ import { lifestyleOf } from './finance.js';
  *   health（健康越低越多）、scam（幸福越低越多）、travel（70 歲後漸少）。
  * 金流分類用到的標籤：scam、kids、travel、care、health/medical（其他歸 other）。
  */
-import { V, clamp, stageOf } from './assumptions.js';
-import { portfolioName } from './market.js';
-import { weightedIndex } from './streams.js';
+import { V, clamp, stageOf } from '../config/assumptions.js';
+import { portfolioName } from '../core/market.js';
+import { weightedIndex } from '../core/streams.js';
 
 /** 依年齡挑事件文字。 */
 /** 依生活等級挑版本：obj[field + 'ByLifestyle'][等級] 有就用它，否則用 obj[field]。 */

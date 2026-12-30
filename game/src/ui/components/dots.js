@@ -1,7 +1,7 @@
 // Reigns-style hints: filled = sure, hollow = dice, size = impact, ↻ = affects future years.
 // Never reveals + or −.
-import { h } from '../dom.js';
-import { INDEX_KEYS, INDEX_NAMES } from '../format.js';
+import { h } from '../shared/dom.js';
+import { INDEX_KEYS, INDEX_NAMES } from '../shared/format.js';
 
 const SIZE_WORDS = { 1: '小', 2: '中', 3: '大' };
 
