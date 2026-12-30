@@ -340,7 +340,7 @@ export function createGame({ inputs, seed, library, market }) {
       source,
       title: card.title,
       text: fillTemplate(textFor(byLifestyle(card, 'text', state), state.age), textVars(state, card, wld)),
-      lifestyle: lifestyleOf(state),
+      lifestyle: state.lifestyle,
       ...(card.npc ? { npc: card.npc } : {}),
       ...(marker ? { marker } : {}),
       yearIndex: yi,

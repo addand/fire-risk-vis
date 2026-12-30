@@ -31,7 +31,7 @@ import { weightedIndex } from './streams.js';
 /** 依生活等級挑版本：obj[field + 'ByLifestyle'][等級] 有就用它，否則用 obj[field]。 */
 export function byLifestyle(obj, field, state) {
   const v = obj && obj[`${field}ByLifestyle`];
-  const k = lifestyleOf(state);
+  const k = state.lifestyle ?? lifestyleOf(state);
   return v && v[k] !== undefined ? v[k] : obj[field];
 }
 
@@ -70,7 +70,7 @@ export function checkConditions(c, state, card, world) {
   if (c.partnerAlive !== undefined && (state.family.partner && state.family.partnerAlive) !== c.partnerAlive) return false;
   if (c.portfolio !== undefined && !c.portfolio.includes(portfolioName(state.stockShare))) return false;
   if (c.insurance !== undefined && state.inputs.insurance !== c.insurance) return false;
-  if (c.lifestyle !== undefined && !c.lifestyle.includes(lifestyleOf(state))) return false;
+  if (c.lifestyle !== undefined && !c.lifestyle.includes(state.lifestyle ?? lifestyleOf(state))) return false;
   const val = (k) => (k === 'assets' ? state.assets : state.indices[k]);
   if (c.min) for (const k of Object.keys(c.min)) if (!(val(k) >= c.min[k])) return false;
   if (c.max) for (const k of Object.keys(c.max)) if (!(val(k) <= c.max[k])) return false;
