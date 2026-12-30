@@ -540,7 +540,56 @@ function validateCodenames(raw, errors) {
   }
 }
 
-function validateStory(raw, errors, warnings) {
+const DEATH_WHEN = new Set(['cause', 'disease', 'flags', 'chose', 'kids', 'partner', 'minAge', 'maxAge', 'moneyOut', 'minAssets']);
+const DEATH_CAUSES = ['table', 'health', 'bankrupt'];
+
+/**
+ * 結局頁的過世原因（Alex 2026-12-30）：每句要有 {age}；條件只能用 DEATH_WHEN；旗標要真的有事件會設；
+ * 提到另一半或孩子，條件要保證他們在；每種結局都要有沒條件也一定抽得到的句子。
+ */
+function validateDeathLines(lines, errors, events) {
+  if (lines === undefined) return errors.push('story.deathLines must be an array (結局頁的過世原因)');
+  if (!Array.isArray(lines) || !lines.length) return errors.push('story.deathLines must be a non-empty array');
+  const flagsSet = new Set();
+  const choices = new Set();
+  for (const ev of (events && events.events) || []) for (const o of ev.options || []) {
+    choices.add(`${ev.id}.${o.id}`);
+    walkEffects(o.effects, (e) => e && e.type === 'flag' && flagsSet.add(e.flag));
+    if (o.dice) for (const side of ['good', 'bad']) walkEffects(o.dice[side] && o.dice[side].effects, (e) => e && e.type === 'flag' && flagsSet.add(e.flag));
+  }
+  const ids = new Set();
+  lines.forEach((l, i) => {
+    const w = `story.deathLines ${l && l.id ? `"${l.id}"` : `#${i}`}`;
+    if (!l || typeof l !== 'object') return errors.push(`${w}: must be an object`);
+    if (!isStr(l.id) || !l.id.trim()) errors.push(`${w}: id must be a string`);
+    else if (ids.has(l.id)) errors.push(`${w}: duplicate id`);
+    else ids.add(l.id);
+    if (!isStr(l.text) || !l.text.includes('{age}')) errors.push(`${w}: text must be a string with {age}`);
+    if (l.weight !== undefined && !(isNum(l.weight) && l.weight > 0)) errors.push(`${w}: weight must be > 0`);
+    const c = l.when || {};
+    if (typeof c !== 'object') return errors.push(`${w}: when must be an object`);
+    for (const k of Object.keys(c)) if (!DEATH_WHEN.has(k)) errors.push(`${w}: unknown condition "${k}"`);
+    if (c.cause !== undefined && !DEATH_CAUSES.includes(c.cause)) errors.push(`${w}: cause must be ${DEATH_CAUSES.join('|')}`);
+    if (c.disease !== undefined && c.cause !== 'health') errors.push(`${w}: disease is only for cause health`);
+    for (const f of c.flags || []) if (!flagsSet.has(f)) errors.push(`${w}: flag "${f}" is never set by an event`);
+    for (const x of c.chose || []) if (!choices.has(x)) errors.push(`${w}: chose "${x}" is not an event option`);
+    for (const k of ['kids', 'partner', 'moneyOut']) if (c[k] !== undefined && typeof c[k] !== 'boolean') errors.push(`${w}: ${k} must be true or false`);
+    for (const k of ['minAge', 'maxAge', 'minAssets']) if (c[k] !== undefined && !isNum(c[k])) errors.push(`${w}: ${k} must be a number`);
+    if (isStr(l.text)) {
+      const kidsOk = c.kids === true || (c.flags || []).includes('has_grandchild');
+      if (PARTNER_WORDS.test(l.text) && c.partner !== true) errors.push(`${w}: mentions a partner but when.partner is not true`);
+      if (KIDS_WORDS.test(l.text) && !kidsOk) errors.push(`${w}: mentions kids or grandkids but when.kids is not true`);
+    }
+  });
+  // 每種結局都有一定抽得到的句子：壽命到了要有沒條件的句子，破產要有孩子在和不在的兩種
+  const plain = lines.filter((l) => l && (!l.when || Object.keys(l.when).length === 0));
+  if (!plain.length) errors.push('story.deathLines: needs at least one line with no conditions (壽命到了的通用句子)');
+  for (const kids of [true, false]) if (!lines.some((l) => l && l.when && l.when.cause === 'bankrupt' && (l.when.kids === undefined || l.when.kids === kids) && Object.keys(l.when).every((k) => k === 'cause' || k === 'kids'))) {
+    errors.push(`story.deathLines: needs a bankrupt line for kids=${kids}`);
+  }
+}
+
+function validateStory(raw, errors, warnings, events) {
   if (!raw || typeof raw !== 'object') {
     errors.push('story: must be an object');
     return;
@@ -559,6 +608,7 @@ function validateStory(raw, errors, warnings) {
     if (v === undefined) warnings.push(`story.story.${k} missing`);
     else if (!(Array.isArray(v) && v.every(isStr))) errors.push(`story.story.${k} must be an array of strings`);
   }
+  validateDeathLines(raw.deathLines, errors, events);
 }
 
 /** @returns {{ok: boolean, errors: string[], warnings: string[]}} */
@@ -569,6 +619,6 @@ export function validateLibrary(raw) {
   validateEvents(raw.events, errors, warnings);
   validateGray(raw.gray, errors, warnings);
   validateCodenames(raw.codenames, errors);
-  validateStory(raw.story, errors, warnings);
+  validateStory(raw.story, errors, warnings, raw.events);
   return { ok: errors.length === 0, errors, warnings };
 }

@@ -108,6 +108,8 @@ export function renderEnding(root, { state, lives, band, names, getWhatIf, getMo
       h('span', {}, state.codename),
     ),
     h('p', { class: 'ending-ages', testid: 'ending-ages', 'data-cause': ending.deathCause || 'table' }, agesText(state, ending)),
+    // 過世原因（Alex 2026-12-30：黑色幽默，從這一生的經歷挑一句）
+    ending.deathLine ? h('p', { class: 'ending-death', testid: 'ending-death', 'data-line': ending.deathLine.id }, ending.deathLine.text) : null,
     h('p', { class: 'ending-type', testid: 'ending-type', 'data-type': type }, ending.name || names[type] || type),
     h('p', { class: 'ending-reflection', testid: 'ending-reflection' }, ending.reflection || ''),
     averageBars(ending.averages),

@@ -48,6 +48,7 @@ export function healthEnds(state, age, at = state) {
   state.fate.cause = 'health';
   const d = diseaseFor(state.seed);
   state.fate.disease = d.name;
+  state.fate.diseaseId = d.id;
   logEntry(state, { kind: 'system', text: `${d.text(age)}健康歸零，人生到這裡結束。`, marker: 'healthOut' }, at);
   return true;
 }

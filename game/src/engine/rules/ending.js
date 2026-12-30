@@ -126,6 +126,51 @@ export function afterMoneyOut(state) {
   };
 }
 
+/**
+ * 結局頁的過世原因（Alex 2026-12-30：黑色幽默，像「可惜 71 歲開車經過藍色的海，與人擦撞落海」）。
+ * 句子在 story.json 的 deathLines，每句有條件 when：
+ *   cause（table 壽命到了、health 健康歸零、bankrupt 先結算；沒寫就是 table）、disease（健康歸零的死因）、
+ *   flags（這一生設過的旗標，全部都要有）、chose（選過其中一個「事件.選項」）、kids、partner（走的時候另一半還在）、
+ *   minAge／maxAge（過世的年紀）、moneyOut（錢有沒有用完）、minAssets（最後還剩多少萬）。
+ * 符合的句子依 weight 抽一句（越貼近這一生的越重），只看種子，同一局重跑一樣。
+ * 破產結局的人生先結算，句子寫的是生命表那一年的事（tableDeathAge）。
+ */
+export function deathAgeOf(state) {
+  return state.fate.cause === 'bankrupt' ? state.fate.tableDeathAge ?? state.fate.deathAge : state.fate.deathAge;
+}
+export function deathLineMatches(line, state) {
+  const w = line.when || {};
+  const cause = state.fate.cause || 'table';
+  const age = deathAgeOf(state);
+  const flags = state.flags || {};
+  const chose = new Set((state.decisions || []).map((d) => `${d.eventId}.${d.optionId}`));
+  const partner = !!(state.family.partner && state.family.partnerAlive !== false);
+  if ((w.cause || 'table') !== cause) return false;
+  if (w.disease !== undefined && w.disease !== state.fate.diseaseId) return false;
+  if (w.flags && !w.flags.every((f) => flags[f])) return false;
+  if (w.chose && !w.chose.some((c) => chose.has(c))) return false;
+  if (w.kids !== undefined && !!state.family.kids !== w.kids) return false;
+  if (w.partner !== undefined && partner !== w.partner) return false;
+  if (w.minAge !== undefined && age < w.minAge) return false;
+  if (w.maxAge !== undefined && age > w.maxAge) return false;
+  if (w.moneyOut !== undefined && (state.moneyOutAge !== null && state.moneyOutAge !== undefined) !== w.moneyOut) return false;
+  if (w.minAssets !== undefined && !(state.assets >= w.minAssets)) return false;
+  return true;
+}
+export function deathLineFor(state, lib) {
+  const pool = (lib.story && lib.story.deathLines) || [];
+  const ok = pool.filter((l) => deathLineMatches(l, state));
+  if (!ok.length) return null;
+  const total = ok.reduce((s, l) => s + (l.weight || 1), 0);
+  let u = hash32(state.seed, 'deathLine') % total;
+  for (const l of ok) {
+    const wgt = l.weight || 1;
+    if (u < wgt) return { id: l.id, text: fillTemplate(l.text, { age: deathAgeOf(state) }) };
+    u -= wgt;
+  }
+  return null;
+}
+
 export function computeEnding(state, lib) {
   const averages = lifetimeAverages(state);
   const type = state.fate.cause === 'bankrupt' ? 'dependent' : endingType(averages);
@@ -140,6 +185,7 @@ export function computeEnding(state, lib) {
     deathAge: state.fate.deathAge,
     deathCause: state.fate.cause || 'table',
     ...(state.fate.disease ? { disease: state.fate.disease } : {}),
+    deathLine: deathLineFor(state, lib),
     ...(state.fate.cause === 'bankrupt' ? { tableDeathAge: state.fate.tableDeathAge } : {}),
     afterMoneyOut: afterMoneyOut(state),
     moneyOutAge: state.moneyOutAge,

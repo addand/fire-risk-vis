@@ -289,6 +289,7 @@ h1, h2 { line-height: 1.25; }
 .ending-story p { margin: 0 0 4px; font-size: 15.5px; }
 .ending-story { border-left: 3px solid var(--line); padding-left: 10px; margin: 4px 0 6px; }
 .ending-meta, .ending-ages { margin: 0; color: var(--quiet); font-size: 14px; }
+.ending-death { margin: 4px 0 0; font-size: 15px; line-height: 1.6; color: var(--ink); border-left: 3px solid var(--ink); padding-left: 10px; }
 .ending-type { margin: 4px 0; font-size: clamp(28px, 8vw, 40px); font-weight: 800; color: var(--ending-color, var(--ink)); line-height: 1.2; }
 .ending-reflection { margin: 0 0 8px; font-size: 17px; font-weight: 600; }
 .avg-bars { display: grid; gap: 6px; }

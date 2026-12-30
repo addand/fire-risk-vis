@@ -13,7 +13,7 @@ export { DISEASES } from './game/fate.js';
 export { textFor } from './content/text.js';
 export { optionHints, estimateOption } from './rules/hints.js';
 export { createGame, randomInputs, normalizeInputs, replay, relive, ARCHETYPES, laterEffects, walletCheck, LOCK_TEXT, lockKind } from './game/createGame.js';
-export { endingType, computeEnding } from './rules/ending.js';
+export { endingType, computeEnding, deathLineFor, deathLineMatches } from './rules/ending.js';
 export { BOTS, runToEnd } from './sim/bots.js';
 export { parallelLives, fanBand, whatIf, moneyLasts, firstDecadeReturn, assetLine } from './sim/parallel.js';
 export { happinessTarget } from './core/indices.js';
