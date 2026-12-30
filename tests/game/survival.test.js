@@ -62,8 +62,8 @@ describe('求生模式：救命索', () => {
     expect(fam(0, 2).dice.p).toBeGreaterThan(fam(0, -2).dice.p);
     expect(fam(2).lockReason).toMatch(/借過兩次/);
     // 借到的錢至少 10 萬，大約一年的缺口
-    expect(fam(0).dice.success.effects.find((e) => e.type === 'loan').amount).toBe(S.minLoan);
-    expect(E.materialize(card, { ...state, yearGap: 20, yearBorrowed: 6 }).options.find((o) => o.path === 'family').dice.success.effects[0].amount).toBe(26);
+    expect(fam(0).dice.good.effects.find((e) => e.type === 'loan').amount).toBe(S.minLoan);
+    expect(E.materialize(card, { ...state, yearGap: 20, yearBorrowed: 6 }).options.find((o) => o.path === 'family').dice.good.effects[0].amount).toBe(26);
     // 補助過了就鎖；以房養老只能一次
     expect(E.pathLock({ ...state, flags: { aid_granted: true } }, 'aid')).toBe('補助已經在領了');
     expect(E.pathLock({ ...state, survival: { ...state.survival, home: 1 } }, 'home')).toMatch(/辦過/);

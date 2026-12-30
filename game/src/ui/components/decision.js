@@ -12,6 +12,7 @@ function textOf(t) {
 /** 付不起的選項寫出要多少錢：每年都要付的寫每年多少（Alex 2026-12-30：0 萬還能請看護）。 */
 export function walletShortText(opt) {
   if (opt.perYear > 0) return `錢不夠（每年要 ${Math.round(opt.perYear)} 萬）`;
+  if (!(opt.cost >= 0.5)) return '存款見底';
   return `錢不夠（要 ${Math.round(opt.cost)} 萬）`;
 }
 
@@ -23,7 +24,7 @@ export function optionButton(opt, onChoose, disabled) {
       class: 'option',
       testid: 'decision-option',
       'data-option-id': opt.id,
-      'data-wallet': opt.locked ? 'locked' : opt.disabled ? 'short' : opt.borrow ? 'borrow' : 'ok',
+      'data-wallet': opt.locked ? 'locked' : opt.disabled ? 'short' : 'ok',
       disabled: disabled || opt.disabled || undefined,
       on: { click: () => onChoose(opt.id) },
     },
@@ -31,8 +32,9 @@ export function optionButton(opt, onChoose, disabled) {
       'span',
       { class: 'option-label' },
       opt.label,
-      // 救命索走不了的路寫原因（健康不夠、沒有兒女、用完了）；其他停用的選項寫要多少錢
+      // 救命索走不了的路寫原因（健康不夠、沒有兒女、用完了）；付不起的選項灰掉，寫要多少錢和一句吐槽（路線 A）
       opt.locked ? h('span', { class: 'wallet-tag locked', testid: 'option-locked' }, opt.locked) : opt.disabled ? h('span', { class: 'wallet-tag', testid: 'wallet-short' }, walletShortText(opt)) : null,
+      !opt.locked && opt.disabled && opt.lockText ? h('span', { class: 'wallet-quip', testid: 'wallet-quip' }, opt.lockText) : null,
     ),
     hintDots(opt.hints),
   );

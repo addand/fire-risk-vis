@@ -125,15 +125,100 @@ export function walkEffects(effects, fn) {
   }
 }
 
-/** 一個選項所有效果（確定、擲骰成功、擲骰失敗）。 */
+/** 一個選項所有效果（確定、擲骰好結果、擲骰壞結果）。 */
 export function allOptionEffects(opt) {
   const out = [];
   walkEffects(opt.effects, (e) => out.push(e));
   if (opt.dice) {
-    walkEffects(opt.dice.success && opt.dice.success.effects, (e) => out.push(e));
-    walkEffects(opt.dice.fail && opt.dice.fail.effects, (e) => out.push(e));
+    walkEffects(opt.dice.good && opt.dice.good.effects, (e) => out.push(e));
+    walkEffects(opt.dice.bad && opt.dice.bad.effects, (e) => out.push(e));
   }
   return out;
+}
+
+const REQUIRE_KEYS = new Set(['assets', 'kids', 'partner']);
+export const FAMILY_KINDS = ['partner_kids', 'kids', 'partner', 'solo'];
+const PARTNER_WORDS = /另一半|伴侶|老伴|老公|老婆|太太|先生/;
+const KIDS_WORDS = /孩子|兒女|兒子|女兒|孫/;
+/** 擲骰兩邊文字講到的人，卡片的條件要保證他們在（不然要寫進 textByFamily）。 */
+function familyNeeds(ev, o) {
+  const c = ev.conditions || {};
+  const r = o.requires || {};
+  return {
+    partner: c.partner === true || r.partner === true || (Array.isArray(ev.tags) && ev.tags.includes('partner')),
+    kids: c.kids === true || r.kids === true || o.path === 'family',
+  };
+}
+
+/** 一串效果裡（含延後的）往好、往壞的方向。好結果不能有任何扣分，壞結果不能有任何加分（Alex 2026-12-30）。 */
+const SCORE_TARGETS = new Set(['happiness', 'health', 'assets', 'assetsPct', 'healthPerYear', 'happinessPerYear', 'extraIncome']);
+function signsOf(effects) {
+  const out = { neg: [], pos: [] };
+  walkEffects(effects, (e) => {
+    if (!e || typeof e !== 'object' || !SCORE_TARGETS.has(e.target) || !isNum(e.amount)) return;
+    if (e.amount < 0) out.neg.push(e);
+    if (e.amount > 0 && (e.target === 'happiness' || e.target === 'health' || e.target === 'healthPerYear' || e.target === 'happinessPerYear')) out.pos.push(e);
+  });
+  return out;
+}
+/** 拿回錢的年數（延後的資產效果）；沒有就是 null。 */
+function paybackYears(effects) {
+  for (const e of effects || []) if (e && e.type === 'delayed' && (e.effects || []).some((x) => x && x.type === 'instant' && x.target === 'assets')) return e.years;
+  return null;
+}
+
+function validateDice(o, ev, ow, errors, ctx) {
+  const d = o.dice;
+  if (!d || typeof d !== 'object') return errors.push(`${ow}: dice must be an object`);
+  if (!isNum(d.p) || d.p <= 0 || d.p >= 1) errors.push(`${ow}: dice.p (好結果的機率) must be within (0, 1)`);
+  for (const k of Object.keys(d)) if (!['p', 'good', 'bad'].includes(k)) errors.push(`${ow}: dice.${k} is not used any more; dice is { p, good, bad }`);
+  const need = familyNeeds(ev, o);
+  for (const side of ['good', 'bad']) {
+    const s = d[side];
+    const sw = `${ow} dice.${side}`;
+    if (!s || typeof s !== 'object') {
+      errors.push(`${sw}: every dice needs both a good and a bad outcome`);
+      continue;
+    }
+    if (!isStr(s.title) || !s.title.trim()) errors.push(`${sw}: title (結果的大字標題) is required`);
+    else if ([...s.title].length > 10) errors.push(`${sw}: title should be short (≤ 10 字)`);
+    if (!isStr(s.text) || !s.text.trim()) errors.push(`${sw}: text (這條路的故事) is required`);
+    if (!Array.isArray(s.effects)) errors.push(`${sw}: effects must be an array (use [] for none)`);
+    if (s.settlesEarly !== undefined && s.settlesEarly !== true) errors.push(`${sw}: settlesEarly must be true when set`);
+    for (const k of Object.keys(s)) if (!['title', 'text', 'effects', 'textByFamily', 'settlesEarly'].includes(k)) errors.push(`${sw}: unknown field "${k}"`);
+    (s.effects || []).forEach((e, k) => validateEffect(e, `${sw}.effects[${k}]`, errors, ctx));
+    walkEffects(s.effects, (e) => {
+      if (e && e.type === 'npc') errors.push(`${sw}: dice outcomes must not change NPC affinity (用幸福、健康、財富這三個核心數值)`);
+    });
+    const sg = signsOf(s.effects);
+    if (side === 'good' && sg.neg.length) errors.push(`${sw}: good outcome must not lower anything (${sg.neg.map((e) => `${e.target} ${e.amount}`).join(', ')})`);
+    if (side === 'bad' && sg.pos.length) errors.push(`${sw}: bad outcome must not raise happiness/health (${sg.pos.map((e) => `${e.target} ${e.amount}`).join(', ')})`);
+    if (s.textByFamily !== undefined) {
+      if (!s.textByFamily || typeof s.textByFamily !== 'object') errors.push(`${sw}.textByFamily must be an object`);
+      else for (const [k, t] of Object.entries(s.textByFamily)) {
+        if (!FAMILY_KINDS.includes(k)) errors.push(`${sw}.textByFamily: unknown family "${k}" (${FAMILY_KINDS.join('|')})`);
+        else if (!isStr(t) || !t.trim()) errors.push(`${sw}.textByFamily.${k} must be a non-empty string`);
+        else {
+          if ((k === 'kids' || k === 'solo') && PARTNER_WORDS.test(t)) errors.push(`${sw}.textByFamily.${k}: mentions a partner`);
+          if ((k === 'partner' || k === 'solo') && KIDS_WORDS.test(t)) errors.push(`${sw}.textByFamily.${k}: mentions kids`);
+        }
+      }
+    }
+    // 通用 text 是沒有對應家庭版本時用的：講到另一半或孩子，卡片條件就要保證他們在
+    if (isStr(s.text)) {
+      if (PARTNER_WORDS.test(s.text) && !need.partner) errors.push(`${sw}.text mentions a partner but the card does not require one; move it to textByFamily`);
+      if (KIDS_WORDS.test(s.text) && !need.kids) errors.push(`${sw}.text mentions kids but the card does not require them; move it to textByFamily`);
+    }
+  }
+  // 好壞兩條路拿回錢的年數要一樣，除非壞結果明寫「提前清算」
+  if (d.good && d.bad) {
+    const a = paybackYears(d.good.effects);
+    const b = paybackYears(d.bad.effects);
+    const early = d.good.settlesEarly === true || d.bad.settlesEarly === true;
+    if (a !== null && b !== null && a !== b && !early) {
+      errors.push(`${ow}: good and bad outcomes settle in different years (${a} vs ${b}); use the same year, or mark the earlier side settlesEarly (提前清算)`);
+    }
+  }
 }
 
 function validateEffect(e, where, errors, ctx) {
@@ -292,25 +377,18 @@ function validateEvents(raw, errors, warnings) {
       validateByLifestyle(o.resultTextByLifestyle, `${ow}.resultTextByLifestyle`, errors, (t, ww) => { if (!isStr(t)) errors.push(`${ww}: must be a string`); });
       if (o.effects !== undefined && !Array.isArray(o.effects)) errors.push(`${ow}: effects must be an array`);
       (o.effects || []).forEach((e, k) => validateEffect(e, `${ow} effects[${k}]`, errors, ctx));
-      if (o.dice !== undefined) {
-        const d = o.dice;
-        if (!d || typeof d !== 'object') errors.push(`${ow}: dice must be an object`);
-        else {
-          if (!isNum(d.p) || d.p < 0 || d.p > 1) errors.push(`${ow}: dice.p must be within 0..1`);
-          if (!isStr(d.stake) || !d.stake.trim()) errors.push(`${ow}: dice.stake must say what is rolled for (the success side), e.g. 熱水器又壞`);
-          for (const side of ['success', 'fail']) {
-            const s = d[side];
-            if (s === undefined) continue;
-            if (!s || typeof s !== 'object') errors.push(`${ow}: dice.${side} must be an object`);
-            else {
-              if (s.text !== undefined && !isStr(s.text)) errors.push(`${ow}: dice.${side}.text must be a string`);
-              if (s.effects !== undefined && !Array.isArray(s.effects)) errors.push(`${ow}: dice.${side}.effects must be an array`);
-              (s.effects || []).forEach((e, k) => validateEffect(e, `${ow} dice.${side}.effects[${k}]`, errors, ctx));
-            }
-          }
-          if (!d.success && !d.fail) errors.push(`${ow}: dice needs success or fail`);
-          cats.add('dice');
+      if (o.lockText !== undefined && (!isStr(o.lockText) || !o.lockText.trim())) errors.push(`${ow}: lockText must be a non-empty string`);
+      if (o.requires !== undefined) {
+        const r = o.requires;
+        if (!r || typeof r !== 'object') errors.push(`${ow}: requires must be an object`);
+        else for (const k of Object.keys(r)) {
+          if (!REQUIRE_KEYS.has(k)) errors.push(`${ow}: unknown requires "${k}" (assets|kids|partner)`);
+          else if (k === 'assets' ? !isNum(r[k]) || r[k] < 0 : r[k] !== true) errors.push(`${ow}: requires.${k} must be ${k === 'assets' ? 'a number ≥ 0 (萬)' : 'true'}`);
         }
+      }
+      if (o.dice !== undefined) {
+        validateDice(o, ev, ow, errors, ctx);
+        cats.add('dice');
       }
       for (const e of allOptionEffects(o)) {
         if (!e || typeof e !== 'object') continue;

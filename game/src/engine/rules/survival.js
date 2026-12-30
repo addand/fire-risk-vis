@@ -84,11 +84,11 @@ function tuneEffects(effects, fn) {
 function tuneOption(o, state) {
   const S = V.survival;
   const u = usesOf(state);
-  const out = { ...o, dice: o.dice ? { ...o.dice, success: o.dice.success && { ...o.dice.success }, fail: o.dice.fail && { ...o.dice.fail } } : undefined };
+  const out = { ...o, dice: o.dice ? { ...o.dice, good: { ...o.dice.good }, bad: { ...o.dice.bad } } : undefined };
   const sides = (fn) => {
     out.effects = tuneEffects(out.effects, fn);
-    if (out.dice?.success) out.dice.success.effects = tuneEffects(out.dice.success.effects, fn);
-    if (out.dice?.fail) out.dice.fail.effects = tuneEffects(out.dice.fail.effects, fn);
+    if (out.dice) out.dice.good.effects = tuneEffects(out.dice.good.effects, fn);
+    if (out.dice) out.dice.bad.effects = tuneEffects(out.dice.bad.effects, fn);
   };
   if (o.path === 'work') {
     const k = Math.max(0.1, 1 - S.workDecay * u.work);

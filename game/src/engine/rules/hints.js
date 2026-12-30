@@ -86,7 +86,7 @@ export function estimateEffects(effects, state, age) {
   return tot;
 }
 
-/** 選項的估計：sure（確定）、success、fail 與期望值。 */
+/** 選項的估計：sure（確定）、擲骰好結果（success）、壞結果（fail）與期望值。p 是好結果的機率。 */
 export function estimateOption(opt, state, age) {
   const sure = estimateEffects(opt.effects, state, age);
   let success = estimateEffects([], state, age);
@@ -94,8 +94,8 @@ export function estimateOption(opt, state, age) {
   let p = 0;
   if (opt.dice) {
     p = opt.dice.p;
-    success = estimateEffects(opt.dice.success && opt.dice.success.effects, state, age);
-    fail = estimateEffects(opt.dice.fail && opt.dice.fail.effects, state, age);
+    success = estimateEffects(opt.dice.good && opt.dice.good.effects, state, age);
+    fail = estimateEffects(opt.dice.bad && opt.dice.bad.effects, state, age);
   }
   const expected = {};
   for (const k of ['wealth', 'health', 'happiness']) expected[k] = sure[k] + p * success[k] + (1 - p) * fail[k];

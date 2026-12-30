@@ -103,7 +103,7 @@
   pending: null | PendingDecision,
   log: [LogEntry],                                     // 由舊到新
   history: [{ yearIndex, age, calendarYear, assets, wealth, health, happiness, realReturn, stockReturn, inflation, income, spending }],
-  decisions: [{ yearIndex, age, eventId, optionId, severity, dice: null | { p, success } }],
+  decisions: [{ yearIndex, age, eventId, optionId, severity, dice: null | { p, good, roll, title, text } }],
   legendUsed: false, lastDecisionYearIndex: -1, lastBigYearIndex: -99,
   moneyOutAge: null,
   fate: { deathAge },                                   // 隱藏
@@ -125,7 +125,7 @@ size 依幅度（幸福／健康：≤5 → 1、≤10 → 2、>10 → 3；錢：
 ```js
 { yearIndex, age, calendarYear, kind: 'gray'|'event'|'decision'|'world'|'threshold'|'system',
   severity?: 'gray'|'small'|'medium'|'big', rarity?: 'common'|'uncommon'|'rare'|'legend',
-  eventId?, text, resultText?, choice?: { optionId, label }, dice?: { p, success },
+  eventId?, text, resultText?, choice?: { optionId, label }, dice?: { p, good, roll, title, text, deltas, money },
   deltas: { wealth, health, happiness }, marker?: 'crash'|'boom'|'labor'|'care'|'moneyOut'|'legend' }
 ```
 
@@ -245,12 +245,25 @@ relive(game) -> Game                                             // 同種子、
       "id": "go",                          // 卡內唯一
       "label": "人生只有一次，照樣去北海道吃螃蟹",
       "effects": [ Effect, ... ],
-      "dice": { "p": 0.25, "success": { "text": "...", "effects": [ ... ] }, "fail": { "text": "...", "effects": [ ... ] } },
+      "dice": {
+        "p": 0.75,                         // 好結果的機率；d100 擲出 1..p×100 是好結果
+        "good": { "title": "吃得剛剛好", "text": "...", "effects": [ ... ], "textByFamily": { "partner": "..." } },
+        "bad": { "title": "痛風發作", "text": "...", "effects": [ ... ] }
+      },
+      "lockText": "機票錢都湊不出來，北海道只能在 YouTube 上去。",   // 選填；付不起時灰掉的吐槽
+      "requires": { "assets": 1 },         // 選填；assets（萬）／kids／partner，沒達到就鎖住
       "resultText": "你在函館吃了三隻螃蟹，回來量體重胖了兩公斤。"
     }
   ]
 }
 ```
+擲骰規則（Alex 2026-12-30，schema 會擋）：好結果不扣任何分（含延後的扣錢），壞結果不加幸福和健康；不動 NPC 好感度；
+通用 text 提到另一半或孩子，卡片條件要保證他們在，否則寫進 `textByFamily`（`partner_kids` → `kids` → `partner` → 通用；`solo` 只給獨居）；
+兩邊拿回錢的年數一樣，提前清算的那邊標 `"settlesEarly": true`。
+
+付不起（路線 A）：一次花的 + 每年的 × 3 年 超過存款 + 零用錢就鎖住，按鈕灰著留在原位，附 `lockText` 或模板
+（投資「餘額不足，連韭菜都沒資格當。」、借出「戶頭比你的體脂肪還低，愛莫能助。」、花錢「錢包已投降，請右轉免費／健保選項。」）。
+花費在 1 萬以內的選項永遠能選，每張卡至少有一個；不會自動改成跟孩子借，借錢只走求生模式。
 小事件 2 個選項；中、大事件 3 個；灰字不是事件卡。
 
 `Effect`（6 種，中大型事件至少用到兩種）：

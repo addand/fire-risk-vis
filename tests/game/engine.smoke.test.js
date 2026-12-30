@@ -21,7 +21,7 @@ function miniLibrary() {
       events: [
         ev('a', 'small', 'random', [opt('x', [H(3)]), opt('y', [M(-5), H(4)])]),
         ev('b', 'small', 'random', [opt('x', [{ type: 'instant', target: 'health', amount: 1 }]), opt('y', [{ type: 'timed', target: 'happinessPerYear', amount: 1, years: 3 }])]),
-        ev('c', 'medium', 'random', [opt('x', [M(-30), H(8)]), opt('y', [{ type: 'ongoing', target: 'annualSpend', amount: -2 }, H(-3)]), opt('z', [H(1)], { dice: { p: 0.5, stake: '運氣好', success: { effects: [H(5)] }, fail: { effects: [H(-5)] } } })]),
+        ev('c', 'medium', 'random', [opt('x', [M(-30), H(8)]), opt('y', [{ type: 'ongoing', target: 'annualSpend', amount: -2 }, H(-3)]), opt('z', [H(1)], { dice: { p: 0.5, good: { title: '運氣好', text: '好。', effects: [H(5)] }, bad: { title: '運氣差', text: '壞。', effects: [H(-5)] } } })]),
         ev('npc1', 'small', 'random', [opt('x', [{ type: 'npc', npc: 'auntie', affinity: 1 }, { type: 'schedule', event: 'npc2', years: 2 }]), opt('y', [{ type: 'npc', npc: 'auntie', affinity: -2 }])], { npc: 'auntie', once: true, chainStart: true }),
         ev('npc2', 'small', 'chain', [opt('x', [H(2)]), opt('y', [{ type: 'delayed', years: 1, effects: [H(2)] }])], { npc: 'auntie', once: true }),
         ev('crash', 'big', 'world', [opt('x', [{ type: 'timed', target: 'annualSpendPct', amount: -0.1, years: 3 }]), opt('y', [H(10)]), opt('z', [{ type: 'portfolio', stockShare: 0.3, callback: true }])], { tags: ['crash', 'market'], conditions: { world: { stockBelow: -0.2 } } }),

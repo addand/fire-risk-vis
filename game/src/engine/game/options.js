@@ -1,4 +1,4 @@
-/** 選項：機器人用的估計、錢包檢查（付不起就停用或借錢）、擲骰好壞、之後才看得到的效果。 */
+/** 選項：機器人用的估計、錢包檢查（付不起就鎖起來，附一句吐槽）、之後才看得到的效果。 */
 import { V } from '../config/assumptions.js';
 import { incomeFor, careCost } from '../core/finance.js';
 import { estimateOption } from '../rules/hints.js';
@@ -47,61 +47,69 @@ export function recurringCost(o, state) {
   return { perYear, years, total: perYear * years };
 }
 
+/** 鎖定提示的模板（Alex 2026-12-30）：投資類、借給親友類、其他花錢的。選項自己有 lockText 就用它的。 */
+export const LOCK_TEXT = Object.freeze({
+  invest: '餘額不足，連韭菜都沒資格當。',
+  lend: '戶頭比你的體脂肪還低，愛莫能助。',
+  spend: '錢包已投降，請右轉免費／健保選項。',
+});
+
+/** 選項屬於哪一類：之後會拿回錢的是投資或借出（借給孩子、親友算借出），其他算花錢。 */
+export function lockKind(o, card) {
+  const back = (o.effects || []).concat(o.dice ? [...(o.dice.good.effects || []), ...(o.dice.bad.effects || [])] : []).some((e) => e.type === 'delayed' && (e.effects || []).some((x) => x.type === 'instant' && x.target === 'assets' && x.amount > 0));
+  if (!back) return 'spend';
+  return /lend|loan/.test(o.id) || (card && (card.tags || []).includes('kids')) ? 'lend' : 'invest';
+}
+
+/** 選項的前提（requires）沒達到時的原因：{ assets: 1 } 要有 1 萬以上存款、{ kids: true }、{ partner: true }。 */
+export function requiresMissing(o, state) {
+  const r = o.requires;
+  if (!r) return null;
+  if (r.assets !== undefined && state.assets < r.assets) return 'assets';
+  if (r.kids && !state.family.kids) return 'kids';
+  if (r.partner && !(state.family.partner && state.family.partnerAlive !== false)) return 'partner';
+  return null;
+}
+
 /**
- * 選項看錢包：一次花的錢 + 之後每年要付的錢 × 年數，超過「存款 + 零用錢（一年收入的 5%）」就付不起。
- * 一次花的錢有兒女可以跟孩子借；每年都要付的（看護、安養中心）不能用借的，付不起就不能選。
- * 全部都付不起時，總花費最少的那個可以選（一次的部分跟親友借），總有路可走。
+ * 選項看錢包（路線 A，Alex 2026-12-30）：一次花的錢 + 之後每年要付的錢 × 年數，
+ * 超過「存款 + 零用錢（一年收入的 5%）」就付不起：按鈕灰掉、留在畫面上，附一句吐槽。
+ * 不會自動改成跟孩子借；錢不夠時的借錢只走求生模式。
+ * 花費在 1 萬以內的選項永遠可以選（不夠的部分從明年的生活費裡省），每張卡都至少有一個這樣的出口。
+ * 全部都鎖住時（事件庫的測試保證不會發生），花費最少的那個還是可以選，總有路可走。
  */
-export function walletCheck(state, options) {
+export function walletCheck(state, options, card = null) {
   const pocket = V.broke.pocketShare * incomeFor(state, state.age, state.yearIndex).total;
   const room = Math.max(0, state.assets) + pocket;
-  const lender = state.family.kids ? '孩子' : '親友';
   const rows = options.map((o) => {
     const cost = optionCost(o);
     const rec = recurringCost(o, state);
     const need = cost + rec.total;
-    const ok = need <= 0.05 || need <= room + 1e-9;
-    const recurringShort = !ok && rec.total > 0;
+    const missing = requiresMissing(o, state);
+    const ok = !missing && (need <= V.broke.freeExit + 1e-9 || need <= room + 1e-9);
     return {
       o,
       cost,
       perYear: rec.perYear,
       years: rec.years,
       need,
-      disabled: !ok && (recurringShort || !state.family.kids),
-      borrow: !ok && !recurringShort && state.family.kids,
-      lender,
+      disabled: !ok,
+      lockText: ok ? null : o.lockText || LOCK_TEXT[lockKind(o, card)],
     };
   });
-  if (rows.every((r) => r.disabled)) {
-    const cheapest = rows.reduce((a, b) => (b.need < a.need ? b : a));
-    cheapest.disabled = false;
-    cheapest.borrow = cheapest.cost > room + 1e-9;
-    cheapest.fallback = true;
+  if (rows.every((r) => r.disabled || r.o.lockReason)) {
+    const open = rows.filter((r) => !r.o.lockReason);
+    if (open.length) {
+      const cheapest = open.reduce((a, b) => (b.need < a.need ? b : a));
+      cheapest.disabled = false;
+      cheapest.lockText = null;
+      cheapest.fallback = true;
+    }
   }
   rows.room = room;
   return rows;
 }
 
-/** 一邊擲骰效果的粗略分數：幸福、健康點數；財富 1 萬 = 0.5 點；比例 1% = 1 點；延後效果照算。 */
-export function sideScore(effects = []) {
-  let v = 0;
-  for (const e of effects || []) {
-    if (e.type === 'delayed' || e.type === 'schedule') v += sideScore(e.effects);
-    else if (e.type === 'npc') v += 3 * (e.affinity || 0);
-    else if (e.target === 'happiness' || e.target === 'health') v += (e.amount || 0) * (e.years || 1);
-    else if (e.target === 'assets') v += 0.5 * (e.amount || 0) * (e.years || 1);
-    else if (e.target === 'assetsPct') v += 100 * (e.amount || 0);
-  }
-  return v;
-}
-/** 擲到的這一邊比另一邊好（true）、差（false），差不多就是 null。 */
-export function diceLuck(dice, success) {
-  const a = sideScore(dice.success?.effects);
-  const b = sideScore(dice.fail?.effects);
-  if (Math.abs(a - b) < 0.5) return null;
-  return success ? a > b : b > a;
-}
 /**
  * 確定效果裡「之後幾年才看得到」的部分，算成每年的金額（萬），結果卡寫「每年少花 4 萬，連 3 年」。
  * 只是說明，數字用選的那一刻的年花費估。

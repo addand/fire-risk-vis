@@ -1,17 +1,17 @@
 /** 決定：導演選中的事件變成待決定（setPending）、照選項套用效果（applyChoice）、一局結束（finish）。
  * 每個函式都拿 g = { state, library, market, world }，直接改 g.state。 */
-import { V, clampIndex } from '../config/assumptions.js';
+import { V } from '../config/assumptions.js';
 import { streamFor } from '../core/streams.js';
 import { wealthScore } from '../core/finance.js';
 import { applyEffects, makeCtx } from '../rules/effects.js';
 import { optionHints, optionHasFuture } from '../rules/hints.js';
 import { worldCats } from '../rules/director.js';
-import { textFor, byLifestyle, fillTemplate } from '../content/text.js';
+import { textFor, byLifestyle, fillTemplate, diceTextFor } from '../content/text.js';
 import { computeEnding } from '../rules/ending.js';
 import { round1, fmtMoney, snap, diff } from './util.js';
 import { logEntry, textVars } from './log.js';
 import { healthEnds } from './fate.js';
-import { estimateForBots, walletCheck, diceLuck, laterEffects, hasDelayed } from './options.js';
+import { estimateForBots, walletCheck, laterEffects, hasDelayed } from './options.js';
 import { materialize, useLifeline } from '../rules/survival.js';
 
 /** 一局結束：算結局、清掉待決定。 */
@@ -51,9 +51,9 @@ export function setPending(g, sel, wld) {
   else if (card.trigger === 'world' && wld.boom && worldCats(card).has('boom')) marker = 'boom';
   // 第二次以後出現：用 textAgain，並標出上次選了什麼（Alex 2026-12-30）
   const prev = [...state.log].reverse().find((l) => l.kind === 'decision' && l.eventId === card.id);
-  const last = prev && prev.choice ? { optionId: prev.choice.optionId, label: prev.choice.label.replace(/（上次選的）|（錢不夠，跟.+借）/g, '') } : null;
+  const last = prev && prev.choice ? { optionId: prev.choice.optionId, label: prev.choice.label.replace(/（上次選的）/g, '') } : null;
   const again = !!(last && card.textAgain);
-  const wallet = walletCheck(state, card.options);
+  const wallet = walletCheck(state, card.options, card);
   state.pending = {
     eventId: card.id,
     severity: card.severity,
@@ -71,17 +71,17 @@ export function setPending(g, sel, wld) {
     // 錢包：存款 + 零用錢（萬）。選項的 need（一次花的 + 每年的 × 年數）超過它就付不起
     wallet: { room: round1(wallet.room) },
     ...(lifeline ? { lifeline: true } : {}),
-    options: wallet.map(({ o, cost, perYear, years, need, disabled, borrow, fallback, lender }) => ({
+    options: wallet.map(({ o, cost, perYear, years, need, disabled, lockText, fallback }) => ({
       id: o.id,
       ...(o.path ? { path: o.path } : {}),
       // 走不了的路（健康不夠、沒有兒女、用完了）：停用，畫面顯示原因
       ...(o.lockReason ? { disabled: true, locked: o.lockReason } : {}),
-      label: byLifestyle(o, 'label', state) + (last && last.optionId === o.id ? '（上次選的）' : '') + (borrow ? `（錢不夠，跟${lender}借）` : ''),
+      label: byLifestyle(o, 'label', state) + (last && last.optionId === o.id ? '（上次選的）' : ''),
       cost,
       ...(perYear > 0 ? { perYear: round1(perYear), years, need: round1(need) } : {}),
-      ...(disabled ? { disabled: true } : {}),
+      // 付不起：灰掉留在畫面上，附一句吐槽（路線 A）
+      ...(disabled && !o.lockReason ? { disabled: true, lockText } : {}),
       ...(fallback && !o.lockReason ? { fallback: true } : {}),
-      ...(borrow ? { borrow: true } : {}),
       hints: optionHints(o, state, state.age),
       future: optionHasFuture(o, state, state.age),
       estimate: estimateForBots(o, state, state.age),
@@ -107,12 +107,8 @@ export function applyChoice(g, optionId) {
   const b = snap(state);
   const enjoyFactor = card.enjoyTag ? Math.pow(V.happiness.enjoyDecay, state.enjoyCounts[card.enjoyTag] || 0) : 1;
   const ctx = makeCtx(card, yi, age, enjoyFactor);
-  ctx.borrow = !!(pOpt && pOpt.borrow);
   applyEffects(state, opt.effects, ctx);
-  if (ctx.borrowed > 0.05) {
-    state.indices.happiness = clampIndex(state.indices.happiness + V.broke.borrowHappiness);
-    ctx.notes.push(`錢不夠，跟${state.family.kids ? '孩子' : '親友'}借了 ${fmtMoney(-ctx.borrowed)} 萬。`);
-  } else if (ctx.pocket > 0.05) {
+  if (ctx.pocket > 0.05) {
     ctx.notes.push(`存款不夠，其中 ${fmtMoney(-ctx.pocket)} 萬要從明年的生活費裡省下來。`);
   }
   // 確定效果和擲骰效果分開記，畫面才能分兩行講清楚（Alex 2026-12-30：看不懂擲骰有沒有作用）
@@ -122,19 +118,19 @@ export function applyChoice(g, optionId) {
   const mid = { ...snap(state), wealth: wealthScore(state, age + 1, yi + 1) };
   let dice = null;
   if (opt.dice) {
+    // 擲骰分兩條路：好結果（機率 p）、壞結果。d100：1..p×100 是好結果（Alex 2026-12-30）
     const u = streamFor(state.seed, 'dice', yi)();
-    const success = u < opt.dice.p;
-    const roll = Math.min(100, Math.floor(u * 100) + 1); // d100：1..p×100 是 success 那一邊
-    const side = success ? opt.dice.success : opt.dice.fail;
-    if (side) applyEffects(state, side.effects, ctx);
+    const good = u < opt.dice.p;
+    const roll = Math.min(100, Math.floor(u * 100) + 1);
+    const side = good ? opt.dice.good : opt.dice.bad;
+    applyEffects(state, side.effects, ctx);
     dice = {
       p: opt.dice.p,
-      success,
+      good,
       roll,
-      stake: opt.dice.stake || null,
-      lucky: diceLuck(opt.dice, success),
-      text: side?.text || null,
-      later: hasDelayed(side?.effects),
+      title: side.title,
+      text: diceTextFor(side, state),
+      later: hasDelayed(side.effects),
     };
   }
   if (card.enjoyTag && ctx.happyGain) state.enjoyCounts[card.enjoyTag] = (state.enjoyCounts[card.enjoyTag] || 0) + 1;

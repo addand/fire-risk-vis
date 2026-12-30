@@ -8,7 +8,7 @@ import { deepCopy } from './util.js';
 
 export { normalizeInputs, randomInputs, ARCHETYPES } from './inputs.js';
 export { buildWorld } from './world.js';
-export { diceLuck, laterEffects } from './options.js';
+export { laterEffects, walletCheck, LOCK_TEXT, lockKind } from './options.js';
 
 /**
  * @param {{inputs, seed:number, library, market}} opts
