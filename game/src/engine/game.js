@@ -230,7 +230,7 @@ function initialState(seed, inputs, library, market, world) {
     lastDecisionYearIndex: -1,
     lastBigYearIndex: -99,
     moneyOutAge: null,
-    fate: { deathAge: world.deathAge, partnerDeathAge: partner ? world.partnerDeathAge : null },
+    fate: { deathAge: world.deathAge, partnerDeathAge: partner ? world.partnerDeathAge : null, cause: 'table' },
     ending: null,
     flows,
   };
@@ -277,6 +277,19 @@ function walletCheck(state, options) {
     cheapest.borrow = true;
   }
   return rows;
+}
+
+/**
+ * 健康歸零那年人生就結束（Alex 2026-12-30）。生命表抽到的死亡年齡照舊，
+ * 這裡只會把它提前到今年，並記下原因：health（健康耗盡）或 table（壽命）。
+ */
+function healthEnds(state, age, at = state) {
+  if (state.indices.health > 0.5 || age >= state.fate.deathAge) return false;
+  state.fate.tableDeathAge = state.fate.tableDeathAge ?? state.fate.deathAge;
+  state.fate.deathAge = age;
+  state.fate.cause = 'health';
+  logEntry(state, { kind: 'system', text: `${age} 歲這一年，身體撐不住了。健康用完的那一年，人生也走到了終點。`, marker: 'healthOut' }, at);
+  return true;
 }
 
 function runwayText(y) {
@@ -624,6 +637,7 @@ export function createGame({ inputs, seed, library, market }) {
       deltas: diff(before, after),
     });
     state.flows.out.remaining = state.assets;
+    healthEnds(state, age);
     if (age >= state.fate.deathAge) {
       if (state.phase !== 'decision') finish();
       return; // 死亡那年不再往下一年走（有待決定就等選完再結算）
@@ -727,6 +741,7 @@ export function createGame({ inputs, seed, library, market }) {
     state.flows.out.remaining = state.assets;
     state.pending = null;
     state.phase = 'running';
+    healthEnds(state, age, at);
     if (age >= state.fate.deathAge) finish();
   }
 

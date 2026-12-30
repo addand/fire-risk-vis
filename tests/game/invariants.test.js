@@ -123,7 +123,8 @@ describe('世界不變：改選擇只透過狀態影響之後', () => {
       const ends = ['random', 'frugal', 'enjoy'].map((b) => ctx.engine.runToEnd(newGame(seed, inputs), ctx.engine.BOTS[b]));
       const [a, ...rest] = ends;
       for (const b of rest) {
-        expect(b.fate.deathAge).toBe(a.fate.deathAge);
+        const table = (x) => x.fate.tableDeathAge ?? x.fate.deathAge;
+        expect(table(b)).toBe(table(a));
         expect(b.codename).toBe(a.codename);
         expect(b.pathNo).toBe(a.pathNo);
         expect(b.npcs.map((n) => [n.id, n.background ?? null])).toEqual(a.npcs.map((n) => [n.id, n.background ?? null]));
@@ -143,11 +144,11 @@ describe('世界不變：改選擇只透過狀態影響之後', () => {
     expect(s.inputs).toEqual(end.inputs);
     expect(s.yearIndex).toBe(0);
     expect(s.phase).not.toBe('over');
-    expect(s.fate.deathAge).toBe(end.fate.deathAge);
+    expect(s.fate.deathAge).toBe(end.fate.tableDeathAge ?? end.fate.deathAge);
     expect(s.codename).toBe(end.codename);
     expect(s.pathNo).toBe(end.pathNo);
     const end2 = ctx.engine.runToEnd(r, ctx.engine.BOTS.frugal);
-    expect(end2.fate.deathAge).toBe(end.fate.deathAge);
+    expect(end2.fate.tableDeathAge ?? end2.fate.deathAge).toBe(end.fate.tableDeathAge ?? end.fate.deathAge);
   });
 
   it('pathNo 在 1–100，通知單編號格式 TW-年份-0000', () => {
@@ -305,7 +306,8 @@ describe('結局頁用的分析函式', () => {
       expect(['medium', 'big']).toContain(w.decision.severity ?? ctx.cards.get(w.decision.eventId)?.severity);
       expect(w.alternatives.length).toBeGreaterThanOrEqual(1);
       for (const a of w.alternatives) {
-        expect(a.deathAge).toBe(end.fate.deathAge);
+        // 生命表的年齡不變；換個選擇可能讓健康提早耗盡
+        expect(a.deathAge).toBeLessThanOrEqual(end.fate.tableDeathAge ?? end.fate.deathAge);
         if (w.decision.optionId) expect(a.optionId).not.toBe(w.decision.optionId);
       }
       expect(Number.isFinite(w.swing)).toBe(true);
