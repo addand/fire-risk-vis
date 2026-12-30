@@ -17,10 +17,11 @@ function optionButton(opt, onChoose, disabled) {
       class: 'option',
       testid: 'decision-option',
       'data-option-id': opt.id,
-      disabled: disabled || undefined,
+      'data-wallet': opt.disabled ? 'short' : opt.borrow ? 'borrow' : 'ok',
+      disabled: disabled || opt.disabled || undefined,
       on: { click: () => onChoose(opt.id) },
     },
-    h('span', { class: 'option-label' }, opt.label),
+    h('span', { class: 'option-label' }, opt.label, opt.disabled ? h('span', { class: 'wallet-tag', testid: 'wallet-short' }, `錢不夠（要 ${Math.round(opt.cost)} 萬）`) : null),
     hintDots(opt.hints),
   );
 }

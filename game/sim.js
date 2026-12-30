@@ -173,8 +173,9 @@ export function playGame({ engine, library, market, cards, seed, inputs, bot = '
     if (hist.length === histLen + 1 && !delayedDue) {
       const h = hist[hist.length - 1];
       if (isNum(h.spending) && isNum(h.income) && isNum(h.realReturn) && isNum(h.assets)) {
-        const expected = (before.assets - (h.spending - h.income)) * (1 + h.realReturn);
-        const want = Math.max(0, expected);
+        // 先扣支出（和上一年從零用錢挪的錢）、加收入，再算報酬；有存款時才還欠家人的錢
+        const expected = (before.assets - (h.spending + (h.carriedPaid || 0) - h.income)) * (1 + h.realReturn);
+        const want = Math.max(0, Math.max(0, expected) - (h.repaid || 0));
         const tol = 0.05 + 1e-6 * Math.abs(want);
         if (Math.abs(h.assets - want) > tol) {
           err(`asset accounting: before ${before.assets.toFixed(3)}, spend ${h.spending.toFixed(3)}, income ${h.income.toFixed(3)}, r ${h.realReturn.toFixed(5)} ⇒ expected ${want.toFixed(3)}, got ${h.assets.toFixed(3)}`);

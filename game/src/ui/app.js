@@ -248,7 +248,7 @@ export function createApp({ root, engine, library, market, raw, params, currentY
     if (!pending) throw new Error('no pending decision');
     const s = ui.game.choose(optionId);
     ui.shown = { pending, result: findDecisionEntry(s, pending.eventId) };
-    if (!ui.bot && !isMax() && STOP_RARITIES.has(pending.rarity)) ui.playing = false;
+    // 稀有、傳說的決定本身已經停下來讓你選了，選完按「繼續」就接著跑，不再另外默默暫停（Alex 2026-12-30：96 歲卡住）
     render();
     if (ui.bot) later(() => onContinue(), delay(1));
     return s;

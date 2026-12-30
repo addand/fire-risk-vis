@@ -85,6 +85,14 @@ export const ASSUMPTIONS = Object.freeze({
     horizon: a(25, '推算 25 年（滿分）；未來收入每年都夠支出就是 100'),
     moneyLowLine: a(20, '財富低於 20：觸發資產見底大事件（每局一次）'),
   }),
+  // 錢用完以後（Alex 2026-12-30 選了三種都做）：缺口照實記，要付代價；選項看錢包；有安全網事件
+  broke: Object.freeze({
+    happinessAtFullGap: a(8, '少花的比例 × 8 = 幸福每年多掉的點數（缺口一半就 −4）'),
+    healthAtFullCareGap: a(6, '醫療和長照沒付的比例 × 6 = 健康每年多掉的點數'),
+    pocketShare: a(0.05, '錢用完後，零用錢 = 一年收入的 5%；選項花費在存款加零用錢以內才付得起'),
+    borrowHappiness: a(-2, '錢不夠、跟孩子借錢那次幸福 −2'),
+    repayShare: a(0.2, '欠家人的錢，之後有存款時每年最多還存款的 20%'),
+  }),
   life: Object.freeze({
     table: a('tw114', '壽命只看台灣 114 年生命表（男女平均）；開局逐年擲骰決定死亡年齡', '從退休年齡起算；第一版健康不改壽命'),
     maxAge: a(110, '最高 110 歲'),

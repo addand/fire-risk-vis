@@ -69,7 +69,7 @@ async function playToEnding(page, { pick = () => 0, maxIters = 2000 } = {}) {
     if (await cont.isVisible().catch(() => false)) { await cont.click(); continue; }
     const dialog = page.locator(tid('decision-dialog')).first();
     if (await dialog.isVisible().catch(() => false)) {
-      const opts = dialog.locator(tid('decision-option'));
+      const opts = dialog.locator(`${tid('decision-option')}:not([disabled])`);
       const n = await opts.count();
       if (n > 0) { await opts.nth(pick(n, decisions++) % n).click(); continue; }
     }
@@ -183,6 +183,34 @@ test('從開頭表單一路玩到結局頁', async ({ page }) => {
   expect(errors, errors.join('\n')).toEqual([]);
 });
 
+test('只處理對話框、不按暫停或下一年，也一定會跑到結局頁', async ({ page }) => {
+  // 96 歲卡住的 bug：稀有、傳說事件選完後遊戲默默暫停。這裡只按對話框裡的選項和「繼續」。
+  test.setTimeout(120_000);
+  for (const seed of [7, 2026]) {
+    await page.goto(`/game/?seed=${seed}&entry=random&speed=4`);
+    await page.locator(tid('btn-start')).click();
+    await expect(page.locator(tid('year-page'))).toBeVisible();
+    let lastYear = -1;
+    let still = 0;
+    for (let i = 0; i < 4000 && (await phase(page)) !== 'ending'; i++) {
+      const cont = page.locator(tid('btn-continue')).first();
+      if (await cont.isVisible().catch(() => false)) { await cont.click(); continue; }
+      const opt = page.locator(`${tid('decision-dialog')} ${tid('decision-option')}:not([disabled])`).first();
+      if (await opt.isVisible().catch(() => false)) { await opt.click(); continue; }
+      // 稀有的年份會停下來，畫面上有提示「按『繼續』往下走」：照提示按
+      const note = await page.locator('.stop-note').first().textContent().catch(() => '');
+      if (note && note.includes('繼續')) { await page.locator(tid('btn-pause')).click(); continue; }
+      const age = await page.locator(tid('year-age')).first().textContent().catch(() => '');
+      if (age === lastYear) still++;
+      else { still = 0; lastYear = age; }
+      // 沒有對話框時，畫面最多停 6 秒（4 倍速一年遠少於這個時間）
+      expect(still, `seed ${seed} 停在 ${age} 歲沒有往下走`).toBeLessThan(60);
+      await page.waitForTimeout(100);
+    }
+    await expect(page.locator(tid('ending-page'))).toBeVisible();
+  }
+});
+
 test('網址參數 ?seed=42&autoplay=frugal&speed=max 自動跑完', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
@@ -213,7 +241,7 @@ test('window.__game 測試介面：逐年操作、同步畫面、決定論', asy
     let s = g.reset(123);
     let guard = 0;
     while (s.phase !== 'over' && guard++ < 600) {
-      s = s.phase === 'decision' ? g.choose(s.pending.options[0].id) : g.nextYear();
+      s = s.phase === 'decision' ? g.choose(s.pending.options.find((o) => !o.disabled).id) : g.nextYear();
       for (const k of ['wealth', 'health', 'happiness']) if (!(s.indices[k] >= 0 && s.indices[k] <= 100)) problems.push(`${k}=${s.indices[k]} at ${s.age}`);
     }
     const first = { ending: s.ending, record: g.getRecord() };
@@ -235,7 +263,7 @@ test('window.__game 測試介面：逐年操作、同步畫面、決定論', asy
     const g = /** @type {any} */ (window).__game;
     g.reset(77);
     let s = g.nextYear();
-    if (s.phase === 'decision') s = g.choose(s.pending.options[0].id);
+    if (s.phase === 'decision') s = g.choose(s.pending.options.find((o) => !o.disabled).id);
     return { age: s.age, phase: s.phase, wealth: Math.round(s.indices.wealth) };
   });
   await page.waitForFunction(() => document.body.dataset.phase === 'year', null, { timeout: 15_000 });
@@ -264,7 +292,7 @@ test.describe('畫面比對（固定種子）', () => {
       let s = g.getState();
       let guard = 0;
       while ((s.yearIndex < 4 || s.phase === 'decision') && s.phase !== 'over' && guard++ < 100) {
-        s = s.phase === 'decision' ? g.choose(s.pending.options[0].id) : g.nextYear();
+        s = s.phase === 'decision' ? g.choose(s.pending.options.find((o) => !o.disabled).id) : g.nextYear();
       }
     });
     const cont = page.locator(tid('btn-continue')).first();
@@ -285,7 +313,7 @@ test.describe('畫面比對（固定種子）', () => {
       let s = g.getState();
       let guard = 0;
       while ((s.yearIndex < 6 || s.phase === 'decision') && s.phase !== 'over' && guard++ < 100) {
-        s = s.phase === 'decision' ? g.choose(s.pending.options[0].id) : g.nextYear();
+        s = s.phase === 'decision' ? g.choose(s.pending.options.find((o) => !o.disabled).id) : g.nextYear();
       }
     });
     const cont = page.locator(tid('btn-continue')).first();
@@ -326,9 +354,9 @@ test.describe('畫面比對（固定種子）', () => {
       let s = g.getState();
       for (let guard = 0; guard < 400 && s.phase !== 'over'; guard++) {
         if (s.phase === 'decision') {
-          const o = s.pending.options.find((x) => withDice.has(`${s.pending.eventId}.${x.id}`));
+          const o = s.pending.options.find((x) => !x.disabled && withDice.has(`${s.pending.eventId}.${x.id}`));
           if (o) { g.choose(o.id); return o.id; }
-          s = g.choose(s.pending.options[0].id);
+          s = g.choose(s.pending.options.find((o) => !o.disabled).id);
         } else s = g.nextYear();
       }
       return null;

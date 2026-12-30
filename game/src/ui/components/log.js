@@ -33,8 +33,13 @@ function entryNode(e) {
 export function spendLine(hist) {
   const total = Math.round(hist.spending);
   const living = Number.isFinite(hist.living) ? Math.round(hist.living) : null;
+  const tier = hist.lifestyle ? `・${LIFESTYLE_LABELS[hist.lifestyle]}的日子` : '';
+  // 錢不夠的年份：寫出原本要花多少，少掉的部分會壓低幸福和健康
+  if ((hist.gap || 0) > 0.5 && Number.isFinite(hist.need)) {
+    return `這一年只花得起 ${total} 萬，原本要 ${Math.round(hist.need)} 萬，少了 ${Math.round(hist.gap)} 萬${tier}`;
+  }
   const detail = living !== null && living !== total ? `（生活 ${living} 萬）` : '';
-  return `這一年花了 ${total} 萬${detail}${hist.lifestyle ? `・${LIFESTYLE_LABELS[hist.lifestyle]}的日子` : ''}`;
+  return `這一年花了 ${total} 萬${detail}${tier}`;
 }
 
 /** 紀錄裡的決定：「叫師傅來修：花 2 萬、幸福 −2」，下面一顆短膠囊「🎲 逃過熱水器又壞（40%）」。 */

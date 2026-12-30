@@ -8186,6 +8186,249 @@
           "resultText": "你說週末可以。孫子每個週六都在門口大喊你的名字。"
         }
       ]
+    },
+    {
+      "id": "safety_allowance",
+      "title": "里長伯帶來一張申請表",
+      "text": "里長伯聽說你的存款用完了，拿來一張「中低收入老人生活津貼」的申請表：「政府公告調整後一個月 5,142 到 10,286 元，要看家裡的收入。」",
+      "severity": "medium",
+      "rarity": "common",
+      "trigger": "threshold",
+      "once": true,
+      "conditions": {
+        "moneyOut": true,
+        "max": {
+          "assets": 1
+        },
+        "minAge": 65
+      },
+      "tags": [
+        "rescue",
+        "money",
+        "safety"
+      ],
+      "source": "official",
+      "options": [
+        {
+          "id": "apply",
+          "label": "去區公所申請，資料一次備齊",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -1
+            }
+          ],
+          "resultText": "你排了一個早上的隊，交了戶籍謄本和存摺影本。",
+          "dice": {
+            "p": 0.5,
+            "stake": "審核通過",
+            "success": {
+              "text": "審核通過了，每個月多了大約 5 千元。你第一次覺得政府的公文寫得很好讀。",
+              "effects": [
+                {
+                  "type": "ongoing",
+                  "target": "extraIncome",
+                  "amount": 6.2
+                },
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": 3
+                }
+              ]
+            },
+            "fail": {
+              "text": "承辦人說，算進勞保之後家裡的收入超過標準了。你把申請表摺好收進抽屜。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": -1
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "services",
+          "label": "先申請不看收入的長照和共餐服務",
+          "effects": [
+            {
+              "type": "ongoing",
+              "target": "annualSpend",
+              "amount": -2
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 1
+            }
+          ],
+          "resultText": "共餐一餐 50 元，長照的居家服務也排上了。一年大約省下 2 萬。"
+        },
+        {
+          "id": "pride",
+          "label": "不想讓人覺得你需要幫忙",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -2
+            }
+          ],
+          "resultText": "你跟里長伯說不用了，然後那天晚上睡得不太好。"
+        }
+      ]
+    },
+    {
+      "id": "safety_family_help",
+      "title": "孩子說每個月匯錢給你",
+      "text": "孩子發現你的存款用完了，沒多說什麼，只傳了一句：「以後每個月我匯一點給你，不要省到生病。」",
+      "severity": "medium",
+      "rarity": "common",
+      "trigger": "threshold",
+      "once": true,
+      "conditions": {
+        "kids": true,
+        "moneyOut": true,
+        "max": {
+          "assets": 1
+        }
+      },
+      "tags": [
+        "rescue",
+        "money",
+        "kids",
+        "safety"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "accept",
+          "label": "收下，跟孩子說謝謝",
+          "effects": [
+            {
+              "type": "ongoing",
+              "target": "extraIncome",
+              "amount": 12
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -1
+            }
+          ],
+          "resultText": "每個月多了 1 萬元。你把第一筆錢拿去買了孩子小時候最愛吃的那家滷味。"
+        },
+        {
+          "id": "half",
+          "label": "只收一半，說另一半自己想辦法",
+          "effects": [
+            {
+              "type": "ongoing",
+              "target": "extraIncome",
+              "amount": 6
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 1
+            }
+          ],
+          "resultText": "每個月多了 5 千元。孩子說你很固執，你說這是遺傳。"
+        },
+        {
+          "id": "refuse",
+          "label": "婉拒，孩子自己也有房貸要付",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -3
+            }
+          ],
+          "resultText": "你說自己還撐得住。孩子沒有再說什麼，但每次回家都提了兩大袋菜。"
+        }
+      ]
+    },
+    {
+      "id": "safety_reverse_mortgage",
+      "title": "以房養老",
+      "text": "銀行的人來說明「以房養老」：房子抵押給銀行，每個月領一筆錢，人可以繼續住到最後。條件和金額要看房子估價。",
+      "severity": "medium",
+      "rarity": "common",
+      "trigger": "threshold",
+      "once": true,
+      "conditions": {
+        "home": "own",
+        "moneyOut": true,
+        "max": {
+          "assets": 1
+        },
+        "notFlags": [
+          "moved_small_house"
+        ]
+      },
+      "tags": [
+        "rescue",
+        "money",
+        "safety"
+      ],
+      "source": "assumption",
+      "options": [
+        {
+          "id": "sign",
+          "label": "申請以房養老，每個月領一筆錢",
+          "effects": [
+            {
+              "type": "ongoing",
+              "target": "extraIncome",
+              "amount": 18
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -2
+            },
+            {
+              "type": "flag",
+              "flag": "reverse_mortgage",
+              "value": true
+            }
+          ],
+          "resultText": "銀行估一個月大約 1 萬 5 千元。房子以後是銀行的了，但你每天還是在同一張沙發上看電視。"
+        },
+        {
+          "id": "room",
+          "label": "把一間空房租給附近的學生",
+          "effects": [
+            {
+              "type": "ongoing",
+              "target": "extraIncome",
+              "amount": 6
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 1
+            }
+          ],
+          "resultText": "一個月多了 5 千元房租。學生會幫你修手機，你會多煮一碗麵給他。"
+        },
+        {
+          "id": "wait",
+          "label": "房子要留給家人，再撐一下",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -1
+            }
+          ],
+          "resultText": "你把銀行的簡介放進抽屜，跟自己說明年再看看。"
+        }
+      ]
     }
   ]
 }

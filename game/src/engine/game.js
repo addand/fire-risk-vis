@@ -251,6 +251,34 @@ function estimateForBots(o, state, age) {
 }
 
 /** 事件文字可用的佔位符：{age} {year} {stockPct} {inflationPct} {npc}。 */
+/** 選項確定要花的錢（萬，只看固定金額）。 */
+function optionCost(o) {
+  let c = 0;
+  for (const e of o.effects || []) if (e.type === 'instant' && e.target === 'assets' && e.amount < 0) c -= e.amount;
+  return c;
+}
+
+/**
+ * 選項看錢包：花費超過「存款 + 零用錢（一年收入的 5%）」就付不起。
+ * 有兒女可以跟孩子借；沒有就不能選。全部都付不起時，最便宜的那個可以跟親友借，總有路可走。
+ */
+function walletCheck(state, options) {
+  const pocket = V.broke.pocketShare * incomeFor(state, state.age, state.yearIndex).total;
+  const room = Math.max(0, state.assets) + pocket;
+  const lender = state.family.kids ? '孩子' : '親友';
+  const rows = options.map((o) => {
+    const cost = optionCost(o);
+    const ok = cost <= 0.05 || cost <= room + 1e-9;
+    return { o, cost, disabled: !ok && !state.family.kids, borrow: !ok && state.family.kids, lender };
+  });
+  if (rows.every((r) => r.disabled)) {
+    const cheapest = rows.reduce((a, b) => (b.cost < a.cost ? b : a));
+    cheapest.disabled = false;
+    cheapest.borrow = true;
+  }
+  return rows;
+}
+
 function runwayText(y) {
   if (y < 1) return '不到 1';
   return String(Math.round(y));
@@ -376,9 +404,12 @@ export function createGame({ inputs, seed, library, market }) {
       yearIndex: yi,
       age: state.age,
       calendarYear: state.calendarYear,
-      options: card.options.map((o) => ({
+      options: walletCheck(state, card.options).map(({ o, cost, disabled, borrow, lender }) => ({
         id: o.id,
-        label: byLifestyle(o, 'label', state),
+        label: byLifestyle(o, 'label', state) + (borrow ? `（錢不夠，跟${lender}借）` : ''),
+        cost,
+        ...(disabled ? { disabled: true } : {}),
+        ...(borrow ? { borrow: true } : {}),
         hints: optionHints(o, state, state.age),
         future: optionHasFuture(o, state, state.age),
         estimate: estimateForBots(o, state, state.age),
@@ -403,11 +434,18 @@ export function createGame({ inputs, seed, library, market }) {
     state.lifestyle = lifestyleOf(state);
     const sp = spendingFor(state, age, yi);
     let scale = 1;
-    const base = state.assets - sp.total + inc.total;
+    // 上一年選項花費超過存款、從零用錢挪的部分，今年要從生活費裡省下來
+    const carried = state.pocketShort || 0;
+    state.pocketShort = 0;
+    const available = state.assets + inc.total;
+    const carriedPaid = Math.min(carried, Math.max(0, available));
+    const base = available - sp.total - carriedPaid;
     let moneyOutNow = false;
     let assetsBase;
+    const gap = Math.max(0, -base) + (carried - carriedPaid);
+    state.flows.out.other += carriedPaid;
     if (base < 0) {
-      scale = sp.total > 0 ? (state.assets + inc.total) / sp.total : 0;
+      scale = sp.total > 0 ? Math.max(0, available - carriedPaid) / sp.total : 0;
       state.assets = 0;
       assetsBase = 0;
       if (state.moneyOutAge === null) {
@@ -430,6 +468,34 @@ export function createGame({ inputs, seed, library, market }) {
     f.out.medical += sp.medical * scale;
     f.out.care += sp.care * scale;
     f.out.loan += sp.loan * scale;
+    // 錢不夠：少花的部分照實記，幸福跟著掉；醫療和長照沒付的部分，健康掉得更快
+    state.yearNeed = sp.total;
+    if (gap > 0.05 && sp.total > 0) {
+      const gapRatio = Math.min(1, gap / sp.total);
+      const careNeed = sp.medical + sp.care;
+      const careGap = careNeed > 0 ? Math.min(1, (careNeed * (1 - scale)) / careNeed) : 0;
+      const b0 = snap(state);
+      state.indices.happiness = clampIndex(state.indices.happiness - V.broke.happinessAtFullGap * gapRatio);
+      state.indices.health = clampIndex(state.indices.health - V.broke.healthAtFullCareGap * careGap);
+      state.yearGap = gap;
+      state.yearGapDeltas = diff(b0, snap(state));
+    } else {
+      state.yearGap = 0;
+      state.yearGapDeltas = null;
+    }
+    // 欠家人的錢：有存款時慢慢還
+    let repaid = 0;
+    if ((state.familyDebt || 0) > 0 && state.assets > 0) {
+      const pay = Math.min(state.familyDebt, state.assets * V.broke.repayShare);
+      state.assets -= pay;
+      state.familyDebt -= pay;
+      state.flows.out.other += pay;
+      repaid = pay;
+      if (state.familyDebt <= 0.05) {
+        state.familyDebt = 0;
+        logEntry(state, { kind: 'system', text: '跟孩子借的錢還清了。孩子說不用還，你還是還了。', marker: 'debtPaid' });
+      }
+    }
     const hadLoan = state.loan.balance > 0;
     state.loan.balance = Math.max(0, state.loan.balance - sp.loanNominal);
     if (hadLoan && state.loan.balance <= 1e-9) {
@@ -445,7 +511,7 @@ export function createGame({ inputs, seed, library, market }) {
       });
     }
     if (moneyOutNow) {
-      logEntry(state, { kind: 'system', text: '存款歸零了。人生繼續，接下來靠勞保年金過日子。', marker: 'moneyOut' });
+      logEntry(state, { kind: 'system', text: '存款歸零了。接下來靠勞保年金過日子，不夠的部分只能省下來，幸福和健康都會受影響。', marker: 'moneyOut' });
     }
     // 換股比的回呼
     for (const d of state.delayed) {
@@ -492,7 +558,7 @@ export function createGame({ inputs, seed, library, market }) {
           deltas: diff(b, snap(state)),
           money: ctx.money ? round1(ctx.money) : undefined,
         });
-        if (ctx.moneyOutNow) logEntry(state, { kind: 'system', text: '存款歸零了。人生繼續，接下來靠勞保年金過日子。', marker: 'moneyOut' });
+        if (ctx.moneyOutNow) logEntry(state, { kind: 'system', text: '存款歸零了。接下來靠勞保年金過日子，不夠的部分只能省下來，幸福和健康都會受影響。', marker: 'moneyOut' });
       }
     }
 
@@ -548,6 +614,11 @@ export function createGame({ inputs, seed, library, market }) {
       marketYear: my.year,
       income: inc.total,
       spending: sp.total * scale,
+      need: state.yearNeed ?? sp.total,
+      gap: state.yearGap || 0,
+      gapDeltas: state.yearGapDeltas || null,
+      carriedPaid,
+      repaid,
       living: sp.living * scale,
       lifestyle: state.lifestyle,
       deltas: diff(before, after),
@@ -569,13 +640,22 @@ export function createGame({ inputs, seed, library, market }) {
     const opt = card.options.find((o) => o.id === optionId);
     if (!opt) throw new Error(`unknown option "${optionId}" for event "${card.id}"`);
     const p = state.pending;
+    const pOpt = (p.options || []).find((o) => o.id === optionId);
+    if (pOpt && pOpt.disabled) throw new Error(`option "${optionId}" for event "${card.id}" is not affordable`);
     const yi = p.yearIndex;
     const age = p.age;
     const at = { yearIndex: yi, age, calendarYear: p.calendarYear };
     const b = snap(state);
     const enjoyFactor = card.enjoyTag ? Math.pow(V.happiness.enjoyDecay, state.enjoyCounts[card.enjoyTag] || 0) : 1;
     const ctx = makeCtx(card, yi, age, enjoyFactor);
+    ctx.borrow = !!(pOpt && pOpt.borrow);
     applyEffects(state, opt.effects, ctx);
+    if (ctx.borrowed > 0.05) {
+      state.indices.happiness = clampIndex(state.indices.happiness + V.broke.borrowHappiness);
+      ctx.notes.push(`錢不夠，跟${state.family.kids ? '孩子' : '親友'}借了 ${fmtMoney(-ctx.borrowed)} 萬。`);
+    } else if (ctx.pocket > 0.05) {
+      ctx.notes.push(`存款不夠，其中 ${fmtMoney(-ctx.pocket)} 萬要從明年的生活費裡省下來。`);
+    }
     // 確定效果和擲骰效果分開記，畫面才能分兩行講清楚（Alex 2026-12-30：看不懂擲骰有沒有作用）
     const sureMoney = ctx.money;
     const sureNotes = ctx.notes.length;
@@ -629,7 +709,7 @@ export function createGame({ inputs, seed, library, market }) {
       marker: ctx.marker || p.marker || null,
       money: round1(ctx.money),
     }, at);
-    if (ctx.moneyOutNow) logEntry(state, { kind: 'system', text: '存款歸零了。人生繼續，接下來靠勞保年金過日子。', marker: 'moneyOut' }, at);
+    if (ctx.moneyOutNow) logEntry(state, { kind: 'system', text: '存款歸零了。接下來靠勞保年金過日子，不夠的部分只能省下來，幸福和健康都會受影響。', marker: 'moneyOut' }, at);
     state.decisions.push({ yearIndex: yi, age, eventId: p.eventId, optionId: opt.id, severity: p.severity, dice });
     const last = state.history[state.history.length - 1];
     if (last && last.yearIndex === yi) {
