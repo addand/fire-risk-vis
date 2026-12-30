@@ -74,3 +74,8 @@ jobs:
           name: e2e-screenshots
           path: e2e/__screenshots__/
           if-no-files-found: ignore
+      # 暫時的：把配色對照截圖印進 log（合併前拿掉）
+      - name: Dump color shots
+        if: always()
+        run: |
+          for f in test-results/color-shots/*.png; do [ -f "$f" ] || continue; echo "SHOT-BEGIN $(basename "$f")"; base64 -w0 "$f"; echo; echo "SHOT-END"; done
