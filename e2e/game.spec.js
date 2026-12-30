@@ -1,0 +1,275 @@
+// @ts-check
+/**
+ * 退休人生模擬器 E2E（設計文件第 13 節第 5、6 層）。只用 data-testid 找元素（SPEC §10）。
+ * 桌面與手機兩個 project 都跑（playwright.config.js）。失敗時印出種子和選擇紀錄。
+ */
+import { test, expect } from '@playwright/test';
+
+const ENDING_TYPES = ['full', 'poor_happy', 'rich_quiet', 'memories', 'laughing', 'long_road', 'kept_money', 'impermanence'];
+const tid = (id) => `[data-testid="${id}"]`;
+
+// ---------------------------------------------------------------------------
+// helpers
+// ---------------------------------------------------------------------------
+
+async function phase(page) {
+  return page.evaluate(() => document.body.dataset.phase || '');
+}
+
+/** 失敗時把種子和選擇紀錄印出來（agent 可以用 node game/sim.js --replay 重現）。 */
+test.afterEach(async ({ page }, testInfo) => {
+  if (testInfo.status === testInfo.expectedStatus) return;
+  const info = await page
+    .evaluate(() => {
+      const g = /** @type {any} */ (window).__game;
+      return { url: location.href, phase: document.body.dataset.phase, record: g?.getRecord?.() ?? null, state: g ? { yearIndex: g.getState().yearIndex, age: g.getState().age, phase: g.getState().phase, pending: g.getState().pending?.eventId ?? null } : null };
+    })
+    .catch((e) => ({ error: String(e) }));
+  console.log(`\n[repro] ${testInfo.title} (${testInfo.project.name})\n${JSON.stringify(info)}`);
+  await testInfo.attach('repro.json', { body: JSON.stringify(info, null, 2), contentType: 'application/json' });
+});
+
+/** 填一個表單欄位：input／select／checkbox／一組 radio 都可以。 */
+async function setField(page, testid, value) {
+  const el = page.locator(tid(testid)).first();
+  await expect(el, testid).toBeAttached();
+  const info = await el.evaluate((n) => ({ tag: n.tagName, type: /** @type {HTMLInputElement} */ (n).type || '', visible: !!(n.offsetWidth || n.offsetHeight || n.getClientRects().length) }));
+  if (info.tag === 'SELECT') {
+    const values = await el.locator('option').evaluateAll((os) => os.map((o) => /** @type {HTMLOptionElement} */ (o).value));
+    const pick = typeof value === 'boolean' ? values.find((v) => (value ? /^(true|yes|1|y)$/i : /^(false|no|0|n)$/i).test(v)) : String(value);
+    await el.selectOption(pick ?? values[0]);
+  } else if (info.tag === 'INPUT' && (info.type === 'checkbox' || info.type === 'radio')) {
+    await el.setChecked(!!value);
+  } else if (info.tag === 'INPUT' || info.tag === 'TEXTAREA') {
+    await el.fill(String(value));
+  } else {
+    // 容器：裡面有 radio 或按鈕，依 value 找
+    const v = typeof value === 'boolean' ? (value ? 'true' : 'false') : String(value);
+    const option = el.locator(`[value="${v}"], [data-value="${v}"]`).first();
+    if (await option.count()) await option.click();
+  }
+}
+
+/**
+ * 一路玩到結局頁：遇到小事件（inline-choice）、對話框（decision-dialog）、結果（btn-continue）就處理，
+ * 其他時候讓遊戲自己跑；如果停著不動就按 btn-next-year。
+ * @param {import('@playwright/test').Page} page
+ * @param {{ pick?: (n: number, i: number) => number, maxIters?: number }} opts
+ */
+async function playToEnding(page, { pick = () => 0, maxIters = 2000 } = {}) {
+  let decisions = 0;
+  for (let i = 0; i < maxIters; i++) {
+    if ((await phase(page)) === 'ending') return { decisions };
+    const cont = page.locator(tid('btn-continue')).first();
+    if (await cont.isVisible().catch(() => false)) { await cont.click(); continue; }
+    const dialog = page.locator(tid('decision-dialog')).first();
+    if (await dialog.isVisible().catch(() => false)) {
+      const opts = dialog.locator(tid('decision-option'));
+      const n = await opts.count();
+      if (n > 0) { await opts.nth(pick(n, decisions++) % n).click(); continue; }
+    }
+    const inline = page.locator(`${tid('inline-choice')} ${tid('decision-option')}`);
+    const nInline = await inline.count();
+    if (nInline > 0) {
+      const visible = [];
+      for (let k = 0; k < nInline; k++) if (await inline.nth(k).isVisible().catch(() => false) && await inline.nth(k).isEnabled().catch(() => false)) visible.push(k);
+      if (visible.length) { await inline.nth(visible[pick(visible.length, decisions++) % visible.length]).click(); continue; }
+    }
+    const next = page.locator(tid('btn-next-year')).first();
+    const before = await page.evaluate(() => /** @type {any} */ (window).__game?.getState().yearIndex ?? null);
+    await page.waitForTimeout(60);
+    const after = await page.evaluate(() => /** @type {any} */ (window).__game?.getState().yearIndex ?? null);
+    if (before === after && (await next.isVisible().catch(() => false)) && (await next.isEnabled().catch(() => false))) await next.click();
+  }
+  throw new Error(`did not reach ending in ${maxIters} iterations (phase=${await phase(page)})`);
+}
+
+async function expectBars(page) {
+  for (const id of ['bar-wealth', 'bar-health', 'bar-happiness']) {
+    const v = await page.locator(tid(id)).first().getAttribute('data-value');
+    expect(v, id).toMatch(/^\d+$/);
+    expect(Number(v)).toBeGreaterThanOrEqual(0);
+    expect(Number(v)).toBeLessThanOrEqual(100);
+  }
+}
+
+async function expectEnding(page) {
+  await expect(page.locator(tid('ending-page'))).toBeVisible();
+  for (const id of ['ending-card', 'ending-number', 'ending-type', 'ending-story', 'ending-reflection', 'ending-averages', 'ending-grid', 'btn-redraw', 'btn-relive', 'btn-full-analysis']) {
+    await expect(page.locator(tid(id)).first(), id).toBeVisible();
+  }
+  for (const id of ['ending-reveal-chart', 'ending-sankey', 'ending-scatter', 'ending-whatif', 'ending-decisions']) {
+    await expect(page.locator(tid(id)).first(), id).toBeAttached();
+  }
+  const type = await page.locator(tid('ending-type')).first().getAttribute('data-type');
+  expect(ENDING_TYPES).toContain(type);
+  const g = await page.evaluate(() => {
+    const s = /** @type {any} */ (window).__game?.getState();
+    return s ? { type: s.ending?.type, pathNo: s.pathNo, phase: s.phase } : null;
+  });
+  if (g) {
+    expect(g.phase).toBe('over');
+    expect(type).toBe(g.type);
+    await expect(page.locator(tid('ending-number')).first()).toContainText(String(g.pathNo).padStart(4, '0'));
+  }
+  return type;
+}
+
+/** 等 window.__game 準備好。 */
+async function gameReady(page) {
+  await page.waitForFunction(() => /** @type {any} */ (window).__game?.ready === true, null, { timeout: 30_000 });
+}
+
+// ---------------------------------------------------------------------------
+// tests
+// ---------------------------------------------------------------------------
+
+test('從開頭表單一路玩到結局頁', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto('/game/?seed=42&speed=max&test=1');
+  await expect(page.locator(tid('entry-page'))).toBeVisible();
+  expect(await phase(page)).toBe('entry');
+  for (const id of ['input-age', 'input-retire-age', 'input-assets', 'input-home', 'input-loan-balance', 'input-loan-monthly', 'input-spend', 'input-insurance', 'input-family', 'btn-retire-now', 'btn-random-life', 'assumptions-toggle']) {
+    await expect(page.locator(tid(id)).first(), id).toBeAttached();
+  }
+  await setField(page, 'input-age', 58);
+  await setField(page, 'input-retire-age', 60);
+  await setField(page, 'input-assets', 1200);
+  await setField(page, 'input-home', 'own');
+  await setField(page, 'input-loan-balance', 0);
+  await setField(page, 'input-loan-monthly', 0);
+  await setField(page, 'input-spend', 40000);
+  await setField(page, 'input-insurance', true);
+  await setField(page, 'input-family', 'partner_kids');
+  await page.locator(tid('btn-retire-now')).click();
+
+  // 第 2 頁：退休通知單，編號還是問號，不放三個指標
+  await expect(page.locator(tid('notice-page'))).toBeVisible();
+  expect(await phase(page)).toBe('notice');
+  await expect(page.locator(tid('notice-number'))).toContainText(/\?{4}/);
+  await expect(page.locator(tid('notice-codename'))).not.toBeEmpty();
+  await expect(page.locator(tid('notice-summary'))).toBeVisible();
+  await expect(page.locator(tid('notice-chart'))).toBeVisible();
+  await expect(page.locator(tid('bar-wealth'))).toBeHidden();
+  const inputs = await page.evaluate(() => /** @type {any} */ (window).__game?.getState().inputs);
+  if (inputs) {
+    expect(inputs.age).toBe(58);
+    expect(inputs.retireAge).toBe(60);
+    expect(inputs.assets).toBe(1200);
+    expect(inputs.family).toBe('partner_kids');
+  }
+
+  // 第 3 頁
+  await page.locator(tid('btn-start')).click();
+  await expect(page.locator(tid('year-page'))).toBeVisible();
+  for (const id of ['year-age', 'year-calendar', 'year-assets', 'year-chart', 'year-log', 'btn-pause', 'btn-speed-1', 'btn-speed-2', 'btn-speed-4', 'btn-next-year']) {
+    await expect(page.locator(tid(id)).first(), id).toBeAttached();
+  }
+  await expectBars(page);
+
+  const { decisions } = await playToEnding(page, { pick: (n, i) => i % n });
+  await expectEnding(page);
+  const s = await page.evaluate(() => /** @type {any} */ (window).__game.getState());
+  expect(s.decisions.length).toBeGreaterThanOrEqual(decisions > 0 ? 1 : 0);
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('網址參數 ?seed=42&autoplay=frugal&speed=max 自動跑完', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto('/game/?seed=42&autoplay=frugal&speed=max');
+  await page.waitForFunction(() => document.body.dataset.phase === 'ending', null, { timeout: 60_000 });
+  await expectEnding(page);
+  // autoplay 時 __game 也開放；畫面跑出來的結局和引擎直接跑一樣
+  await gameReady(page);
+  const same = await page.evaluate(() => {
+    const g = /** @type {any} */ (window).__game;
+    const a = g.getState();
+    const b = g.reset(42, a.inputs);
+    const c = g.runToEnd('frugal');
+    return { a: a.ending, c: c.ending, seed: b.seed, aDecisions: a.decisions.length, cDecisions: c.decisions.length };
+  });
+  expect(same.seed).toBe(42);
+  expect(same.c).toEqual(same.a);
+  expect(same.cDecisions).toBe(same.aDecisions);
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('window.__game 測試介面：逐年操作、同步畫面、決定論', async ({ page }) => {
+  await page.goto('/game/?seed=42&entry=random&test=1&speed=1');
+  await gameReady(page);
+  const r = await page.evaluate(() => {
+    const g = /** @type {any} */ (window).__game;
+    const problems = [];
+    let s = g.reset(123);
+    let guard = 0;
+    while (s.phase !== 'over' && guard++ < 600) {
+      s = s.phase === 'decision' ? g.choose(s.pending.options[0].id) : g.nextYear();
+      for (const k of ['wealth', 'health', 'happiness']) if (!(s.indices[k] >= 0 && s.indices[k] <= 100)) problems.push(`${k}=${s.indices[k]} at ${s.age}`);
+    }
+    const first = { ending: s.ending, record: g.getRecord() };
+    g.reset(123);
+    const again = g.runToEnd('neutral');
+    g.reset(123);
+    const again2 = g.runToEnd('neutral');
+    return { problems, first, over: s.phase, same: JSON.stringify(again) === JSON.stringify(again2), seed: first.record.seed };
+  });
+  expect(r.problems).toEqual([]);
+  expect(r.over).toBe('over');
+  expect(r.same).toBe(true);
+  expect(r.seed).toBe(123);
+  await page.waitForFunction(() => document.body.dataset.phase === 'ending', null, { timeout: 15_000 });
+  await expectEnding(page);
+
+  // reset 之後一步一步走，畫面要跟著 getState()
+  const st = await page.evaluate(() => {
+    const g = /** @type {any} */ (window).__game;
+    g.reset(77);
+    let s = g.nextYear();
+    if (s.phase === 'decision') s = g.choose(s.pending.options[0].id);
+    return { age: s.age, phase: s.phase, wealth: Math.round(s.indices.wealth) };
+  });
+  await page.waitForFunction(() => document.body.dataset.phase === 'year', null, { timeout: 15_000 });
+  await expect(page.locator(tid('year-age')).first()).toContainText(String(st.age));
+  await expect(page.locator(tid('bar-wealth')).first()).toHaveAttribute('data-value', String(st.wealth));
+});
+
+test.describe('畫面比對（固定種子）', () => {
+  test('第 2 頁 退休通知單', async ({ page }) => {
+    await page.goto('/game/?seed=42&entry=random&speed=1&test=1');
+    await expect(page.locator(tid('notice-page'))).toBeVisible();
+    await page.waitForTimeout(500);
+    await expect(page).toHaveScreenshot('page2-notice.png', { fullPage: true });
+  });
+
+  test('第 3 頁 一年一畫面（第 4 年）', async ({ page }) => {
+    await page.goto('/game/?seed=42&entry=random&speed=1&test=1');
+    await expect(page.locator(tid('notice-page'))).toBeVisible();
+    await page.locator(tid('btn-start')).click();
+    await expect(page.locator(tid('year-page'))).toBeVisible();
+    await page.locator(tid('btn-pause')).click();
+    await gameReady(page);
+    // 用測試介面走到第 4 年，停在沒有待決定的狀態
+    await page.evaluate(() => {
+      const g = /** @type {any} */ (window).__game;
+      let s = g.getState();
+      let guard = 0;
+      while ((s.yearIndex < 4 || s.phase === 'decision') && s.phase !== 'over' && guard++ < 100) {
+        s = s.phase === 'decision' ? g.choose(s.pending.options[0].id) : g.nextYear();
+      }
+    });
+    const cont = page.locator(tid('btn-continue')).first();
+    if (await cont.isVisible().catch(() => false)) await cont.click();
+    await page.waitForTimeout(800);
+    await expect(page.locator(tid('year-page'))).toBeVisible();
+    await expect(page).toHaveScreenshot('page3-year.png', { fullPage: true });
+  });
+
+  test('第 4 頁 結局', async ({ page }) => {
+    await page.goto('/game/?seed=42&entry=random&autoplay=neutral&speed=max');
+    await page.waitForFunction(() => document.body.dataset.phase === 'ending', null, { timeout: 60_000 });
+    await page.waitForTimeout(1000);
+    await expect(page).toHaveScreenshot('page4-ending.png', { fullPage: true });
+  });
+});

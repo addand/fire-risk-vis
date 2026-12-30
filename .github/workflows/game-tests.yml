@@ -1,0 +1,76 @@
+name: Game tests (retirement life simulator)
+
+# 設計文件第 13 節：推到原型分支或開 PR 時自動跑 單元／不變量／事件庫／機器人／E2E／畫面比對。
+# main 由 deploy.yml 測試與部署；這個 workflow 不部署。
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: game-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit-and-sim:
+    name: Vitest + bot simulation
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: npm test (whole site, includes tests/game)
+        run: npm test
+      - name: Bot simulation, 3 bots x 1000 games
+        run: node game/sim.js --bot all --runs 1000 --seed 20261230 --json sim-report/sim-report.json
+      - name: Bot simulation with default inputs
+        if: always()
+        run: node game/sim.js --bot all --runs 300 --seed 42 --inputs default --json sim-report/sim-report-default.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sim-report
+          path: sim-report/
+          if-no-files-found: warn
+
+  e2e:
+    name: Playwright E2E (desktop + mobile)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Run E2E
+        run: npx playwright test
+        env:
+          CI: 'true'
+          E2E_SKIP_BUILD: '1'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+      # 第一次跑會寫出截圖基準（updateSnapshots: 'missing'）；下載後 commit 到 e2e/__screenshots__ 鎖定
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-screenshots
+          path: e2e/__screenshots__/
+          if-no-files-found: ignore

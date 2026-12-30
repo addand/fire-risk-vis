@@ -1,0 +1,258 @@
+/**
+ * 事件導演（SPEC §6 步驟 5–9）。
+ *
+ * 引擎認得的觸發方式與標籤（事件組請對齊）：
+ *   - trigger "mandatory" + tag "care"        ：健康 < 25 且 state.care 為 null 時一定出現（照顧大事件）。
+ *                                              選項應該用 {type:"care", mode} 設定照顧方式；沒設的話至少隔 3 年才會再跳。
+ *   - trigger "mandatory" + tag "money_low"   ：財富 < 20 時一定出現，每局一次（引擎設 flags._money_low）。
+ *   - trigger "mandatory" + tag "partner_loss"：（選填）伴侶的壽命到了那年一定出現；沒有這種卡時引擎寫一句系統紀錄、幸福 −10。
+ *                                              伴侶離開時引擎設 family.partnerAlive = false 與 flags.partner_passed = true。
+ *   - trigger "threshold"                     ：conditions 成立、且今年導演決定要有決定時優先出現，每張只出現一次；
+ *                                              有 cooldown（> 0）且沒有 once 的卡可在冷卻後再出現。
+ *   - trigger "chain"                         ：只會由 {type:"schedule"} 排進來；到期那年優先成為今年的決定
+ *                                              （條件不成立就繼續等，最多 3 年；配角離開就取消）。
+ *   - trigger "world" + tag "crash"（或 conditions.world.stockBelow）：今年股票名目報酬 ≤ −20% 的那年（一定跳出，不看每年機率）。
+ *   - trigger "world" + tag "boom"（或 conditions.world.stockAbove）  ：今年股票名目報酬 ≥ +25% 的那年（照每年機率）。
+ *   - trigger "world" + tag "inflation"（或 conditions.world.inflationAbove）：今年通膨 ≥ 5% 的那年（照每年機率）。
+ *     有 conditions.world 時還要它本身成立（例如 stockBelow: -0.3 只在跌超過 30% 時）。
+ *     股票報酬 = 美股與台股各半的名目報酬（history.stockReturn）。
+ *   - trigger "random", rarity "legend"       ：每年另外 1.5%，每局最多一次。
+ *   - trigger "random"（其他）                ：一般事件與配角事件（有 npc 欄位）。
+ * 權重用到的標籤：bad（幸福低時變多；大事件後下一年 ×0.5）、rescue（幸福或財富 < 30 時 ×3）、
+ *   health（健康越低越多）、scam（幸福越低越多）、travel（70 歲後漸少）。
+ * 金流分類用到的標籤：scam、kids、travel、care、health/medical（其他歸 other）。
+ */
+import { V, clamp, stageOf } from './assumptions.js';
+import { portfolioName } from './market.js';
+import { weightedIndex } from './streams.js';
+
+/** 依年齡挑事件文字。 */
+export function textFor(text, age) {
+  if (typeof text === 'string') return text;
+  const keys = Object.keys(text).map(Number).sort((a, b) => a - b);
+  let k = keys[0];
+  for (const kk of keys) if (age >= kk) k = kk;
+  return text[String(k)];
+}
+
+/** 今年的世界狀態：{ stock, inflation, crash, boom, inflationHigh } */
+export function worldOf(stock, inflation) {
+  return {
+    stock,
+    inflation,
+    crash: stock <= V.market.crashBelow,
+    boom: stock >= V.market.boomAbove,
+    inflationHigh: inflation >= V.market.inflationAbove,
+  };
+}
+
+export function npcOf(state, id) {
+  return state.npcs.find((n) => n.id === id) || null;
+}
+
+/** conditions 是否全部成立。card 可為 null（灰字）。 */
+export function checkConditions(c, state, card, world) {
+  if (!c) return true;
+  const age = state.age;
+  if (c.minAge !== undefined && age < c.minAge) return false;
+  if (c.maxAge !== undefined && age > c.maxAge) return false;
+  if (c.home !== undefined && state.inputs.home !== c.home) return false;
+  if (c.kids !== undefined && state.family.kids !== c.kids) return false;
+  if (c.partner !== undefined && state.family.partner !== c.partner) return false;
+  if (c.partnerAlive !== undefined && (state.family.partner && state.family.partnerAlive) !== c.partnerAlive) return false;
+  if (c.portfolio !== undefined && !c.portfolio.includes(portfolioName(state.stockShare))) return false;
+  if (c.insurance !== undefined && state.inputs.insurance !== c.insurance) return false;
+  const val = (k) => (k === 'assets' ? state.assets : state.indices[k]);
+  if (c.min) for (const k of Object.keys(c.min)) if (!(val(k) >= c.min[k])) return false;
+  if (c.max) for (const k of Object.keys(c.max)) if (!(val(k) <= c.max[k])) return false;
+  if (c.flags) for (const f of c.flags) if (!state.flags[f]) return false;
+  if (c.notFlags) for (const f of c.notFlags) if (state.flags[f]) return false;
+  if (c.npcAffinity || c.npcBackground) {
+    const n = card && card.npc ? npcOf(state, card.npc) : null;
+    if (!n) return false;
+    if (c.npcAffinity) {
+      if (c.npcAffinity.min !== undefined && n.affinity < c.npcAffinity.min) return false;
+      if (c.npcAffinity.max !== undefined && n.affinity > c.npcAffinity.max) return false;
+    }
+    if (c.npcBackground && !c.npcBackground.includes(n.background)) return false;
+  }
+  if (c.world) {
+    if (!world) return false;
+    if (c.world.stockBelow !== undefined && !(world.stock <= c.world.stockBelow)) return false;
+    if (c.world.stockAbove !== undefined && !(world.stock >= c.world.stockAbove)) return false;
+    if (c.world.inflationAbove !== undefined && !(world.inflation >= c.world.inflationAbove)) return false;
+  }
+  if (c.moneyOut !== undefined && (state.moneyOutAge !== null) !== c.moneyOut) return false;
+  if (c.care !== undefined) {
+    if (typeof c.care === 'boolean') {
+      if ((state.care !== null) !== c.care) return false;
+    } else if (Array.isArray(c.care)) {
+      if (!c.care.includes(state.care)) return false;
+    } else if (state.care !== c.care) return false;
+  }
+  return true;
+}
+
+function npcOk(state, card) {
+  if (!card.npc) return true;
+  const n = npcOf(state, card.npc);
+  return !!n && !n.left;
+}
+
+/** 共通資格：once、冷卻、配角、條件。 */
+export function eligible(card, state, yi, world) {
+  if (card.once && state.seen[card.id]) return false;
+  if (state.cooldowns[card.id] !== undefined && state.cooldowns[card.id] > yi) return false;
+  if (!npcOk(state, card)) return false;
+  return checkConditions(card.conditions, state, card, world);
+}
+
+/** 卡片屬於哪些世界類別：標籤 crash/boom/inflation，或 conditions.world 的 stockBelow/stockAbove/inflationAbove。 */
+export function worldCats(card) {
+  const cats = new Set(card.tags.filter((t) => t === 'crash' || t === 'boom' || t === 'inflation'));
+  const w = card.conditions && card.conditions.world;
+  if (w) {
+    if (w.stockBelow !== undefined) cats.add('crash');
+    if (w.stockAbove !== undefined) cats.add('boom');
+    if (w.inflationAbove !== undefined) cats.add('inflation');
+  }
+  return cats;
+}
+
+function worldMatches(card, world) {
+  const cats = worldCats(card);
+  return (world.crash && cats.has('crash')) || (world.boom && cats.has('boom')) || (world.inflationHigh && cats.has('inflation'));
+}
+
+/** 權重：weight × 年齡倍率 × 狀態倍率 × 配角倍率（冷卻中的卡已排除）。 */
+export function cardWeight(card, state, yi) {
+  let w = card.weight;
+  const t = card.tags;
+  const h = state.indices.happiness;
+  if (t.includes('travel')) w *= Math.max(0.3, 1 - V.director.travelAge * Math.max(0, state.age - 70));
+  if (t.includes('bad')) {
+    w *= 1 + V.director.lowHappinessBad * Math.max(0, 50 - h);
+    if (yi - state.lastBigYearIndex === 1) w *= V.director.badAfterBig;
+  }
+  if (t.includes('rescue') && (h < V.director.rescueLine || state.indices.wealth < V.director.rescueLine)) w *= V.director.rescueMult;
+  if (t.includes('health')) w *= 1 + V.director.lowHealthHealth * Math.max(0, 60 - state.indices.health);
+  if (t.includes('scam')) w *= 1 + V.director.scamLowHappiness * Math.max(0, 50 - h);
+  if (card.npc) {
+    const n = npcOf(state, card.npc);
+    w *= V.director.npcWeight * clamp(1 + 0.25 * (n ? n.affinity : 0), 0.25, 2);
+  }
+  return Math.max(0, w);
+}
+
+function pickWeighted(rng, cards, state, yi) {
+  if (cards.length === 0) return null;
+  const i = weightedIndex(rng, cards.map((c) => cardWeight(c, state, yi)));
+  return i < 0 ? null : cards[i];
+}
+
+function bigBlocked(card, state, yi) {
+  return card.severity === 'big' && yi - state.lastBigYearIndex < V.director.bigSpacing;
+}
+
+export function decisionProbability(state, yi) {
+  const gap = yi - state.lastDecisionYearIndex;
+  const p = V.director.decisionProb;
+  return gap <= 1 ? p[0] : gap === 2 ? p[1] : p[2];
+}
+
+/**
+ * 選出今年的主要決定。rng = streamFor(seed,'event',yi)。
+ * @returns {{card, source:'mandatory'|'threshold'|'chain'|'world'|'legend'|'random', chainEntry?}|null}
+ */
+export function selectDecision(state, lib, yi, world, rng) {
+  const uLegend = rng();
+  const uRoll = rng();
+  const uRarity = rng();
+  const rollOK = uRoll < decisionProbability(state, yi);
+  const pools = lib.pools;
+
+  // 5. 必要事件
+  if (state.indices.health < V.health.careLine && state.care === null) {
+    const c = pickWeighted(rng, pools.care.filter((x) => eligible(x, state, yi, world)), state, yi);
+    if (c) return { card: c, source: 'mandatory' };
+  }
+  if (state.indices.wealth < V.wealth.moneyLowLine && !state.flags._money_low) {
+    const c = pickWeighted(rng, pools.moneyLow.filter((x) => eligible(x, state, yi, world)), state, yi);
+    if (c) return { card: c, source: 'mandatory' };
+  }
+  if (state.flags._partner_loss_pending) {
+    const c = pickWeighted(rng, pools.partnerLoss.filter((x) => eligible(x, state, yi, world)), state, yi);
+    if (c) return { card: c, source: 'mandatory' };
+  }
+  // 門檻事件（照每年機率；SPEC 只讓必要事件與排定的鏈不看機率）
+  if (rollOK) {
+    const pool = pools.threshold.filter((x) => (x.cooldown > 0 || !state.seen[x.id]) && eligible(x, state, yi, world));
+    const c = pickWeighted(rng, pool, state, yi);
+    if (c) return { card: c, source: 'threshold' };
+  }
+  // 6. 到期的事件鏈
+  const due = state.delayed
+    .map((d, i) => ({ d, i }))
+    .filter(({ d }) => d.eventId && d.atYearIndex <= yi)
+    .sort((a, b) => a.d.atYearIndex - b.d.atYearIndex || a.i - b.i);
+  for (const { d } of due) {
+    const card = lib.byId[d.eventId];
+    if (!card) continue;
+    if (!bigBlocked(card, state, yi) && (!card.once || !state.seen[card.id]) && npcOk(state, card) && checkConditions(card.conditions, state, card, world)) {
+      return { card, source: 'chain', chainEntry: d };
+    }
+  }
+  // 7. 世界事件
+  if (world.crash || world.boom || world.inflationHigh) {
+    const pool = pools.world.filter((x) => worldMatches(x, world) && eligible(x, state, yi, world));
+    const crashPool = world.crash ? pool.filter((x) => worldCats(x).has('crash')) : [];
+    if (V.director.crashBypassesRoll && crashPool.length) {
+      const c = pickWeighted(rng, crashPool, state, yi);
+      if (c) return { card: c, source: 'world' };
+    }
+    if (rollOK) {
+      const c = pickWeighted(rng, pool, state, yi);
+      if (c) return { card: c, source: 'world' };
+    }
+  }
+  // 傳說
+  if (uLegend < V.director.legendPerYear && !state.legendUsed) {
+    const c = pickWeighted(rng, pools.legend.filter((x) => eligible(x, state, yi, world)), state, yi);
+    if (c) return { card: c, source: 'legend' };
+  }
+  // 8. 一般事件與配角事件
+  if (!rollOK) return null;
+  const pool = pools.random.filter((x) => !bigBlocked(x, state, yi) && eligible(x, state, yi, world));
+  if (pool.length === 0) return null;
+  const R = V.director.rarity;
+  const first = uRarity < R.common ? 'common' : uRarity < R.common + R.uncommon ? 'uncommon' : 'rare';
+  const order = [first, ...['common', 'uncommon', 'rare'].filter((r) => r !== first)];
+  for (const r of order) {
+    const c = pickWeighted(rng, pool.filter((x) => x.rarity === r), state, yi);
+    if (c) return { card: c, source: 'random' };
+  }
+  return null;
+}
+
+/** 丟掉等太久或配角已離開的鏈。 */
+export function pruneChains(state, lib, yi) {
+  state.delayed = state.delayed.filter((d) => {
+    if (!d.eventId) return true;
+    if (d.atYearIndex > yi) return true;
+    const card = lib.byId[d.eventId];
+    if (!card) return false;
+    if (card.npc && !npcOk(state, card)) return false;
+    if (card.once && state.seen[card.id]) return false;
+    return yi - d.atYearIndex < V.director.chainMaxWait;
+  });
+}
+
+/** 9. 灰字：依年齡階段，沒用過的優先，callback 類 ×2。rng = event 串流（續用）。 */
+export function pickGray(state, lib, rng, world) {
+  const stage = stageOf(state.age);
+  const pool = lib.gray.filter((l) => l.stages.includes(stage) && checkConditions(l.conditions, state, null, world));
+  if (pool.length === 0) return null;
+  const w = pool.map((l) => (l.kind === 'callback' ? 2 : 1) / (1 + 4 * (state.grayUsed[l.id] || 0)));
+  const i = weightedIndex(rng, w);
+  return i < 0 ? null : pool[i];
+}

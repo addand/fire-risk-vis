@@ -1,0 +1,604 @@
+/** 遊戲主體：createGame / nextYear / choose / getRecord / replay / relive / randomInputs。 */
+import { survival } from '../../../src/domain/lifeTable.js';
+import { V, clampIndex } from './assumptions.js';
+import { streamFor, randomInt, shuffled, hash32 } from './streams.js';
+import { bootstrapIndices, realReturn, stockReturn } from './market.js';
+import { laborInsuranceSetup, spendingFor, incomeFor, wealthScore } from './finance.js';
+import { updateHealth, updateHappiness } from './indices.js';
+import { applyEffects, makeCtx } from './effects.js';
+import { optionHints, optionHasFuture, estimateOption } from './hints.js';
+import { selectDecision, pickGray, pruneChains, textFor, worldOf, worldCats } from './director.js';
+import { computeEnding, fillTemplate } from './ending.js';
+import { FAMILY, PORTFOLIOS } from './library.js';
+
+const round1 = (x) => Math.round(x * 10) / 10 + 0; // + 0 把 −0 變成 0
+const fmtMoney = (x) => {
+  const v = Math.abs(x);
+  return v >= 10 ? String(Math.round(v)) : String(round1(v));
+};
+/** JSON 來回：保證 getState() 可 JSON 序列化、−0 變 0。 */
+const deepCopy = (x) => JSON.parse(JSON.stringify(x));
+
+/** 檢查並整理 inputs；不合法就丟 Error。 */
+export function normalizeInputs(inp) {
+  if (!inp || typeof inp !== 'object') throw new Error('inputs required');
+  const errs = [];
+  const num = (k, lo, hi) => {
+    const v = Number(inp[k]);
+    if (!Number.isFinite(v)) errs.push(`${k} must be a number`);
+    else if (v < lo || v > hi) errs.push(`${k} must be within ${lo}..${hi}`);
+    return v;
+  };
+  const out = {
+    age: Math.round(num('age', 20, 80)),
+    retireAge: Math.round(num('retireAge', 20, 80)),
+    assets: num('assets', 0, 1e7),
+    home: inp.home,
+    loanBalance: num('loanBalance', 0, 1e6),
+    loanMonthly: num('loanMonthly', 0, 1e7),
+    monthlySpend: num('monthlySpend', 0, 1e7),
+    insurance: !!inp.insurance,
+    family: inp.family,
+    portfolio: inp.portfolio === undefined ? 'balanced' : inp.portfolio,
+    currentYear: inp.currentYear === undefined ? 2026 : Math.round(num('currentYear', 1900, 3000)),
+  };
+  if (Number.isFinite(out.age) && Number.isFinite(out.retireAge) && out.retireAge < out.age) errs.push('retireAge must be >= age');
+  if (!['own', 'rent'].includes(out.home)) errs.push('home must be own|rent');
+  if (!FAMILY.includes(out.family)) errs.push(`family must be ${FAMILY.join('|')}`);
+  if (!PORTFOLIOS.includes(out.portfolio)) errs.push(`portfolio must be ${PORTFOLIOS.join('|')}`);
+  if (errs.length) throw new Error(`invalid inputs: ${errs.join('; ')}`);
+  return out;
+}
+
+/** 「幫我抽一個人生」：台灣常見起始條件。 */
+export function randomInputs(seed, currentYear = 2026) {
+  const r = streamFor(seed, 'inputs');
+  const age = 50 + randomInt(r, 13);
+  const retireAge = Math.max(age, 55 + randomInt(r, 11));
+  const assets = 300 + 10 * randomInt(r, 271);
+  const home = r() < 0.7 ? 'own' : 'rent';
+  const hasLoan = home === 'own' && r() < 0.45;
+  const loanBalance = hasLoan ? 50 + 10 * randomInt(r, 46) : 0;
+  const loanYears = 8 + randomInt(r, 13);
+  const loanMonthly = hasLoan ? Math.round((loanBalance * 10000) / (loanYears * 12) / 1000) * 1000 : 0;
+  const monthlySpend = 25000 + 1000 * randomInt(r, 36);
+  const insurance = r() < 0.55;
+  const uf = r();
+  const family = uf < 0.45 ? 'partner_kids' : uf < 0.6 ? 'partner' : uf < 0.75 ? 'single_kids' : 'single';
+  const up = r();
+  const portfolio = up < 0.6 ? 'balanced' : up < 0.8 ? 'conservative' : 'aggressive';
+  return { age, retireAge, assets, home, loanBalance, loanMonthly, monthlySpend, insurance, family, portfolio, currentYear };
+}
+
+/** 從 fromAge 起逐年擲骰（生命表），回傳死亡年齡。 */
+function rollDeathAge(rng, fromAge) {
+  for (let a = fromAge; a < V.life.maxAge; a++) {
+    const q = 1 - survival('all', a, a + 1);
+    if (rng() < q) return a;
+  }
+  return V.life.maxAge;
+}
+
+function emptyFlows() {
+  return {
+    in: { assets: 0, laborInsurance: 0, work: 0, windfall: 0, market: 0 },
+    out: { living: 0, medical: 0, care: 0, kids: 0, travel: 0, scam: 0, loan: 0, other: 0, marketLoss: 0, remaining: 0 },
+  };
+}
+
+/** 開局時一次決定的世界（全部由種子決定，與選擇無關）。 */
+export function buildWorld(seed, inputs, library, market) {
+  const preYears = inputs.retireAge - inputs.age;
+  const need = Math.max(V.market.horizon, preYears + (V.life.maxAge - inputs.retireAge) + 1);
+  const seq = bootstrapIndices(streamFor(seed, 'market'), market.length, need);
+  const life = streamFor(seed, 'life');
+  const deathAge = rollDeathAge(life, inputs.retireAge);
+  const partnerDeathAge = rollDeathAge(life, inputs.retireAge);
+  const npcRng = streamFor(seed, 'npc');
+  const [lo, hi] = V.director.npcCount;
+  const count = Math.min(library.npcs.length, lo + randomInt(npcRng, hi - lo + 1));
+  const order = shuffled(npcRng, library.npcs.map((n) => n.id));
+  const bgRoll = npcRng();
+  const picked = order.slice(0, count);
+  const npcs = library.npcs
+    .filter((n) => picked.includes(n.id))
+    .sort((a, b) => picked.indexOf(a.id) - picked.indexOf(b.id))
+    .map((n) => {
+      const o = { id: n.id, name: n.name, affinity: 0, stage: 0, left: false };
+      if (n.backgrounds && n.backgrounds.length) o.background = n.backgrounds[Math.floor(bgRoll * n.backgrounds.length)];
+      return o;
+    });
+  const meta = streamFor(seed, 'meta');
+  const adj = library.codenames.adjectives[randomInt(meta, library.codenames.adjectives.length)];
+  const ident = library.codenames.identities[randomInt(meta, library.codenames.identities.length)];
+  const pathNo = 1 + randomInt(meta, 100);
+  return { seq, preYears, deathAge, partnerDeathAge, npcs, codename: `${adj}${ident}`, pathNo };
+}
+
+function initialState(seed, inputs, library, market, world) {
+  const p = V.market.portfolios[inputs.portfolio];
+  const retireYear = inputs.currentYear + world.preYears;
+  let assets = inputs.assets;
+  const annualPayment = (inputs.loanMonthly * 12) / 10000;
+  let balance = annualPayment > 0 ? inputs.loanBalance : 0;
+  for (let t = 0; t < world.preYears; t++) {
+    const my = market[world.seq[t]];
+    assets *= 1 + realReturn(my, p.stock, p.bond, p.cash);
+    balance = Math.max(0, balance - annualPayment);
+  }
+  assets = Math.max(0, assets);
+  const li = laborInsuranceSetup(inputs);
+  const flows = emptyFlows();
+  flows.in.assets = assets;
+  if (li.lumpSum > 0) {
+    assets += li.lumpSum;
+    flows.in.laborInsurance += li.lumpSum;
+  }
+  const rent = inputs.home === 'rent' ? (V.spending.rentMonthly * 12) / 10000 : 0;
+  const partner = inputs.family === 'partner' || inputs.family === 'partner_kids';
+  const kids = inputs.family === 'single_kids' || inputs.family === 'partner_kids';
+  const state = {
+    version: 1,
+    seed,
+    inputs: { ...inputs },
+    codename: world.codename,
+    pathNo: world.pathNo,
+    noticeNo: `TW-${retireYear}-${String(world.pathNo).padStart(4, '0')}`,
+    retireYear,
+    age: inputs.retireAge,
+    calendarYear: retireYear,
+    yearIndex: 0,
+    phase: 'running',
+    assets,
+    startAssets: assets,
+    annualSpend: (inputs.monthlySpend * 12) / 10000 + rent,
+    loan: { balance, annualPayment },
+    laborInsurance: { startAge: li.startAge, annual: li.annual, monthly: li.monthly, years: li.years, lumpSum: li.lumpSum },
+    extraIncome: 0,
+    stockShare: p.stock,
+    bondShare: p.bond,
+    cashShare: p.cash,
+    care: null,
+    indices: { wealth: 0, health: V.health.start, happiness: V.happiness.start },
+    family: { partner, kids, partnerAlive: partner },
+    npcs: world.npcs.map((n) => ({ ...n })),
+    flags: {},
+    cooldowns: {},
+    seen: {},
+    grayUsed: {},
+    enjoyCounts: {},
+    timed: [],
+    delayed: [],
+    pending: null,
+    log: [],
+    history: [],
+    decisions: [],
+    legendUsed: false,
+    lastDecisionYearIndex: -1,
+    lastBigYearIndex: -99,
+    moneyOutAge: null,
+    fate: { deathAge: world.deathAge, partnerDeathAge: partner ? world.partnerDeathAge : null },
+    ending: null,
+    flows,
+  };
+  state.flows.out.remaining = assets;
+  state.indices.wealth = wealthScore(state, state.age, 0);
+  return state;
+}
+
+const r3 = (x) => Math.round(x * 1000) / 1000 + 0;
+/** 給機器人用的估計（畫面不要顯示）：確定效果與期望值，錢為萬。 */
+function estimateForBots(o, state, age) {
+  const e = estimateOption(o, state, age);
+  return {
+    sure: { wealth: r3(e.sure.wealth), health: r3(e.sure.health), happiness: r3(e.sure.happiness), portfolio: e.sure.portfolio },
+    expected: { wealth: r3(e.expected.wealth), health: r3(e.expected.health), happiness: r3(e.expected.happiness) },
+  };
+}
+
+/** 事件文字可用的佔位符：{age} {year} {stockPct} {inflationPct} {npc}。 */
+function textVars(state, card, wld) {
+  const n = card.npc ? state.npcs.find((x) => x.id === card.npc) : null;
+  return {
+    age: state.age,
+    year: state.calendarYear,
+    stockPct: wld ? Math.round(Math.abs(wld.stock) * 100) : undefined,
+    inflationPct: wld ? Math.round(wld.inflation * 1000) / 10 : undefined,
+    npc: n ? n.name : undefined,
+  };
+}
+
+function logEntry(state, fields, at = state) {
+  const e = {
+    yearIndex: at.yearIndex,
+    age: at.age,
+    calendarYear: at.calendarYear,
+    kind: fields.kind,
+    text: fields.text,
+    deltas: fields.deltas || { wealth: 0, health: 0, happiness: 0 },
+  };
+  for (const k of ['severity', 'rarity', 'eventId', 'title', 'resultText', 'choice', 'dice', 'marker', 'money']) {
+    if (fields[k] !== undefined && fields[k] !== null) e[k] = fields[k];
+  }
+  state.log.push(e);
+  return e;
+}
+
+const snap = (s) => ({ wealth: s.indices.wealth, health: s.indices.health, happiness: s.indices.happiness });
+const diff = (a, b) => ({ wealth: b.wealth - a.wealth + 0, health: b.health - a.health + 0, happiness: b.happiness - a.happiness + 0 });
+
+function callbackText(lib, cb, delta) {
+  const t = (lib.story && lib.story.callbacks) || {};
+  const n = fmtMoney(delta);
+  const reduced = cb.to.stockShare < cb.from.stockShare;
+  if (reduced) {
+    return delta < 0
+      ? (t.missedRebound || '你錯過了反彈：如果沒換，今年資產會多 {n} 萬。').replace('{n}', n)
+      : (t.avoidedDrop || '你躲過了下跌：換了之後，今年少虧 {n} 萬。').replace('{n}', n);
+  }
+  return delta >= 0
+    ? (t.boughtRight || '加碼押對了：今年因此多賺 {n} 萬。').replace('{n}', n)
+    : (t.boughtWrong || '加碼之後市場不給面子：今年因此少了 {n} 萬。').replace('{n}', n);
+}
+
+/**
+ * @param {{inputs, seed:number, library, market}} opts
+ */
+export function createGame({ inputs, seed, library, market }) {
+  if (!library || !library.pools) throw new Error('createGame: library must come from loadLibrary()');
+  if (!Array.isArray(market) || market.length === 0) throw new Error('createGame: market must come from prepareMarket()');
+  const seedN = Math.floor(Number(seed)) >>> 0;
+  const inp = normalizeInputs(inputs);
+  const world = buildWorld(seedN, inp, library, market);
+  let state = initialState(seedN, inp, library, market, world);
+
+  function finish() {
+    state.ending = computeEnding(state, library);
+    state.phase = 'over';
+    state.pending = null;
+  }
+
+  function setPending(sel, wld) {
+    const { card, source } = sel;
+    const yi = state.yearIndex;
+    state.seen[card.id] = (state.seen[card.id] || 0) + 1;
+    const cd = card.trigger === 'mandatory' ? Math.max(card.cooldown, V.director.mandatoryRepeat) : card.cooldown;
+    if (cd > 0) state.cooldowns[card.id] = yi + cd;
+    if (sel.chainEntry) state.delayed = state.delayed.filter((d) => d !== sel.chainEntry);
+    if (card.rarity === 'legend' || source === 'legend') state.legendUsed = true;
+    if (card.tags.includes('money_low')) state.flags._money_low = true;
+    if (card.tags.includes('partner_loss')) delete state.flags._partner_loss_pending;
+    state.lastDecisionYearIndex = yi;
+    if (card.severity === 'big') state.lastBigYearIndex = yi;
+    if (card.npc) {
+      const n = state.npcs.find((x) => x.id === card.npc);
+      if (n) n.stage += 1;
+    }
+    let marker = null;
+    if (card.rarity === 'legend') marker = 'legend';
+    else if (card.trigger === 'world' && wld.crash && worldCats(card).has('crash')) marker = 'crash';
+    else if (card.trigger === 'world' && wld.boom && worldCats(card).has('boom')) marker = 'boom';
+    state.pending = {
+      eventId: card.id,
+      severity: card.severity,
+      rarity: card.rarity,
+      trigger: card.trigger,
+      source,
+      title: card.title,
+      text: fillTemplate(textFor(card.text, state.age), textVars(state, card, wld)),
+      ...(card.npc ? { npc: card.npc } : {}),
+      ...(marker ? { marker } : {}),
+      yearIndex: yi,
+      age: state.age,
+      calendarYear: state.calendarYear,
+      options: card.options.map((o) => ({
+        id: o.id,
+        label: o.label,
+        hints: optionHints(o, state, state.age),
+        future: optionHasFuture(o, state, state.age),
+        estimate: estimateForBots(o, state, state.age),
+      })),
+    };
+    state.phase = 'decision';
+  }
+
+  function nextYearInternal() {
+    if (state.phase === 'over') return;
+    if (state.phase === 'decision') throw new Error('pending decision');
+    const yi = state.yearIndex;
+    const age = state.age;
+    const my = market[world.seq[world.preYears + yi]];
+    const r = realReturn(my, state.stockShare, state.bondShare, state.cashShare);
+    const stock = stockReturn(my);
+    const wld = worldOf(stock, my.inflation);
+
+    // 1. 市場與現金流
+    const before = snap(state);
+    const inc = incomeFor(state, age, yi);
+    const sp = spendingFor(state, age, yi);
+    let scale = 1;
+    const base = state.assets - sp.total + inc.total;
+    let moneyOutNow = false;
+    let assetsBase;
+    if (base < 0) {
+      scale = sp.total > 0 ? (state.assets + inc.total) / sp.total : 0;
+      state.assets = 0;
+      assetsBase = 0;
+      if (state.moneyOutAge === null) {
+        state.moneyOutAge = age;
+        moneyOutNow = true;
+      }
+    } else {
+      assetsBase = base;
+      const gain = base * r;
+      state.assets = Math.max(0, base + gain);
+      // 市場損益：淨值為正記在 in.market，為負記在 out.marketLoss（桑基圖兩邊加總相等）
+      const net = state.flows.in.market - state.flows.out.marketLoss + gain;
+      state.flows.in.market = Math.max(0, net);
+      state.flows.out.marketLoss = Math.max(0, -net);
+    }
+    const f = state.flows;
+    f.in.laborInsurance += inc.labor;
+    f.in.work += inc.work;
+    f.out.living += sp.living * scale;
+    f.out.medical += sp.medical * scale;
+    f.out.care += sp.care * scale;
+    f.out.loan += sp.loan * scale;
+    state.loan.balance = Math.max(0, state.loan.balance - sp.loan * scale);
+    if (state.laborInsurance.annual > 0 && age === state.laborInsurance.startAge) {
+      logEntry(state, {
+        kind: 'system',
+        text: `勞保年金第一次入帳：每月約 ${String(state.laborInsurance.monthly).replace(/\B(?=(\d{3})+(?!\d))/g, ',')} 元。`,
+        marker: 'labor',
+      });
+    }
+    if (moneyOutNow) {
+      logEntry(state, { kind: 'system', text: '存款歸零了。人生繼續，接下來靠勞保年金過日子。', marker: 'moneyOut' });
+    }
+    // 換股比的回呼
+    for (const d of state.delayed) {
+      if (d.callback && d.atYearIndex === yi && d.callback.kind === 'portfolio') {
+        const rFrom = realReturn(my, d.callback.from.stockShare, d.callback.from.bondShare, d.callback.from.cashShare);
+        const rTo = realReturn(my, d.callback.to.stockShare, d.callback.to.bondShare, d.callback.to.cashShare);
+        const delta = (rTo - rFrom) * assetsBase;
+        logEntry(state, { kind: 'system', text: callbackText(library, d.callback, delta), eventId: d.sourceId || undefined });
+      }
+    }
+    state.delayed = state.delayed.filter((d) => !(d.callback && d.atYearIndex <= yi));
+
+    // 2–3. 健康與幸福
+    updateHealth(state, streamFor(state.seed, 'health', yi), age, yi);
+    updateHappiness(state, yi);
+
+    // 伴侶
+    if (state.family.partner && state.family.partnerAlive && state.fate.partnerDeathAge !== null && age >= state.fate.partnerDeathAge) {
+      state.family.partnerAlive = false;
+      state.flags.partner_passed = true;
+      if (library.pools.partnerLoss.length) state.flags._partner_loss_pending = true;
+      else {
+        const b = snap(state);
+        state.indices.happiness = clampIndex(state.indices.happiness + V.happiness.partnerLoss);
+        logEntry(state, { kind: 'system', text: '這一年，老伴先走了一步。', deltas: diff(b, snap(state)) });
+      }
+    }
+
+    // 6a. 到期的延遲效果
+    const dueEffects = state.delayed.filter((d) => d.effects && d.atYearIndex <= yi);
+    if (dueEffects.length) {
+      state.delayed = state.delayed.filter((d) => !(d.effects && d.atYearIndex <= yi));
+      for (const d of dueEffects) {
+        const card = d.sourceId ? library.byId[d.sourceId] || null : null;
+        const b = snap(state);
+        const ctx = makeCtx(card, yi, age, 1);
+        applyEffects(state, d.effects, ctx);
+        state.indices.wealth = wealthScore(state, age + 1, yi + 1);
+        const text = ctx.notes.length ? ctx.notes.join(' ') : card ? `「${card.title}」的後續。` : '過去的決定有了後續。';
+        logEntry(state, {
+          kind: 'system',
+          text,
+          eventId: card ? card.id : undefined,
+          deltas: diff(b, snap(state)),
+          money: ctx.money ? round1(ctx.money) : undefined,
+        });
+        if (ctx.moneyOutNow) logEntry(state, { kind: 'system', text: '存款歸零了。人生繼續，接下來靠勞保年金過日子。', marker: 'moneyOut' });
+      }
+    }
+
+    // 4. 財富重算
+    state.indices.wealth = wealthScore(state, age + 1, yi + 1);
+
+    // 5–8. 導演
+    pruneChains(state, library, yi);
+    const erng = streamFor(state.seed, 'event', yi);
+    const sel = selectDecision(state, library, yi, wld, erng);
+    if (sel) setPending(sel, wld);
+    const worldDecision = sel && sel.card.trigger === 'world';
+    if (!worldDecision && (wld.crash || wld.boom || wld.inflationHigh)) {
+      const pct = Math.round(stock * 100);
+      const text = wld.crash
+        ? `股市跌了 ${-pct}%。新聞主播的表情比你還難看。`
+        : wld.boom
+          ? `股市漲了 ${pct}%，連菜市場都在聊股票。`
+          : `通膨 ${Math.round(my.inflation * 100)}%，便當又漲價了。`;
+      logEntry(state, { kind: 'world', text, marker: wld.crash ? 'crash' : wld.boom ? 'boom' : undefined });
+    }
+    // 9. 灰字
+    if (!sel) {
+      const g = pickGray(state, library, erng, wld);
+      if (g) {
+        const b = snap(state);
+        if (g.delta) {
+          if (g.delta.happiness) state.indices.happiness = clampIndex(state.indices.happiness + g.delta.happiness);
+          if (g.delta.health) state.indices.health = clampIndex(state.indices.health + g.delta.health);
+        }
+        state.grayUsed[g.id] = (state.grayUsed[g.id] || 0) + 1;
+        logEntry(state, { kind: 'gray', severity: 'gray', text: g.text, deltas: diff(b, snap(state)), eventId: g.id });
+      }
+    }
+    // 過期的限時效果
+    state.timed = state.timed.filter((t) => t.untilYearIndex > yi);
+
+    // 10. history
+    const after = snap(state);
+    state.history.push({
+      yearIndex: yi,
+      age,
+      calendarYear: state.calendarYear,
+      assets: state.assets,
+      wealth: after.wealth,
+      health: after.health,
+      happiness: after.happiness,
+      realReturn: r,
+      stockReturn: stock,
+      inflation: my.inflation,
+      marketYear: my.year,
+      income: inc.total,
+      spending: sp.total * scale,
+      deltas: diff(before, after),
+    });
+    state.flows.out.remaining = state.assets;
+    if (age >= state.fate.deathAge) {
+      if (state.phase !== 'decision') finish();
+      return; // 死亡那年不再往下一年走（有待決定就等選完再結算）
+    }
+    // 然後 age+1、calendarYear+1、yearIndex+1（待決定的 pending 帶著它自己的 yearIndex / age）
+    state.age += 1;
+    state.yearIndex += 1;
+    state.calendarYear += 1;
+  }
+
+  function chooseInternal(optionId) {
+    if (state.phase !== 'decision' || !state.pending) throw new Error('no pending decision');
+    const card = library.byId[state.pending.eventId];
+    const opt = card.options.find((o) => o.id === optionId);
+    if (!opt) throw new Error(`unknown option "${optionId}" for event "${card.id}"`);
+    const p = state.pending;
+    const yi = p.yearIndex;
+    const age = p.age;
+    const at = { yearIndex: yi, age, calendarYear: p.calendarYear };
+    const b = snap(state);
+    const enjoyFactor = card.enjoyTag ? Math.pow(V.happiness.enjoyDecay, state.enjoyCounts[card.enjoyTag] || 0) : 1;
+    const ctx = makeCtx(card, yi, age, enjoyFactor);
+    applyEffects(state, opt.effects, ctx);
+    let dice = null;
+    let diceText = null;
+    if (opt.dice) {
+      const u = streamFor(state.seed, 'dice', yi)();
+      const success = u < opt.dice.p;
+      dice = { p: opt.dice.p, success };
+      const side = success ? opt.dice.success : opt.dice.fail;
+      if (side) {
+        applyEffects(state, side.effects, ctx);
+        diceText = side.text || null;
+      }
+    }
+    if (card.enjoyTag && ctx.happyGain) state.enjoyCounts[card.enjoyTag] = (state.enjoyCounts[card.enjoyTag] || 0) + 1;
+    state.indices.wealth = wealthScore(state, age + 1, yi + 1);
+    const deltas = diff(b, snap(state));
+    const parts = [opt.resultText, diceText, ...ctx.notes].filter(Boolean);
+    if (ctx.money < -0.05) parts.push(`（花了 ${fmtMoney(ctx.money)} 萬）`);
+    else if (ctx.money > 0.05) parts.push(`（多了 ${fmtMoney(ctx.money)} 萬）`);
+    logEntry(state, {
+      kind: 'decision',
+      severity: p.severity,
+      rarity: p.rarity,
+      eventId: p.eventId,
+      title: p.title,
+      text: p.text,
+      resultText: parts.join(' '),
+      choice: { optionId: opt.id, label: opt.label },
+      dice,
+      deltas,
+      marker: ctx.marker || p.marker || null,
+      money: round1(ctx.money),
+    }, at);
+    if (ctx.moneyOutNow) logEntry(state, { kind: 'system', text: '存款歸零了。人生繼續，接下來靠勞保年金過日子。', marker: 'moneyOut' }, at);
+    state.decisions.push({ yearIndex: yi, age, eventId: p.eventId, optionId: opt.id, severity: p.severity, dice });
+    const last = state.history[state.history.length - 1];
+    if (last && last.yearIndex === yi) {
+      const now = snap(state);
+      last.assets = state.assets;
+      last.wealth = now.wealth;
+      last.health = now.health;
+      last.happiness = now.happiness;
+      last.deltas = {
+        wealth: last.deltas.wealth + deltas.wealth,
+        health: last.deltas.health + deltas.health,
+        happiness: last.deltas.happiness + deltas.happiness,
+      };
+    }
+    state.flows.out.remaining = state.assets;
+    state.pending = null;
+    state.phase = 'running';
+    if (age >= state.fate.deathAge) finish();
+  }
+
+  const game = {
+    library,
+    market,
+    seed: seedN,
+    inputs: inp,
+    getState: () => deepCopy(state),
+    nextYear() {
+      nextYearInternal();
+      return deepCopy(state);
+    },
+    choose(optionId) {
+      chooseInternal(optionId);
+      return deepCopy(state);
+    },
+    isOver: () => state.phase === 'over',
+    getRecord: () => ({
+      seed: seedN,
+      inputs: { ...inp },
+      choices: state.decisions.map((d) => ({ yearIndex: d.yearIndex, eventId: d.eventId, optionId: d.optionId })),
+      years: state.history.length,
+    }),
+    /** 內部：不複製的狀態（機器人與批次模擬用，請勿修改）。 */
+    _peek: () => state,
+    _step: nextYearInternal,
+    _choose: chooseInternal,
+    /** 內部：世界的市場年份序列（第 k 個退休年用 market[_world.seq[_world.preYears + k]]）。 */
+    _world: world,
+  };
+  return game;
+}
+
+/**
+ * 依紀錄重播。紀錄的事件和這局對不上就丟 Error。
+ * record.years（選填）：重播到第幾年為止；沒有就一路重播到結局（途中缺選擇會丟錯）。
+ */
+export function replay(record, { library, market }) {
+  const game = createGame({ inputs: record.inputs, seed: record.seed, library, market });
+  const choices = record.choices || [];
+  let k = 0;
+  const target = Number.isInteger(record.years) ? record.years : Infinity;
+  for (let guard = 0; guard < 500; guard++) {
+    const s = game._peek();
+    if (s.phase === 'over') break;
+    if (s.phase === 'decision') {
+      const c = choices[k];
+      if (!c) {
+        if (s.history.length >= target) break;
+        throw new Error(`replay: record has no choice for year ${s.pending.yearIndex} (event "${s.pending.eventId}")`);
+      }
+      if (c.yearIndex !== s.pending.yearIndex || c.eventId !== s.pending.eventId) {
+        throw new Error(`replay: record expects "${c.eventId}" in year ${c.yearIndex}, game has "${s.pending.eventId}" in year ${s.pending.yearIndex}`);
+      }
+      game._choose(c.optionId);
+      k += 1;
+      continue;
+    }
+    if (s.history.length >= target) break;
+    game._step();
+  }
+  if (k < choices.length) throw new Error(`replay: ${choices.length - k} recorded choices were not used`);
+  return game;
+}
+
+/** 同種子、同 inputs，新局。 */
+export function relive(game) {
+  return createGame({ inputs: game.inputs, seed: game.seed, library: game.library, market: game.market });
+}
+
+export { hash32 };

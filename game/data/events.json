@@ -1,0 +1,7219 @@
+{
+  "version": 1,
+  "npcs": [
+    {
+      "id": "ahming",
+      "name": "老同學阿明",
+      "backgrounds": [
+        "capable",
+        "eager",
+        "broke"
+      ]
+    },
+    {
+      "id": "auntie",
+      "name": "鄰居阿姨"
+    },
+    {
+      "id": "chen_breakfast",
+      "name": "早餐店老陳"
+    },
+    {
+      "id": "xiaochen",
+      "name": "理專小陳"
+    },
+    {
+      "id": "meiling",
+      "name": "健走團美玲姐"
+    },
+    {
+      "id": "pet",
+      "name": "毛小孩"
+    }
+  ],
+  "events": [
+    {
+      "id": "ahming_reunion",
+      "title": "老同學阿明約吃飯",
+      "text": {
+        "55": "高中同學阿明傳 LINE：「好久不見！出來吃個飯，我有大事要跟你說。」後面接了三個火焰貼圖。",
+        "65": "老同學阿明打電話來，說上次同學會沒聊夠，約你去吃羊肉爐：「順便跟你講一件事，很重要。」",
+        "75": "阿明打電話來，聲音還是很宏亮：「我們這把年紀，能見面就要見面。我請你吃飯，順便跟你說件事。」"
+      },
+      "severity": "small",
+      "rarity": "common",
+      "trigger": "random",
+      "npc": "ahming",
+      "chainStart": true,
+      "conditions": {
+        "maxAge": 78
+      },
+      "tags": [
+        "friends"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "treat",
+          "label": "我請客，熱炒店包廂直接開",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -0.6
+            },
+            {
+              "type": "npc",
+              "npc": "ahming",
+              "affinity": 1
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 3
+            },
+            {
+              "type": "schedule",
+              "event": "ahming_pitch_capable",
+              "years": 2
+            },
+            {
+              "type": "schedule",
+              "event": "ahming_pitch_eager",
+              "years": 2
+            },
+            {
+              "type": "schedule",
+              "event": "ahming_pitch_broke",
+              "years": 2
+            }
+          ],
+          "resultText": "你們吃掉三盤炒蛤蠣、兩手啤酒，結帳 6 千。阿明說到一半神祕地停下來：「細節下次再跟你講。」"
+        },
+        {
+          "id": "decline",
+          "label": "最近有點忙，改天再約",
+          "effects": [
+            {
+              "type": "npc",
+              "npc": "ahming",
+              "affinity": -1
+            }
+          ],
+          "resultText": "你省下一頓飯錢，那晚在家看了兩集韓劇。阿明回了一個「OK」，後來就比較少找你了。"
+        }
+      ]
+    },
+    {
+      "id": "ahming_pitch_capable",
+      "title": "阿明的穩賺案子",
+      "text": "阿明把手機推到你面前，上面是一間鹹酥雞店的照片：「我要開第二家，缺一個股東。80 萬，三年回本。」他把三年的帳本都帶來了，連九層塔的進價都記得。",
+      "severity": "medium",
+      "rarity": "common",
+      "trigger": "chain",
+      "npc": "ahming",
+      "conditions": {
+        "npcBackground": [
+          "capable"
+        ]
+      },
+      "tags": [
+        "friends",
+        "money"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "invest",
+          "label": "投 80 萬，這把年紀還能當一次老闆",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -80
+            },
+            {
+              "type": "npc",
+              "npc": "ahming",
+              "affinity": 1
+            },
+            {
+              "type": "flag",
+              "flag": "ahming_invested",
+              "value": true
+            },
+            {
+              "type": "schedule",
+              "event": "ahming_old_friends",
+              "years": 5
+            }
+          ],
+          "resultText": "你匯了 80 萬，阿明在 LINE 回了一張「股東大人請受我一拜」的貼圖。",
+          "dice": {
+            "p": 0.65,
+            "success": {
+              "text": "阿明每個月傳營收截圖給你，數字一路往上，還多了一間分店。",
+              "effects": [
+                {
+                  "type": "delayed",
+                  "years": 3,
+                  "effects": [
+                    {
+                      "type": "instant",
+                      "target": "assets",
+                      "amount": 130
+                    },
+                    {
+                      "type": "text",
+                      "text": "阿明的店撐過三年，他把本金和分紅一起轉給你：130 萬。附言：「謝謝你當年相信我。」"
+                    }
+                  ]
+                }
+              ]
+            },
+            "fail": {
+              "text": "第二家店開在捷運出口旁，結果捷運出口改了位置。",
+              "effects": [
+                {
+                  "type": "delayed",
+                  "years": 3,
+                  "effects": [
+                    {
+                      "type": "instant",
+                      "target": "assets",
+                      "amount": 40
+                    },
+                    {
+                      "type": "text",
+                      "text": "店收掉了。阿明把設備賣掉，還你 40 萬，還附了一張手寫的道歉卡。"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "pass",
+          "label": "祝你成功，但我的錢要拿來養老",
+          "effects": [
+            {
+              "type": "npc",
+              "npc": "ahming",
+              "affinity": -1
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -2
+            },
+            {
+              "type": "text",
+              "text": "阿明說沒關係，喝完那杯茶就先走了。"
+            }
+          ],
+          "resultText": "你守住了 80 萬。阿明走的時候拍拍你的肩膀，你有一點點不確定自己做得對不對。"
+        },
+        {
+          "id": "dinner",
+          "label": "錢不投，但開幕那天我包紅包、請吃飯",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -1
+            },
+            {
+              "type": "npc",
+              "npc": "ahming",
+              "affinity": 1
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 3
+            },
+            {
+              "type": "schedule",
+              "event": "ahming_old_friends",
+              "years": 4
+            }
+          ],
+          "resultText": "你包了一個 6,600 的開幕紅包，又請他吃了一頓熱炒，總共大約 1 萬。阿明說：「你這朋友我交定了。」"
+        }
+      ]
+    },
+    {
+      "id": "ahming_pitch_eager",
+      "title": "阿明的穩賺案子",
+      "text": "阿明把手機推到你面前，上面是一間鹹酥雞店的照片：「我要開第二家，缺一個股東。80 萬，三年回本。」他說他看了四十支開店影片，筆記抄滿一整本，眼睛亮得像剛退休的你。",
+      "severity": "medium",
+      "rarity": "common",
+      "trigger": "chain",
+      "npc": "ahming",
+      "conditions": {
+        "npcBackground": [
+          "eager"
+        ]
+      },
+      "tags": [
+        "friends",
+        "money"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "invest",
+          "label": "投 80 萬，這把年紀還能當一次老闆",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -80
+            },
+            {
+              "type": "npc",
+              "npc": "ahming",
+              "affinity": 1
+            },
+            {
+              "type": "flag",
+              "flag": "ahming_invested",
+              "value": true
+            },
+            {
+              "type": "schedule",
+              "event": "ahming_old_friends",
+              "years": 5
+            }
+          ],
+          "resultText": "你匯了 80 萬，阿明在 LINE 回了一張「股東大人請受我一拜」的貼圖。",
+          "dice": {
+            "p": 0.3,
+            "success": {
+              "text": "新店意外紅了，網紅來拍了一支影片，排隊排到隔壁巷子。",
+              "effects": [
+                {
+                  "type": "delayed",
+                  "years": 3,
+                  "effects": [
+                    {
+                      "type": "instant",
+                      "target": "assets",
+                      "amount": 100
+                    },
+                    {
+                      "type": "text",
+                      "text": "阿明的店上了軌道，他分三次把 100 萬轉給你，說剩下的二十萬用一輩子的鹹酥雞還。"
+                    }
+                  ]
+                }
+              ]
+            },
+            "fail": {
+              "text": "開幕第一個月，阿明才發現房租比營業額還高。",
+              "effects": [
+                {
+                  "type": "delayed",
+                  "years": 3,
+                  "effects": [
+                    {
+                      "type": "instant",
+                      "target": "assets",
+                      "amount": 10
+                    },
+                    {
+                      "type": "text",
+                      "text": "店撐了一年就收了。阿明把能賣的都賣了，還你 10 萬。他說對不起，你說沒關係，你發現自己是真心的。"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "pass",
+          "label": "祝你成功，但我的錢要拿來養老",
+          "effects": [
+            {
+              "type": "npc",
+              "npc": "ahming",
+              "affinity": -1
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -2
+            },
+            {
+              "type": "text",
+              "text": "阿明說沒關係，喝完那杯茶就先走了。"
+            }
+          ],
+          "resultText": "你守住了 80 萬。阿明走的時候拍拍你的肩膀，你有一點點不確定自己做得對不對。"
+        },
+        {
+          "id": "dinner",
+          "label": "錢不投，但開幕那天我包紅包、請吃飯",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -1
+            },
+            {
+              "type": "npc",
+              "npc": "ahming",
+              "affinity": 1
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 3
+            },
+            {
+              "type": "schedule",
+              "event": "ahming_old_friends",
+              "years": 4
+            }
+          ],
+          "resultText": "你包了一個 6,600 的開幕紅包，又請他吃了一頓熱炒，總共大約 1 萬。阿明說：「你這朋友我交定了。」"
+        }
+      ]
+    },
+    {
+      "id": "ahming_pitch_broke",
+      "title": "阿明的穩賺案子",
+      "text": "阿明把手機推到你面前，上面是一間鹹酥雞店的照片：「我要開第二家，缺一個股東。80 萬，三年回本。」他講得很快，帳單來的時候，他的眼神飄走了一下。",
+      "severity": "medium",
+      "rarity": "common",
+      "trigger": "chain",
+      "npc": "ahming",
+      "conditions": {
+        "npcBackground": [
+          "broke"
+        ]
+      },
+      "tags": [
+        "friends",
+        "money"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "invest",
+          "label": "投 80 萬，這把年紀還能當一次老闆",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -80
+            },
+            {
+              "type": "npc",
+              "npc": "ahming",
+              "affinity": 1
+            },
+            {
+              "type": "flag",
+              "flag": "ahming_invested",
+              "value": true
+            },
+            {
+              "type": "schedule",
+              "event": "ahming_old_friends",
+              "years": 5
+            }
+          ],
+          "resultText": "你匯了 80 萬，阿明在 LINE 回了一張「股東大人請受我一拜」的貼圖。",
+          "dice": {
+            "p": 0.1,
+            "success": {
+              "text": "阿明說到做到，每個月都傳一張進貨單給你看。",
+              "effects": [
+                {
+                  "type": "delayed",
+                  "years": 3,
+                  "effects": [
+                    {
+                      "type": "instant",
+                      "target": "assets",
+                      "amount": 80
+                    },
+                    {
+                      "type": "text",
+                      "text": "阿明把 80 萬一分不少地還你。他說那幾年是他這輩子最拚的時候。"
+                    }
+                  ]
+                }
+              ]
+            },
+            "fail": {
+              "text": "阿明的 LINE 頭貼換成一碗鹹酥雞，然後就很少更新了。",
+              "effects": [
+                {
+                  "type": "npc",
+                  "npc": "ahming",
+                  "affinity": -1
+                },
+                {
+                  "type": "delayed",
+                  "years": 2,
+                  "effects": [
+                    {
+                      "type": "text",
+                      "text": "你從別的同學那裡聽說，那筆錢先拿去還了阿明之前欠的債。店，其實一直沒有開。"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "pass",
+          "label": "祝你成功，但我的錢要拿來養老",
+          "effects": [
+            {
+              "type": "npc",
+              "npc": "ahming",
+              "affinity": -1
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -2
+            },
+            {
+              "type": "text",
+              "text": "阿明說沒關係，喝完那杯茶就先走了。"
+            }
+          ],
+          "resultText": "你守住了 80 萬。阿明走的時候拍拍你的肩膀，你有一點點不確定自己做得對不對。"
+        },
+        {
+          "id": "dinner",
+          "label": "錢不投，但開幕那天我包紅包、請吃飯",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -1
+            },
+            {
+              "type": "npc",
+              "npc": "ahming",
+              "affinity": 1
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 3
+            },
+            {
+              "type": "schedule",
+              "event": "ahming_old_friends",
+              "years": 4
+            },
+            {
+              "type": "delayed",
+              "years": 3,
+              "effects": [
+                {
+                  "type": "text",
+                  "text": "後來阿明告訴你，那天他其實是想開口借錢。看到你那麼認真地祝他開幕，他就說不出口了。他現在在大樓當管理員，過得還可以。"
+                }
+              ]
+            }
+          ],
+          "resultText": "你包了一個 6,600 的開幕紅包，又請他吃了一頓熱炒，總共大約 1 萬。阿明說：「你這朋友我交定了。」"
+        }
+      ]
+    },
+    {
+      "id": "ahming_old_friends",
+      "title": "阿明約你去釣魚",
+      "text": {
+        "55": "阿明買了一支新釣竿，約你週六去基隆港邊：「什麼都不用帶，帶你的人就好。」",
+        "75": "阿明打電話來，聲音比以前慢了一點：「要不要去河堤坐坐？不釣魚也可以，看人家釣。」"
+      },
+      "severity": "small",
+      "rarity": "common",
+      "trigger": "chain",
+      "npc": "ahming",
+      "conditions": {
+        "npcAffinity": {
+          "min": 0
+        }
+      },
+      "tags": [
+        "friends",
+        "enjoy"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "go",
+          "label": "去，釣不到魚也要釣到回憶",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -0.2
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 4
+            },
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": 1
+            },
+            {
+              "type": "npc",
+              "npc": "ahming",
+              "affinity": 1
+            },
+            {
+              "type": "flag",
+              "flag": "fished_with_ahming",
+              "value": true
+            },
+            {
+              "type": "schedule",
+              "event": "ahming_hospital",
+              "years": 6
+            }
+          ],
+          "resultText": "你們一整個下午只釣到一條比手指還小的魚，放回去了。阿明說這是你們這輩子最有默契的一次。"
+        },
+        {
+          "id": "video",
+          "label": "改視訊就好，腰最近不太聽話",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 1
+            }
+          ],
+          "resultText": "你們視訊了四十分鐘，有三十分鐘在看彼此家的天花板。"
+        }
+      ]
+    },
+    {
+      "id": "ahming_hospital",
+      "title": "阿明住院了",
+      "text": "阿明的太太傳訊息給你：「他這幾天住院，一直說想見你，不用帶東西。」你看著那則訊息，看了很久。",
+      "severity": "small",
+      "rarity": "common",
+      "trigger": "chain",
+      "npc": "ahming",
+      "conditions": {
+        "npcAffinity": {
+          "min": 1
+        }
+      },
+      "tags": [
+        "friends"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "visit",
+          "label": "去醫院，陪他坐一個下午",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -0.1
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 1
+            },
+            {
+              "type": "npc",
+              "npc": "ahming",
+              "affinity": 1
+            },
+            {
+              "type": "flag",
+              "flag": "visited_ahming",
+              "value": true
+            }
+          ],
+          "resultText": "你們在病房裡聊高中時翹課去吃的那攤冰。走的時候，阿明說：「下次換我去看你，我請客。」"
+        },
+        {
+          "id": "card",
+          "label": "寄一籃水果和一張卡片",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -0.2
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -1
+            }
+          ],
+          "resultText": "你寫了很久，最後卡片上只有一句：「快點好起來，我們還要去釣魚。」阿明的太太說，他把卡片放在枕頭旁邊。"
+        }
+      ]
+    },
+    {
+      "id": "auntie_guava",
+      "title": "鄰居阿姨的芭樂",
+      "text": {
+        "55": "隔壁阿姨提著一大袋芭樂按電鈴：「我女兒從燕巢寄來的，太多了啦，你拿去！」袋子裡大概有二十顆。",
+        "75": "隔壁阿姨又提了一袋芭樂來，這次她特別挑軟一點的：「這個比較好咬。」"
+      },
+      "severity": "small",
+      "rarity": "common",
+      "trigger": "random",
+      "npc": "auntie",
+      "chainStart": true,
+      "tags": [
+        "neighbors"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "accept",
+          "label": "收下，隔天回送一盒鳳梨酥",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -0.1
+            },
+            {
+              "type": "npc",
+              "npc": "auntie",
+              "affinity": 1
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 3
+            },
+            {
+              "type": "schedule",
+              "event": "auntie_groupbuy",
+              "years": 2
+            }
+          ],
+          "resultText": "你回送了一盒鳳梨酥，阿姨又回送了一袋芭樂。你開始擔心這會沒完沒了，但嘴角是上揚的。"
+        },
+        {
+          "id": "few",
+          "label": "只拿兩顆，剩下的請她分給別人",
+          "effects": [
+            {
+              "type": "schedule",
+              "event": "auntie_groupbuy",
+              "years": 3
+            }
+          ],
+          "resultText": "阿姨說你很客氣，轉身把芭樂分給了整條巷子。那個禮拜，整條巷子都在吃芭樂。"
+        }
+      ]
+    },
+    {
+      "id": "auntie_groupbuy",
+      "title": "阿姨的團購群組",
+      "text": "阿姨把你加進「幸福巷健康團購」群組，第一則訊息是一張綠色長輩圖，配一句：「這罐葉黃素我吃了眼睛都亮了！一箱 12 罐有優惠喔！」",
+      "severity": "medium",
+      "rarity": "common",
+      "trigger": "chain",
+      "npc": "auntie",
+      "tags": [
+        "neighbors"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "box",
+          "label": "買一箱，阿姨的面子比葉黃素重要",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -2.4
+            },
+            {
+              "type": "npc",
+              "npc": "auntie",
+              "affinity": 1
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 2
+            },
+            {
+              "type": "flag",
+              "flag": "lutein_box",
+              "value": true
+            },
+            {
+              "type": "schedule",
+              "event": "auntie_trip",
+              "years": 2
+            }
+          ],
+          "resultText": "你買了一箱 12 罐，花了 2 萬 4。吃到第三罐你就忘了吃，剩下九罐成了你家的裝潢。"
+        },
+        {
+          "id": "one",
+          "label": "先買一罐試試，有效再說",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -0.25
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 1
+            },
+            {
+              "type": "text",
+              "text": "之後阿姨每次見到你都問你吃得怎樣，你們多了很多話題。"
+            },
+            {
+              "type": "schedule",
+              "event": "auntie_trip",
+              "years": 2
+            }
+          ],
+          "resultText": "你買了一罐，2,500 元。眼睛沒有更亮，但你和阿姨在電梯裡的對話變長了。"
+        },
+        {
+          "id": "hide",
+          "label": "已讀不回，再裝不在家",
+          "effects": [
+            {
+              "type": "npc",
+              "npc": "auntie",
+              "affinity": -1
+            }
+          ],
+          "resultText": "你把群組設成靜音，按電鈴的時候你關掉了電視。",
+          "dice": {
+            "p": 0.4,
+            "success": {
+              "text": "阿姨從窗外看到你在客廳看電視，兩個人隔著玻璃尷尬地揮手。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": -3
+                }
+              ]
+            },
+            "fail": {
+              "text": "阿姨以為你出國了，還好心幫你收了兩天的報紙。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": -1
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "auntie_trip",
+      "title": "社區一日遊",
+      "text": "阿姨報名了里民活動中心的一日遊：早上拜拜、中午吃合菜，下午參觀一場「健康講座」。她幫你也留了一個位子，599 元含便當。",
+      "severity": "small",
+      "rarity": "common",
+      "trigger": "chain",
+      "npc": "auntie",
+      "tags": [
+        "neighbors",
+        "enjoy"
+      ],
+      "enjoyTag": "outing",
+      "source": "narrative",
+      "options": [
+        {
+          "id": "go",
+          "label": "去，遊覽車上的卡拉 OK 等我",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -0.1
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 4
+            },
+            {
+              "type": "npc",
+              "npc": "auntie",
+              "affinity": 1
+            },
+            {
+              "type": "flag",
+              "flag": "auntie_trip_went",
+              "value": true
+            }
+          ],
+          "resultText": "你在遊覽車上唱了一首老歌，全車拍手。健康講座推銷的磁力床墊，你和阿姨互相拉著，都忍住沒買。"
+        },
+        {
+          "id": "skip",
+          "label": "這次先不了，幫我拜一下",
+          "effects": [
+            {
+              "type": "text",
+              "text": "阿姨回來帶了一個平安符給你，說已經幫你跟神明說好了。"
+            }
+          ],
+          "resultText": "你在家睡了一個午覺。傍晚門把上掛著一個平安符和一盒麻糬。"
+        }
+      ]
+    },
+    {
+      "id": "auntie_watch",
+      "title": "兩天沒看到你出門",
+      "text": {
+        "55": "那陣子你身體不太舒服，兩天沒出門。第三天早上門鈴響了，是隔壁阿姨：「我看你的報紙都沒收，就過來看看。」她手上拎著一鍋雞湯。",
+        "85": "你已經兩天沒下樓了。第三天早上，門鈴響得很輕。是阿姨，她說：「我看你家的燈一直沒開，有點擔心。」她手上的雞湯還在冒煙。"
+      },
+      "severity": "small",
+      "rarity": "uncommon",
+      "trigger": "threshold",
+      "npc": "auntie",
+      "once": true,
+      "conditions": {
+        "max": {
+          "health": 35
+        },
+        "npcAffinity": {
+          "min": 1
+        }
+      },
+      "tags": [
+        "neighbors",
+        "rescue",
+        "health"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "clinic",
+          "label": "讓阿姨陪你去診所",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": 2
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 4
+            },
+            {
+              "type": "npc",
+              "npc": "auntie",
+              "affinity": 1
+            },
+            {
+              "type": "flag",
+              "flag": "auntie_helped",
+              "value": true
+            }
+          ],
+          "resultText": "阿姨幫你叫了計程車，在診所陪你等了一個小時。醫生說還好來得早。回到家，雞湯還是溫的。"
+        },
+        {
+          "id": "call",
+          "label": "謝謝她，請她幫忙聯絡你信任的人",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": 1
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 3
+            },
+            {
+              "type": "flag",
+              "flag": "auntie_helped",
+              "value": true
+            }
+          ],
+          "resultText": "阿姨幫你打了電話，一直待到有人來才回家。你第一次覺得，隔壁住著一個人，是一件很重要的事。"
+        }
+      ]
+    },
+    {
+      "id": "chen_first",
+      "title": "早餐店老陳記得你",
+      "text": {
+        "55": "退休第一個月，你每天早上都去巷口早餐店。第五天，老陳一看到你就喊：「蘿蔔糕加蛋、大冰奶，對吧？」你覺得被這個世界記住了。",
+        "75": "你搬到新的社區，巷口有一家早餐店。老闆老陳第三天就記住你的點餐：「溫豆漿少糖，蛋餅不要太焦，對吧？」"
+      },
+      "severity": "small",
+      "rarity": "common",
+      "trigger": "random",
+      "npc": "chen_breakfast",
+      "chainStart": true,
+      "tags": [
+        "neighbors"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "regular",
+          "label": "從此天天報到，這是我的退休打卡",
+          "effects": [
+            {
+              "type": "ongoing",
+              "target": "annualSpend",
+              "amount": 1.5
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 4
+            },
+            {
+              "type": "npc",
+              "npc": "chen_breakfast",
+              "affinity": 1
+            },
+            {
+              "type": "schedule",
+              "event": "chen_help",
+              "years": 2
+            }
+          ],
+          "resultText": "你成了早餐店的固定班底，每年多花大約 1 萬 5。你也多了一群每天見面、但不知道彼此名字的朋友。"
+        },
+        {
+          "id": "home",
+          "label": "還是在家煮燕麥，省錢又健康",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": 1
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -1
+            },
+            {
+              "type": "schedule",
+              "event": "chen_help",
+              "years": 3
+            }
+          ],
+          "resultText": "你在家煮了燕麥。第三天，你開始想念蘿蔔糕煎得焦焦的那一邊。"
+        }
+      ]
+    },
+    {
+      "id": "chen_help",
+      "title": "老陳的店缺人手",
+      "text": "老陳的太太腰閃到，店裡忙不過來。他有點不好意思地問你：「週末早上能不能來幫忙煎個蛋？我算你時薪。」",
+      "severity": "small",
+      "rarity": "common",
+      "trigger": "chain",
+      "npc": "chen_breakfast",
+      "tags": [
+        "neighbors",
+        "work"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "help",
+          "label": "穿上圍裙，退休人也能上早班",
+          "effects": [
+            {
+              "type": "timed",
+              "target": "extraIncome",
+              "amount": 3,
+              "years": 3
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 4
+            },
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": -1
+            },
+            {
+              "type": "npc",
+              "npc": "chen_breakfast",
+              "affinity": 1
+            },
+            {
+              "type": "schedule",
+              "event": "chen_closing",
+              "years": 3
+            }
+          ],
+          "resultText": "你週末煎了三年的蛋，每年多賺大約 3 萬。熟客開始以為你是老闆的親戚。"
+        },
+        {
+          "id": "post",
+          "label": "我幫你在社區群組貼徵人啟事",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 1
+            },
+            {
+              "type": "schedule",
+              "event": "chen_closing",
+              "years": 4
+            }
+          ],
+          "resultText": "你寫的徵人文案被轉傳了 40 次，來了一個很會笑的大學生。老陳送你一個月的免費豆漿。"
+        }
+      ]
+    },
+    {
+      "id": "chen_closing",
+      "title": "老陳要收店了",
+      "text": "早餐店門口貼了一張紅紙：「本店經營 32 年，月底結束營業，感謝大家。」老陳說手會抖了，煎台太燙。他兒子想接，但要重新裝潢，還差一點錢。",
+      "severity": "medium",
+      "rarity": "common",
+      "trigger": "chain",
+      "npc": "chen_breakfast",
+      "tags": [
+        "neighbors",
+        "money"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "invest",
+          "label": "出 30 萬讓他兒子接手，蘿蔔糕不能失傳",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -30
+            },
+            {
+              "type": "npc",
+              "npc": "chen_breakfast",
+              "affinity": 1
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 5
+            },
+            {
+              "type": "schedule",
+              "event": "chen_postcard",
+              "years": 4
+            }
+          ],
+          "resultText": "你拿出 30 萬。老陳握著你的手很久，什麼都沒說。",
+          "dice": {
+            "p": 0.5,
+            "success": {
+              "text": "新店開幕，招牌寫著「老陳二代」，假日排到巷口。",
+              "effects": [
+                {
+                  "type": "delayed",
+                  "years": 3,
+                  "effects": [
+                    {
+                      "type": "instant",
+                      "target": "assets",
+                      "amount": 35
+                    },
+                    {
+                      "type": "text",
+                      "text": "老陳的兒子把 30 萬還你，還多包了一個 5 萬的紅包：「我爸說一定要。」"
+                    }
+                  ]
+                }
+              ]
+            },
+            "fail": {
+              "text": "新店改賣早午餐，蘿蔔糕變成一份 180 元。",
+              "effects": [
+                {
+                  "type": "delayed",
+                  "years": 4,
+                  "effects": [
+                    {
+                      "type": "instant",
+                      "target": "assets",
+                      "amount": 15
+                    },
+                    {
+                      "type": "text",
+                      "text": "店撐了一陣子還是收了。老陳的兒子分幾次還了你 15 萬，每次都附一條吐司。"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "party",
+          "label": "辦一場最後一天的告別早餐，全巷子一起來",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -1
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 7
+            },
+            {
+              "type": "flag",
+              "flag": "chen_farewell",
+              "value": true
+            },
+            {
+              "type": "schedule",
+              "event": "chen_postcard",
+              "years": 4
+            }
+          ],
+          "resultText": "你花 1 萬包下最後一天的早餐，全巷子來了六十幾個人。老陳一邊煎蛋一邊哭，蛋還是煎得很漂亮。"
+        },
+        {
+          "id": "recipe",
+          "label": "請他把蘿蔔糕的做法教給你",
+          "effects": [
+            {
+              "type": "flag",
+              "flag": "chen_recipe",
+              "value": true
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 3
+            },
+            {
+              "type": "ongoing",
+              "target": "annualSpend",
+              "amount": -0.5
+            },
+            {
+              "type": "npc",
+              "npc": "chen_breakfast",
+              "affinity": 1
+            },
+            {
+              "type": "schedule",
+              "event": "chen_postcard",
+              "years": 4
+            }
+          ],
+          "resultText": "老陳教了你三個早上。你的第一塊蘿蔔糕散成一盤，第十塊終於有樣子了。從此你在家吃早餐，一年省下大約 5 千。"
+        }
+      ]
+    },
+    {
+      "id": "chen_postcard",
+      "title": "老陳的明信片",
+      "text": "你收到一張從花蓮寄來的明信片，字很大：「退休後才知道，原來早上可以不用四點起床。你也要好好吃早餐。——老陳」",
+      "severity": "small",
+      "rarity": "common",
+      "trigger": "chain",
+      "npc": "chen_breakfast",
+      "tags": [
+        "neighbors",
+        "travel"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "visit",
+          "label": "搭火車去花蓮看他",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -1.5
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 5
+            },
+            {
+              "type": "npc",
+              "npc": "chen_breakfast",
+              "affinity": 1
+            },
+            {
+              "type": "flag",
+              "flag": "visited_chen",
+              "value": true
+            }
+          ],
+          "resultText": "你花了 1 萬 5，在花蓮跟老陳坐了一整個早上。他嫌人家的蛋餅沒有他煎的好，但他很開心不用自己煎。"
+        },
+        {
+          "id": "write",
+          "label": "回一張明信片，附上你家早餐的照片",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 2
+            }
+          ],
+          "resultText": "你寄出明信片。三週後他回了一張：「看起來不錯，下次火大一點。」"
+        }
+      ]
+    },
+    {
+      "id": "xc_product",
+      "title": "理專小陳的新商品",
+      "text": "理專小陳約你喝咖啡，帶來一份三十頁的說明書：「這張投資型保單每年配息，又有保障，很適合退休族。」咖啡是他請的。",
+      "severity": "medium",
+      "rarity": "common",
+      "trigger": "random",
+      "npc": "xiaochen",
+      "chainStart": true,
+      "conditions": {
+        "min": {
+          "wealth": 60
+        }
+      },
+      "tags": [
+        "money",
+        "invest"
+      ],
+      "source": "scenario",
+      "options": [
+        {
+          "id": "buy",
+          "label": "照單全收，放一部分資產進去",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assetsPct",
+              "amount": -0.01
+            },
+            {
+              "type": "flag",
+              "flag": "xc_policy",
+              "value": true
+            },
+            {
+              "type": "npc",
+              "npc": "xiaochen",
+              "affinity": 1
+            },
+            {
+              "type": "schedule",
+              "event": "xc_disclosure",
+              "years": 3
+            },
+            {
+              "type": "schedule",
+              "event": "xc_farewell",
+              "years": 3
+            }
+          ],
+          "resultText": "你簽了十一個名字、蓋了七個章，前收費用大約是資產的 1%。小陳說：「放心，我會幫你顧好。」",
+          "dice": {
+            "p": 0.5,
+            "success": {
+              "text": "配息每季準時入帳，你每次看到都覺得自己很會理財。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": 2
+                }
+              ]
+            },
+            "fail": {
+              "text": "一年後你才發現，配息裡有一部分是從你自己的本金配回來的。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "assetsPct",
+                  "amount": -0.02
+                },
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": -3
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "listen",
+          "label": "只聽不買，咖啡謝謝",
+          "effects": [
+            {
+              "type": "text",
+              "text": "小陳沒有不開心，還說下次有適合的再跟你說。"
+            },
+            {
+              "type": "schedule",
+              "event": "xc_farewell",
+              "years": 3
+            }
+          ],
+          "resultText": "你聽完三十頁，只記得咖啡很好喝。"
+        },
+        {
+          "id": "switch",
+          "label": "我要換一家只賣指數基金的銀行",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -0.1
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 1
+            },
+            {
+              "type": "npc",
+              "npc": "xiaochen",
+              "affinity": -1
+            }
+          ],
+          "resultText": "你把帳戶轉走，手續費 1 千元。小陳傳了一句「祝您一切順利。」，句號打得很用力。"
+        }
+      ]
+    },
+    {
+      "id": "xc_disclosure",
+      "title": "小陳要離職了",
+      "text": "小陳傳 LINE 說他下個月要離職。最後一次見面，他沒有推銷，反而把你的保單攤開：「這張每年內扣的費用大概 2%，前六年解約要付解約費用。我覺得你應該知道。」",
+      "severity": "small",
+      "rarity": "common",
+      "trigger": "chain",
+      "npc": "xiaochen",
+      "conditions": {
+        "flags": [
+          "xc_policy"
+        ]
+      },
+      "tags": [
+        "money"
+      ],
+      "source": "scenario",
+      "options": [
+        {
+          "id": "surrender",
+          "label": "照他說的算清楚，該解約就解約",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assetsPct",
+              "amount": -0.01
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 2
+            },
+            {
+              "type": "npc",
+              "npc": "xiaochen",
+              "affinity": 1
+            },
+            {
+              "type": "flag",
+              "flag": "xc_surrendered",
+              "value": true
+            },
+            {
+              "type": "schedule",
+              "event": "xc_cafe",
+              "years": 4
+            }
+          ],
+          "resultText": "你付了大約資產 1% 的解約費用，換回一個自己看得懂的帳戶。小陳說，這是他入行以來最有成就感的一次。"
+        },
+        {
+          "id": "keep",
+          "label": "繼續放著，反正費用已經付了",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -1
+            },
+            {
+              "type": "text",
+              "text": "之後每年對帳單寄來，你都會想起小陳那天認真的表情。"
+            },
+            {
+              "type": "schedule",
+              "event": "xc_cafe",
+              "years": 4
+            }
+          ],
+          "resultText": "你把那張表收進抽屜。內扣的費用照扣，但你至少知道它在那裡了。"
+        }
+      ]
+    },
+    {
+      "id": "xc_farewell",
+      "title": "小陳的告別",
+      "text": "小陳傳 LINE 說他下個月要離職。他把你在銀行的每一筆帳戶、費用和規定整理成一張表寄給你：「不管以後誰幫你服務，這張表你留著。」",
+      "severity": "small",
+      "rarity": "common",
+      "trigger": "chain",
+      "npc": "xiaochen",
+      "conditions": {
+        "notFlags": [
+          "xc_policy"
+        ]
+      },
+      "tags": [
+        "money"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "gift",
+          "label": "送他一盒鳳梨酥，祝他順利",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -0.1
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 1
+            },
+            {
+              "type": "npc",
+              "npc": "xiaochen",
+              "affinity": 1
+            },
+            {
+              "type": "schedule",
+              "event": "xc_cafe",
+              "years": 4
+            }
+          ],
+          "resultText": "小陳收下鳳梨酥，說這是他當理專七年，第一次有客戶送他東西。"
+        },
+        {
+          "id": "thanks",
+          "label": "回一句謝謝，把表存進雲端",
+          "effects": [
+            {
+              "type": "schedule",
+              "event": "xc_cafe",
+              "years": 4
+            }
+          ],
+          "resultText": "你把那張表存了三個地方。後來幾年，你的帳戶一直很清楚。"
+        }
+      ]
+    },
+    {
+      "id": "xc_cafe",
+      "title": "小陳開了咖啡店",
+      "text": "小陳離開銀行後開了一間小咖啡店，招牌下面一行小字：「本店只賣咖啡，不賣保單。」他傳了開幕照給你。",
+      "severity": "small",
+      "rarity": "common",
+      "trigger": "chain",
+      "npc": "xiaochen",
+      "conditions": {
+        "npcAffinity": {
+          "min": 0
+        }
+      },
+      "tags": [
+        "friends"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "visit",
+          "label": "去捧場，順便坐一個下午",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -0.3
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 3
+            },
+            {
+              "type": "npc",
+              "npc": "xiaochen",
+              "affinity": 1
+            },
+            {
+              "type": "flag",
+              "flag": "xc_cafe_regular",
+              "value": true
+            }
+          ],
+          "resultText": "你點了一杯手沖，花了 220 元，坐了一下午。小陳說現在每天睡得比以前好。"
+        },
+        {
+          "id": "refer",
+          "label": "在同學群組幫他宣傳",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 1
+            }
+          ],
+          "resultText": "你的同學去了十幾個人，每個人都問小陳有沒有推薦的基金。他一律推薦拿鐵。"
+        }
+      ]
+    },
+    {
+      "id": "ml_invite",
+      "title": "健走團的美玲姐",
+      "text": "公園裡有一群人每天早上六點健走，帶頭的美玲姐嗓門很大：「新來的嗎？明天一起來！不用買裝備，穿拖鞋也行……啊不行，拖鞋不行。」",
+      "severity": "small",
+      "rarity": "common",
+      "trigger": "random",
+      "npc": "meiling",
+      "chainStart": true,
+      "conditions": {
+        "maxAge": 76,
+        "min": {
+          "health": 40
+        }
+      },
+      "tags": [
+        "friends",
+        "health"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "join",
+          "label": "加入，早上六點的公園也是一種社群",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": 2
+            },
+            {
+              "type": "timed",
+              "target": "healthPerYear",
+              "amount": 0.5,
+              "years": 4
+            },
+            {
+              "type": "npc",
+              "npc": "meiling",
+              "affinity": 1
+            },
+            {
+              "type": "flag",
+              "flag": "joined_walking",
+              "value": true
+            },
+            {
+              "type": "schedule",
+              "event": "ml_roundtrip",
+              "years": 2
+            }
+          ],
+          "resultText": "你走了一個月，膝蓋先抗議，後來就習慣了。美玲姐說你是今年最有毅力的新人。"
+        },
+        {
+          "id": "sleep",
+          "label": "我退休就是為了不要六點起床",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 2
+            }
+          ],
+          "resultText": "你翻個身繼續睡。偶爾在陽台聽到健走團經過，口號聲越來越遠。"
+        }
+      ]
+    },
+    {
+      "id": "ml_roundtrip",
+      "title": "環島邀請",
+      "text": "美玲姐揪健走團的人騎腳踏車環島，十二天，有保母車跟著：「我們這個年紀，再不去，膝蓋就不讓我們去了。」",
+      "severity": "medium",
+      "rarity": "common",
+      "trigger": "chain",
+      "npc": "meiling",
+      "conditions": {
+        "min": {
+          "health": 45
+        }
+      },
+      "tags": [
+        "friends",
+        "travel",
+        "enjoy"
+      ],
+      "enjoyTag": "travel",
+      "source": "narrative",
+      "options": [
+        {
+          "id": "go",
+          "label": "現在就去，膝蓋我會跟它好好談",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -5
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 8
+            },
+            {
+              "type": "npc",
+              "npc": "meiling",
+              "affinity": 1
+            },
+            {
+              "type": "flag",
+              "flag": "did_roundtrip",
+              "value": true
+            },
+            {
+              "type": "schedule",
+              "event": "ml_lastwalk",
+              "years": 5
+            }
+          ],
+          "resultText": "你花了 5 萬，騎完一圈台灣。終點拍照的時候，美玲姐比你還激動。",
+          "dice": {
+            "p": 0.2,
+            "success": {
+              "text": "第七天在南迴扭到腳，最後兩天坐保母車。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "health",
+                  "amount": -3
+                }
+              ]
+            },
+            "fail": {
+              "text": "十二天騎完，你的小腿比年輕時還結實。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "health",
+                  "amount": 2
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "later",
+          "label": "存兩年再去，到時候裝備比較好",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -1
+            },
+            {
+              "type": "flag",
+              "flag": "trip_postponed",
+              "value": true
+            },
+            {
+              "type": "schedule",
+              "event": "ml_trip_later",
+              "years": 2
+            },
+            {
+              "type": "schedule",
+              "event": "ml_lastwalk",
+              "years": 5
+            }
+          ],
+          "resultText": "你說兩年後一定去。美玲姐說：「好，我幫你記著。」那次他們出發的照片，你一張一張點了讚。"
+        },
+        {
+          "id": "support",
+          "label": "我不騎，但我幫大家排行程、訂民宿",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -0.5
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 4
+            },
+            {
+              "type": "npc",
+              "npc": "meiling",
+              "affinity": 1
+            },
+            {
+              "type": "schedule",
+              "event": "ml_lastwalk",
+              "years": 5
+            }
+          ],
+          "resultText": "你做了一份 18 頁的行程表，連每個休息站廁所的評價都有。大家說你是這趟的靈魂人物。"
+        }
+      ]
+    },
+    {
+      "id": "ml_trip_later",
+      "title": "兩年後的環島",
+      "text": "兩年過去了，美玲姐真的記得：「今年要不要一起去？這次人少一點，但我們都還在。」",
+      "severity": "small",
+      "rarity": "common",
+      "trigger": "chain",
+      "npc": "meiling",
+      "conditions": {
+        "min": {
+          "health": 50
+        }
+      },
+      "tags": [
+        "friends",
+        "travel",
+        "enjoy"
+      ],
+      "enjoyTag": "travel",
+      "source": "narrative",
+      "options": [
+        {
+          "id": "go",
+          "label": "這次說到做到",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -5
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 5
+            },
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": -1
+            },
+            {
+              "type": "flag",
+              "flag": "did_roundtrip",
+              "value": true
+            }
+          ],
+          "resultText": "你花了 5 萬，終於騎完了。比兩年前慢一點，但看到的海是一樣藍的。"
+        },
+        {
+          "id": "skip",
+          "label": "再看看吧，最近體力不太穩",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -2
+            },
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": 1
+            }
+          ],
+          "resultText": "美玲姐說沒關係。後來那趟，他們傳了很多照片到群組，有一張是大家在終點比了一個空位給你。"
+        }
+      ]
+    },
+    {
+      "id": "ml_lastwalk",
+      "title": "美玲姐的最後一次健走",
+      "text": "美玲姐要搬去台中跟女兒住了。最後一天早上，大家照樣六點集合，她把那支用了十年的哨子拿出來。",
+      "severity": "small",
+      "rarity": "common",
+      "trigger": "chain",
+      "npc": "meiling",
+      "tags": [
+        "friends"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "leader",
+          "label": "接下哨子，明天開始換你喊口號",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 4
+            },
+            {
+              "type": "timed",
+              "target": "healthPerYear",
+              "amount": 0.5,
+              "years": 3
+            },
+            {
+              "type": "flag",
+              "flag": "walking_leader",
+              "value": true
+            }
+          ],
+          "resultText": "第一天你喊口號喊到破音，大家笑成一團。從此健走團叫你「小美玲」。"
+        },
+        {
+          "id": "farewell",
+          "label": "幫她辦歡送會，大家拍一張合照",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -0.3
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 2
+            },
+            {
+              "type": "npc",
+              "npc": "meiling",
+              "affinity": 1
+            }
+          ],
+          "resultText": "你們在公園涼亭吃了蛋糕。合照裡每個人都穿螢光背心，像一群要去指揮交通的人。"
+        }
+      ]
+    },
+    {
+      "id": "pet_adopt",
+      "title": "樓下的小橘貓",
+      "text": "社區樓下多了一隻小橘貓，每天在你家門口等。管理員說牠沒有主人，已經在這裡三天了。",
+      "severity": "small",
+      "rarity": "common",
+      "trigger": "random",
+      "npc": "pet",
+      "chainStart": true,
+      "conditions": {
+        "maxAge": 80
+      },
+      "tags": [
+        "pet"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "adopt",
+          "label": "帶回家，從此你是貓奴",
+          "effects": [
+            {
+              "type": "ongoing",
+              "target": "annualSpend",
+              "amount": 2.4
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 5
+            },
+            {
+              "type": "npc",
+              "npc": "pet",
+              "affinity": 1
+            },
+            {
+              "type": "flag",
+              "flag": "has_pet",
+              "value": true
+            },
+            {
+              "type": "schedule",
+              "event": "pet_vet",
+              "years": 4
+            }
+          ],
+          "resultText": "你買了貓砂、飼料和貓抓板，之後每年大約多花 2 萬 4。牠第一晚就睡在你的拖鞋上。"
+        },
+        {
+          "id": "foster",
+          "label": "先幫牠找一個好人家",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -0.3
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 1
+            },
+            {
+              "type": "npcLeave",
+              "npc": "pet"
+            }
+          ],
+          "resultText": "你帶牠去結紮、打疫苗，花了 3 千，在社區群組幫牠找家。一對年輕夫妻接走了牠，之後每個月都傳照片給你。"
+        }
+      ]
+    },
+    {
+      "id": "pet_vet",
+      "title": "毛小孩生病了",
+      "text": "毛小孩這幾天不太吃東西，獸醫說腎臟指數偏高，有幾種照顧方式可以選。牠窩在你腳邊，你一句話也說不出來。",
+      "severity": "medium",
+      "rarity": "common",
+      "trigger": "chain",
+      "npc": "pet",
+      "conditions": {
+        "flags": [
+          "has_pet"
+        ]
+      },
+      "tags": [
+        "pet"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "treat",
+          "label": "做完整的治療，該做的檢查都做",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -8
+            },
+            {
+              "type": "npc",
+              "npc": "pet",
+              "affinity": 1
+            },
+            {
+              "type": "schedule",
+              "event": "pet_old",
+              "years": 3
+            }
+          ],
+          "resultText": "你花了 8 萬多。記帳本上那一欄，你寫了「值得」。",
+          "dice": {
+            "p": 0.7,
+            "success": {
+              "text": "牠慢慢恢復了，又開始在半夜跑酷。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": 6
+                }
+              ]
+            },
+            "fail": {
+              "text": "治療很辛苦，牠瘦了一圈，但還在你身邊。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": -4
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "meds",
+          "label": "先吃藥控制，在家照顧",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -1.5
+            },
+            {
+              "type": "ongoing",
+              "target": "annualSpend",
+              "amount": 0.6
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -2
+            },
+            {
+              "type": "schedule",
+              "event": "pet_old",
+              "years": 3
+            }
+          ],
+          "resultText": "你花了 1 萬 5 看診，之後每年藥費大約 6 千。你每天早晚餵藥，牠每次都用很委屈的眼神看你。"
+        },
+        {
+          "id": "comfort",
+          "label": "不做積極治療，讓牠舒服地過",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -0.3
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -5
+            },
+            {
+              "type": "text",
+              "text": "你把牠的窩搬到陽台曬得到太陽的地方。"
+            },
+            {
+              "type": "schedule",
+              "event": "pet_old",
+              "years": 2
+            }
+          ],
+          "resultText": "你只花了 3 千買止痛藥和罐頭。牠還是每天睡在你的拖鞋上。"
+        }
+      ]
+    },
+    {
+      "id": "pet_old",
+      "title": "你們都慢下來了",
+      "text": "毛小孩老了，跳不上沙發，走路變慢。你也是。你們現在散步的速度剛好一樣。",
+      "severity": "small",
+      "rarity": "common",
+      "trigger": "chain",
+      "npc": "pet",
+      "tags": [
+        "pet"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "walk",
+          "label": "每天陪牠在巷子慢慢走一圈",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": 1
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 2
+            },
+            {
+              "type": "schedule",
+              "event": "pet_goodbye",
+              "years": 3
+            }
+          ],
+          "resultText": "你們每天在巷子走一圈，大概二十分鐘。鄰居說你們兩個走路的樣子一模一樣。"
+        },
+        {
+          "id": "stroller",
+          "label": "買一台寵物推車，換你推牠",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -0.6
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 3
+            },
+            {
+              "type": "schedule",
+              "event": "pet_goodbye",
+              "years": 3
+            }
+          ],
+          "resultText": "你花 6 千買了推車。路人以為裡面是嬰兒，探頭一看，是一隻很有尊嚴的老貓。"
+        }
+      ]
+    },
+    {
+      "id": "pet_goodbye",
+      "title": "牠走了",
+      "text": "一個很普通的下午，毛小孩在牠最喜歡的位子睡著了，就沒有再醒來。",
+      "severity": "small",
+      "rarity": "common",
+      "trigger": "chain",
+      "npc": "pet",
+      "tags": [
+        "pet"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "keep",
+          "label": "把牠的碗洗乾淨，收進櫃子",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -4
+            },
+            {
+              "type": "flag",
+              "flag": "pet_memory",
+              "value": true
+            },
+            {
+              "type": "ongoing",
+              "target": "annualSpend",
+              "amount": -2.4
+            }
+          ],
+          "resultText": "你把碗收好，拖鞋還放在原來的位置。有好幾個早上，你還是會先倒一點飼料。"
+        },
+        {
+          "id": "again",
+          "label": "去收容所，帶另一個孩子回家",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -0.5
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -2
+            },
+            {
+              "type": "flag",
+              "flag": "pet_memory",
+              "value": true
+            },
+            {
+              "type": "flag",
+              "flag": "second_pet",
+              "value": true
+            }
+          ],
+          "resultText": "你在收容所待了一下午，帶回一隻很老、很安靜的狗。你說，牠也需要一個慢慢走的同伴。"
+        }
+      ]
+    },
+    {
+      "id": "market_crash",
+      "title": "股市大跌",
+      "text": {
+        "55": "新聞台跑馬燈一整天都是綠色的數字，主播的表情比你還難看。你打開證券 App，關掉，又打開。",
+        "75": "電視上的財經專家說這是「百年一遇」，你記得這句話你已經聽過三次了。你把證券 App 打開，看了很久。"
+      },
+      "severity": "big",
+      "rarity": "common",
+      "trigger": "world",
+      "conditions": {
+        "world": {
+          "stockBelow": -0.2
+        }
+      },
+      "cooldown": 4,
+      "tags": [
+        "crash",
+        "market"
+      ],
+      "source": "history",
+      "options": [
+        {
+          "id": "cut",
+          "label": "娛樂費全面停權：串流退訂，KTV 從此是傳說",
+          "effects": [
+            {
+              "type": "timed",
+              "target": "annualSpendPct",
+              "amount": -0.1,
+              "years": 3
+            },
+            {
+              "type": "flag",
+              "flag": "cut_spending",
+              "value": true
+            }
+          ],
+          "resultText": "你把每年開銷砍掉一成，連續三年。第一個月，你發現自己記得每一齣第四台重播的劇情。",
+          "dice": {
+            "p": 0.3,
+            "success": {
+              "text": "你連續三個月沒出門吃飯，開始跟冰箱說話。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": -10
+                }
+              ]
+            },
+            "fail": {
+              "text": "你發現在家煮火鍋看重播，其實也挺好的。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": -1
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "travel",
+          "label": "人生只有一次，照樣去北海道吃螃蟹",
+          "effects": [
+            {
+              "type": "timed",
+              "target": "annualSpendPct",
+              "amount": 0.35,
+              "years": 1
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 12
+            },
+            {
+              "type": "flag",
+              "flag": "crash_trip",
+              "value": true
+            }
+          ],
+          "resultText": "這一年的開銷多了三成五，大約二十萬，全花在北海道。站在雪地裡，你決定今年不再打開證券 App。",
+          "dice": {
+            "p": 0.25,
+            "success": {
+              "text": "螃蟹吃太多，回國後痛風發作，拐了兩個禮拜。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "health",
+                  "amount": -5
+                }
+              ]
+            },
+            "fail": {
+              "text": "你在函館吃了三隻螃蟹，回來量體重胖了兩公斤，其他都很好。",
+              "effects": []
+            }
+          }
+        },
+        {
+          "id": "deposit",
+          "label": "把股票砍到剩兩成，其他換定存，從此晚上睡得著",
+          "effects": [
+            {
+              "type": "portfolio",
+              "stockShare": 0.2,
+              "callback": true
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 5
+            },
+            {
+              "type": "flag",
+              "flag": "moved_to_deposit",
+              "value": true
+            }
+          ],
+          "resultText": "你把股票砍到剩兩成。那天晚上你睡了八個小時。這樣做划不划算，明年的市場會告訴你。"
+        }
+      ]
+    },
+    {
+      "id": "market_boom",
+      "title": "AI 狂潮",
+      "text": "所有新聞都在講 AI，連菜市場的豬肉攤老闆都在討論晶片股的財報。你的對帳單數字漂亮得不太真實。",
+      "severity": "big",
+      "rarity": "uncommon",
+      "trigger": "world",
+      "once": true,
+      "conditions": {
+        "world": {
+          "stockAbove": 0.25
+        }
+      },
+      "tags": [
+        "boom",
+        "market"
+      ],
+      "source": "history",
+      "options": [
+        {
+          "id": "allin",
+          "label": "加碼上車，股票拉到九成",
+          "effects": [
+            {
+              "type": "portfolio",
+              "stockShare": 0.9,
+              "callback": true
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 3
+            },
+            {
+              "type": "flag",
+              "flag": "boom_allin",
+              "value": true
+            }
+          ],
+          "resultText": "你把股票拉到九成。之後每天早上第一件事是看盤，第二件事才是刷牙。"
+        },
+        {
+          "id": "profit",
+          "label": "獲利了結，股票降到三成，賺到的花一點",
+          "effects": [
+            {
+              "type": "portfolio",
+              "stockShare": 0.3,
+              "callback": true
+            },
+            {
+              "type": "timed",
+              "target": "annualSpendPct",
+              "amount": 0.1,
+              "years": 1
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 5
+            }
+          ],
+          "resultText": "你把股票降到三成，這一年多花了一成開銷，大約 5 萬，請全家吃了好幾頓好的。賣得早不早，明年就知道。"
+        },
+        {
+          "id": "ignore",
+          "label": "裝沒看到，照原本的配置",
+          "effects": [
+            {
+              "type": "text",
+              "text": "你把證券 App 移到手機最後一頁，跟計算機放在一起。"
+            }
+          ],
+          "resultText": "你什麼都沒動。朋友問你賺多少，你說不知道，是真的不知道。"
+        }
+      ],
+      "cooldown": 12
+    },
+    {
+      "id": "tsmc_party",
+      "title": "護國神山行情",
+      "text": "台股創新高，連巷口的計程車司機都在聊護國神山。你的積極組合今年漂亮到你想把對帳單裱框。",
+      "severity": "small",
+      "rarity": "uncommon",
+      "trigger": "world",
+      "conditions": {
+        "portfolio": [
+          "aggressive"
+        ],
+        "world": {
+          "stockAbove": 0.25
+        }
+      },
+      "tags": [
+        "boom",
+        "market",
+        "enjoy"
+      ],
+      "source": "history",
+      "options": [
+        {
+          "id": "feast",
+          "label": "請全家去吃一頓好的，慶祝一下",
+          "effects": [
+            {
+              "type": "timed",
+              "target": "annualSpendPct",
+              "amount": 0.04,
+              "years": 1
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 4
+            }
+          ],
+          "resultText": "這一年多花了大約 2 萬，請大家吃合菜。席間有人問你明牌，你說：「我只買一籃子，不買明牌。」"
+        },
+        {
+          "id": "calm",
+          "label": "不動聲色，繼續過日子",
+          "effects": [
+            {
+              "type": "text",
+              "text": "你把對帳單收進抽屜，跟去年那張跌很多的放在一起。"
+            }
+          ],
+          "resultText": "你什麼都沒說。只有你自己知道，今天走路的步伐輕了一點。"
+        }
+      ],
+      "cooldown": 8
+    },
+    {
+      "id": "inflation_hit",
+      "title": "便當變貴了",
+      "text": "巷口的便當從 100 元漲到 130 元，老闆說菜價、油價、房租什麼都漲。你開始懷念以前的物價，也開始懷念以前的自己。",
+      "severity": "medium",
+      "rarity": "uncommon",
+      "trigger": "world",
+      "conditions": {
+        "world": {
+          "inflationAbove": 0.05
+        }
+      },
+      "tags": [
+        "inflation",
+        "market"
+      ],
+      "source": "history",
+      "options": [
+        {
+          "id": "cook",
+          "label": "開始自己煮，順便練廚藝",
+          "effects": [
+            {
+              "type": "ongoing",
+              "target": "annualSpendPct",
+              "amount": -0.05
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -2
+            },
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": 1
+            },
+            {
+              "type": "flag",
+              "flag": "cooks_at_home",
+              "value": true
+            }
+          ],
+          "resultText": "你每年的開銷省了 5%。第一道菜是番茄炒蛋，第二道菜也是番茄炒蛋。"
+        },
+        {
+          "id": "same",
+          "label": "該吃就吃，不然存錢要幹嘛",
+          "effects": [
+            {
+              "type": "text",
+              "text": "物價已經算在你的開銷裡了，你決定不再多想。"
+            }
+          ],
+          "resultText": "你照樣吃你的排骨便當。老闆多給你一顆滷蛋，說是熟客價。"
+        },
+        {
+          "id": "share",
+          "label": "跟鄰居合買，一箱一箱買菜",
+          "effects": [
+            {
+              "type": "ongoing",
+              "target": "annualSpendPct",
+              "amount": -0.03
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 1
+            }
+          ],
+          "resultText": "你每年的開銷省了 3%。你們成立了「巷口合買團」，群組比家族群組還熱鬧。"
+        }
+      ],
+      "cooldown": 8
+    },
+    {
+      "id": "care_needed",
+      "title": "需要照顧了",
+      "text": "你發現自己爬樓梯比爬玉山還喘，洗澡、出門都開始需要有人在旁邊。醫生說，該好好安排照顧的事了。",
+      "severity": "big",
+      "rarity": "common",
+      "trigger": "mandatory",
+      "conditions": {
+        "kids": true,
+        "care": false
+      },
+      "once": true,
+      "tags": [
+        "care",
+        "health"
+      ],
+      "source": "calibrated",
+      "options": [
+        {
+          "id": "aide",
+          "label": "請一位看護，她比親戚還常來看你",
+          "effects": [
+            {
+              "type": "care",
+              "mode": "aide"
+            },
+            {
+              "type": "timed",
+              "target": "healthDecayMult",
+              "amount": 0.5,
+              "years": 5
+            }
+          ],
+          "resultText": "你請了一位看護，每年照顧費用大約 36 萬（有保險會少一些）。她每天幫你量血壓，順便跟你一起看八點檔。",
+          "dice": {
+            "p": 0.2,
+            "success": {
+              "text": "你們追同一齣劇追到哭，她變成你最懂你的人。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": 10
+                }
+              ]
+            },
+            "fail": {
+              "text": "你們相處得客客氣氣，日子規律地往前走。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": -2
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "facility",
+          "label": "住進安養中心，每天早上被叫去做體操",
+          "effects": [
+            {
+              "type": "care",
+              "mode": "facility"
+            },
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": 5
+            }
+          ],
+          "resultText": "你住進安養中心，每年費用大約 42 萬（有保險會少一些）。每天早上九點，有人用麥克風叫大家做體操。",
+          "dice": {
+            "p": 0.4,
+            "success": {
+              "text": "你在中心交到一群牌友，下午的麻將桌從來沒有缺過人。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": 15
+                }
+              ]
+            },
+            "fail": {
+              "text": "你很想家，常常坐在窗邊看外面的車。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": -10
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "family",
+          "label": "交給孩子，反正他們小時候你也這樣照顧過",
+          "effects": [
+            {
+              "type": "care",
+              "mode": "family"
+            },
+            {
+              "type": "text",
+              "text": "孩子們排了一張輪班表，貼在冰箱上。"
+            }
+          ],
+          "resultText": "你沒有多花照顧費用，孩子們輪流來照顧你。",
+          "dice": {
+            "p": 0.4,
+            "success": {
+              "text": "週末孫子也來幫忙，家裡比以前熱鬧，你覺得這是另一種天倫之樂。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": 10
+                }
+              ]
+            },
+            "fail": {
+              "text": "孩子們很努力，但每個人都很累。你看在眼裡，常常說「我自己可以」。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": -20
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "care_needed_partner",
+      "title": "需要照顧了",
+      "text": "你發現自己爬樓梯比爬玉山還喘，洗澡、出門都開始需要有人在旁邊。醫生說，該好好安排照顧的事了。",
+      "severity": "big",
+      "rarity": "common",
+      "trigger": "mandatory",
+      "conditions": {
+        "kids": false,
+        "partner": true,
+        "care": false
+      },
+      "once": true,
+      "tags": [
+        "care",
+        "health"
+      ],
+      "source": "calibrated",
+      "options": [
+        {
+          "id": "aide",
+          "label": "請一位看護，她比親戚還常來看你",
+          "effects": [
+            {
+              "type": "care",
+              "mode": "aide"
+            },
+            {
+              "type": "timed",
+              "target": "healthDecayMult",
+              "amount": 0.5,
+              "years": 5
+            }
+          ],
+          "resultText": "你請了一位看護，每年照顧費用大約 36 萬（有保險會少一些）。她每天幫你量血壓，順便跟你一起看八點檔。",
+          "dice": {
+            "p": 0.2,
+            "success": {
+              "text": "你們追同一齣劇追到哭，她變成你最懂你的人。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": 10
+                }
+              ]
+            },
+            "fail": {
+              "text": "你們相處得客客氣氣，日子規律地往前走。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": -2
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "facility",
+          "label": "住進安養中心，每天早上被叫去做體操",
+          "effects": [
+            {
+              "type": "care",
+              "mode": "facility"
+            },
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": 5
+            }
+          ],
+          "resultText": "你住進安養中心，每年費用大約 42 萬（有保險會少一些）。每天早上九點，有人用麥克風叫大家做體操。",
+          "dice": {
+            "p": 0.4,
+            "success": {
+              "text": "你在中心交到一群牌友，下午的麻將桌從來沒有缺過人。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": 15
+                }
+              ]
+            },
+            "fail": {
+              "text": "你很想家，常常坐在窗邊看外面的車。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": -10
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "family",
+          "label": "讓另一半照顧，再請居家服務每週來幾次",
+          "effects": [
+            {
+              "type": "care",
+              "mode": "family"
+            },
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -3
+            },
+            {
+              "type": "text",
+              "text": "長照 2.0 的居家服務員每週來三次，幫忙洗澡和復健。"
+            }
+          ],
+          "resultText": "你們申請了長照 2.0 的居家服務，自付一年大約 3 萬，其他由另一半照顧。",
+          "dice": {
+            "p": 0.5,
+            "success": {
+              "text": "你們每天傍晚一起在陽台坐一下，你覺得這段日子很靠近。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": 10
+                }
+              ]
+            },
+            "fail": {
+              "text": "另一半也上了年紀，照顧得很吃力。你們都沒說出口，但都知道。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": -15
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "care_needed_solo",
+      "title": "需要照顧了",
+      "text": "你發現自己爬樓梯比爬玉山還喘，洗澡、出門都開始需要有人在旁邊。醫生說，該好好安排照顧的事了。",
+      "severity": "big",
+      "rarity": "common",
+      "trigger": "mandatory",
+      "conditions": {
+        "kids": false,
+        "partner": false,
+        "care": false
+      },
+      "once": true,
+      "tags": [
+        "care",
+        "health"
+      ],
+      "source": "calibrated",
+      "options": [
+        {
+          "id": "aide",
+          "label": "請一位看護，她比親戚還常來看你",
+          "effects": [
+            {
+              "type": "care",
+              "mode": "aide"
+            },
+            {
+              "type": "timed",
+              "target": "healthDecayMult",
+              "amount": 0.5,
+              "years": 5
+            }
+          ],
+          "resultText": "你請了一位看護，每年照顧費用大約 36 萬（有保險會少一些）。她每天幫你量血壓，順便跟你一起看八點檔。",
+          "dice": {
+            "p": 0.2,
+            "success": {
+              "text": "你們追同一齣劇追到哭，她變成你最懂你的人。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": 10
+                }
+              ]
+            },
+            "fail": {
+              "text": "你們相處得客客氣氣，日子規律地往前走。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": -2
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "facility",
+          "label": "住進安養中心，每天早上被叫去做體操",
+          "effects": [
+            {
+              "type": "care",
+              "mode": "facility"
+            },
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": 5
+            }
+          ],
+          "resultText": "你住進安養中心，每年費用大約 42 萬（有保險會少一些）。每天早上九點，有人用麥克風叫大家做體操。",
+          "dice": {
+            "p": 0.4,
+            "success": {
+              "text": "你在中心交到一群牌友，下午的麻將桌從來沒有缺過人。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": 15
+                }
+              ]
+            },
+            "fail": {
+              "text": "你很想家，常常坐在窗邊看外面的車。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": -10
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "family",
+          "label": "申請長照服務，再請老朋友和鄰居輪流照應",
+          "effects": [
+            {
+              "type": "care",
+              "mode": "family"
+            },
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -3
+            },
+            {
+              "type": "text",
+              "text": "長照 2.0 的居家服務員每週來三次，老朋友在群組裡排了探望表。"
+            }
+          ],
+          "resultText": "你申請了長照 2.0 的居家服務，自付一年大約 3 萬，其餘時間靠朋友和鄰居照應。",
+          "dice": {
+            "p": 0.5,
+            "success": {
+              "text": "朋友們來得比你想的勤，有人帶菜、有人帶棋盤。你發現自己從來不是一個人。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": 10
+                }
+              ]
+            },
+            "fail": {
+              "text": "大家都有自己的日子要過，有些晚上特別安靜。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": -12
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "money_low_own",
+      "title": "資產見底",
+      "text": "你的存摺開始比你的皺紋還薄。照現在的花法，錢撐不了幾年了。",
+      "severity": "big",
+      "rarity": "common",
+      "trigger": "mandatory",
+      "conditions": {
+        "home": "own"
+      },
+      "once": true,
+      "tags": [
+        "money_low",
+        "money"
+      ],
+      "source": "calibrated",
+      "options": [
+        {
+          "id": "downsize",
+          "label": "搬去小房子，掃地時間少一半",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": 300
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -5
+            },
+            {
+              "type": "flag",
+              "flag": "moved_small_house",
+              "value": true
+            }
+          ],
+          "resultText": "你把房子換成一間有電梯的小公寓，差價大約 300 萬存回帳戶。搬家那天，你在舊家門口站了很久。",
+          "dice": {
+            "p": 0.3,
+            "success": {
+              "text": "新鄰居很好聊，搬來第一週就送了你一盤水餃。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": 10
+                }
+              ]
+            },
+            "fail": {
+              "text": "新家很方便，只是你偶爾會走錯回舊家的路。",
+              "effects": []
+            }
+          }
+        },
+        {
+          "id": "cut",
+          "label": "開銷砍到只剩便當和電費",
+          "effects": [
+            {
+              "type": "ongoing",
+              "target": "annualSpendPct",
+              "amount": -0.25
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -15
+            },
+            {
+              "type": "flag",
+              "flag": "cut_spending",
+              "value": true
+            }
+          ],
+          "resultText": "你每年的開銷砍掉四分之一。你開始知道每一家便當店的價錢，也開始拒絕大部分的邀約。",
+          "dice": {
+            "p": 0.25,
+            "success": {
+              "text": "吃得太省，體檢時醫生說你營養不良。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "health",
+                  "amount": -10
+                }
+              ]
+            },
+            "fail": {
+              "text": "你學會了用很少的錢把日子過得很整齊。",
+              "effects": []
+            }
+          }
+        },
+        {
+          "id": "work",
+          "label": "重出江湖，去超商打工",
+          "effects": [
+            {
+              "type": "timed",
+              "target": "extraIncome",
+              "amount": 20,
+              "years": 5
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 5
+            }
+          ],
+          "resultText": "你在超商排白天的班，接下來五年每年多賺大約 20 萬。你學會了繳費、寄貨和微波便當的所有按鈕。",
+          "dice": {
+            "p": 0.4,
+            "success": {
+              "text": "站了兩年櫃台，你的腰先抗議了。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "health",
+                  "amount": -8
+                }
+              ]
+            },
+            "fail": {
+              "text": "你撐得住，還成了常客口中「很會聊天的那位」。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": 3
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "money_low_rent",
+      "title": "資產見底",
+      "text": "你的存摺開始比你的皺紋還薄。照現在的花法，錢撐不了幾年了，房租是每個月最先扣掉的那一筆。",
+      "severity": "big",
+      "rarity": "common",
+      "trigger": "mandatory",
+      "conditions": {
+        "home": "rent"
+      },
+      "once": true,
+      "tags": [
+        "money_low",
+        "money"
+      ],
+      "source": "calibrated",
+      "options": [
+        {
+          "id": "move",
+          "label": "搬到房租便宜一點的地方",
+          "effects": [
+            {
+              "type": "ongoing",
+              "target": "annualSpend",
+              "amount": -6
+            },
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -2
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -6
+            },
+            {
+              "type": "flag",
+              "flag": "moved_cheaper",
+              "value": true
+            }
+          ],
+          "resultText": "你搬到郊區一間小套房，搬家花了 2 萬，之後每年房租少 6 萬。窗外看得到山。",
+          "dice": {
+            "p": 0.3,
+            "success": {
+              "text": "新社區的里長很熱心，第一週就幫你報名了共餐。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": 8
+                }
+              ]
+            },
+            "fail": {
+              "text": "離老朋友遠了，你們從每週見面變成每月一次。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": -3
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "cut",
+          "label": "開銷砍到只剩便當和電費",
+          "effects": [
+            {
+              "type": "ongoing",
+              "target": "annualSpendPct",
+              "amount": -0.25
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -15
+            },
+            {
+              "type": "flag",
+              "flag": "cut_spending",
+              "value": true
+            }
+          ],
+          "resultText": "你每年的開銷砍掉四分之一。你開始知道每一家便當店的價錢，也開始拒絕大部分的邀約。",
+          "dice": {
+            "p": 0.25,
+            "success": {
+              "text": "吃得太省，體檢時醫生說你營養不良。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "health",
+                  "amount": -10
+                }
+              ]
+            },
+            "fail": {
+              "text": "你學會了用很少的錢把日子過得很整齊。",
+              "effects": []
+            }
+          }
+        },
+        {
+          "id": "work",
+          "label": "重出江湖，去超商打工",
+          "effects": [
+            {
+              "type": "timed",
+              "target": "extraIncome",
+              "amount": 20,
+              "years": 5
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 5
+            }
+          ],
+          "resultText": "你在超商排白天的班，接下來五年每年多賺大約 20 萬。你學會了繳費、寄貨和微波便當的所有按鈕。",
+          "dice": {
+            "p": 0.4,
+            "success": {
+              "text": "站了兩年櫃台，你的腰先抗議了。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "health",
+                  "amount": -8
+                }
+              ]
+            },
+            "fail": {
+              "text": "你撐得住，還成了常客口中「很會聊天的那位」。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": 3
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "th_wealth_30",
+      "title": "一張一張對發票",
+      "text": "你開始把發票一張一張對完，連 200 元的也不放過。你也開始注意到，帳戶的數字比以前少了。",
+      "severity": "small",
+      "rarity": "common",
+      "trigger": "threshold",
+      "once": true,
+      "conditions": {
+        "max": {
+          "wealth": 30
+        }
+      },
+      "tags": [
+        "money"
+      ],
+      "source": "calibrated",
+      "options": [
+        {
+          "id": "budget",
+          "label": "開始認真記帳，每一筆都寫",
+          "effects": [
+            {
+              "type": "ongoing",
+              "target": "annualSpendPct",
+              "amount": -0.03
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -2
+            },
+            {
+              "type": "flag",
+              "flag": "keeps_budget",
+              "value": true
+            }
+          ],
+          "resultText": "你買了一本記帳本，每年開銷省下大約 3%。第一個月，你發現自己花最多錢的是飲料。"
+        },
+        {
+          "id": "relax",
+          "label": "該對的對，該過的日子照過",
+          "effects": [],
+          "resultText": "你對中了兩張 200 元，拿去買了一碗豆花。"
+        }
+      ]
+    },
+    {
+      "id": "th_wealth_100",
+      "title": "理專的禮盒",
+      "text": "你的理專開始過年送你禮盒。禮盒裡的烏魚子，比你的手掌還大。",
+      "severity": "small",
+      "rarity": "common",
+      "trigger": "threshold",
+      "once": true,
+      "conditions": {
+        "min": {
+          "wealth": 100
+        }
+      },
+      "tags": [
+        "money"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "keep",
+          "label": "收下，回送一張手寫賀年卡",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 2
+            }
+          ],
+          "resultText": "你烤了烏魚子配蘿蔔片，吃完覺得自己很富有，雖然你本來就是。"
+        },
+        {
+          "id": "fee",
+          "label": "請他把禮盒換成降低手續費",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": 0.5
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 1
+            }
+          ],
+          "resultText": "理專愣了三秒，然後真的幫你把手續費談低了，一年省下大約 5 千。你很得意，烏魚子沒了。"
+        }
+      ]
+    },
+    {
+      "id": "th_health_40",
+      "title": "28 格的藥盒",
+      "text": "你的藥盒從 7 格換成 28 格，早、中、晚、睡前，一格都不能少。看醫生的花費也變多了。",
+      "severity": "small",
+      "rarity": "common",
+      "trigger": "threshold",
+      "once": true,
+      "conditions": {
+        "max": {
+          "health": 40
+        }
+      },
+      "tags": [
+        "health"
+      ],
+      "source": "calibrated",
+      "options": [
+        {
+          "id": "pharmacist",
+          "label": "請藥師幫你整理，看有沒有重複的藥",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -0.1
+            },
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": 2
+            }
+          ],
+          "resultText": "藥師幫你挑出兩種重複的藥，你付了一點掛號費。藥師還說：「您很配合喔，這樣吃比較安全。」"
+        },
+        {
+          "id": "alarm",
+          "label": "自己設手機鬧鐘，準時吃",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": 1
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 1
+            }
+          ],
+          "resultText": "你設了四個鬧鐘，每一個都叫「吃藥了」。有一次在公車上響了，全車的人都低頭看自己的手機。"
+        }
+      ]
+    },
+    {
+      "id": "th_happy_30",
+      "title": "跟電視講話",
+      "text": "你開始跟電視講話。電視沒有回答。",
+      "severity": "small",
+      "rarity": "common",
+      "trigger": "threshold",
+      "once": true,
+      "conditions": {
+        "max": {
+          "happiness": 30
+        }
+      },
+      "tags": [
+        "bad"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "call",
+          "label": "打電話給一個很久沒聯絡的朋友",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 4
+            }
+          ],
+          "resultText": "電話響了五聲，對方接起來的第一句話是：「你終於打來了。」"
+        },
+        {
+          "id": "center",
+          "label": "去社區關懷據點坐坐",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 3
+            },
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": 1
+            }
+          ],
+          "resultText": "據點的志工泡了一杯熱茶給你，下午有人教大家摺紙。你摺了一隻很醜的鶴，帶回家放在電視上。"
+        }
+      ]
+    },
+    {
+      "id": "th_happy_80",
+      "title": "你的秘訣",
+      "text": "鄰居在電梯裡問你：「你是不是有什麼秘訣？怎麼每天都笑嘻嘻的。」",
+      "severity": "small",
+      "rarity": "common",
+      "trigger": "threshold",
+      "once": true,
+      "conditions": {
+        "min": {
+          "happiness": 75
+        }
+      },
+      "tags": [
+        "enjoy"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "share",
+          "label": "分享秘訣：每天早上出門走一圈",
+          "effects": [
+            {
+              "type": "timed",
+              "target": "healthPerYear",
+              "amount": 1,
+              "years": 2
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 1
+            }
+          ],
+          "resultText": "你們約好明天一起去走。結果他起得比你還早，在樓下等你。"
+        },
+        {
+          "id": "mystery",
+          "label": "神祕地笑一笑，說是祖傳的",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 3
+            }
+          ],
+          "resultText": "隔天整棟樓都在傳你有一個祖傳秘方。你決定讓這個傳說繼續下去。"
+        }
+      ]
+    },
+    {
+      "id": "th_all_low",
+      "title": "這一年",
+      "text": "這一年過得很慢。",
+      "severity": "small",
+      "rarity": "common",
+      "trigger": "threshold",
+      "once": true,
+      "conditions": {
+        "max": {
+          "wealth": 30,
+          "health": 30,
+          "happiness": 30
+        }
+      },
+      "tags": [
+        "rescue"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "call",
+          "label": "打一通電話給很久沒聯絡的人",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 3
+            }
+          ],
+          "resultText": "電話響了很久。對方接起來的時候，你們都安靜了一下，然後同時說了「好久不見」。"
+        },
+        {
+          "id": "rest",
+          "label": "今天先這樣就好",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": 1
+            }
+          ],
+          "resultText": "你在窗邊坐了一下午。天黑之前，你把燈打開了。"
+        }
+      ]
+    },
+    {
+      "id": "rescue_old_colleague",
+      "title": "老同事的電話",
+      "text": "一個二十年沒聯絡的老同事突然打電話來：「我在整理舊照片，看到你，就想問你最近好不好。」",
+      "severity": "small",
+      "rarity": "common",
+      "trigger": "random",
+      "cooldown": 6,
+      "conditions": {
+        "max": {
+          "happiness": 55
+        }
+      },
+      "tags": [
+        "rescue",
+        "friends"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "coffee",
+          "label": "約出來喝咖啡，看看那些照片",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -0.1
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 5
+            },
+            {
+              "type": "flag",
+              "flag": "old_colleague",
+              "value": true
+            }
+          ],
+          "resultText": "你們在咖啡店翻了一下午的照片。照片裡的你們都很瘦，頭髮都很多。"
+        },
+        {
+          "id": "phone",
+          "label": "在電話裡聊到手機沒電",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 3
+            }
+          ],
+          "resultText": "你們聊了兩個小時，手機燙到可以煎蛋。掛電話前，他說：「下次換我打給你。」"
+        }
+      ]
+    },
+    {
+      "id": "rescue_community",
+      "title": "里長伯來敲門",
+      "text": "里長伯在社區公布欄貼了一張紙：長照 2.0、敬老補助、共餐據點，一餐 50 元吃到飽。他還特地來敲你家的門說明。",
+      "severity": "small",
+      "rarity": "common",
+      "trigger": "random",
+      "cooldown": 6,
+      "conditions": {
+        "minAge": 65,
+        "max": {
+          "wealth": 50
+        }
+      },
+      "tags": [
+        "rescue"
+      ],
+      "source": "official",
+      "options": [
+        {
+          "id": "meal",
+          "label": "報名社區共餐，每天中午有人一起吃飯",
+          "effects": [
+            {
+              "type": "ongoing",
+              "target": "annualSpend",
+              "amount": -1.5
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 3
+            }
+          ],
+          "resultText": "你每年在吃飯上省下大約 1 萬 5。共餐的阿伯每天都坐你對面，你們從天氣聊到政治，再聊回天氣。"
+        },
+        {
+          "id": "subsidy",
+          "label": "請里長幫忙看有沒有能申請的補助",
+          "effects": [
+            {
+              "type": "ongoing",
+              "target": "extraIncome",
+              "amount": 1
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 1
+            }
+          ],
+          "resultText": "里長幫你填了三張表，申請到一筆小小的補助，每年大約 1 萬。他說：「這本來就是你的。」"
+        }
+      ]
+    },
+    {
+      "id": "rescue_parttime",
+      "title": "中高齡歡迎",
+      "text": "社區超市貼出徵人啟事：「早班補貨，一週三天，歡迎中高齡。」店長說，需要的是準時和耐心，這兩樣你都有。",
+      "severity": "small",
+      "rarity": "uncommon",
+      "trigger": "random",
+      "cooldown": 6,
+      "conditions": {
+        "maxAge": 74,
+        "max": {
+          "wealth": 45
+        },
+        "min": {
+          "health": 40
+        }
+      },
+      "tags": [
+        "rescue",
+        "work"
+      ],
+      "source": "assumption",
+      "options": [
+        {
+          "id": "full",
+          "label": "一週三天，早上六點報到",
+          "effects": [
+            {
+              "type": "timed",
+              "target": "extraIncome",
+              "amount": 12,
+              "years": 3
+            },
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": -1
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 2
+            }
+          ],
+          "resultText": "你補了三年的貨，每年多賺大約 12 萬。你現在知道每一種醬油放在哪一排。"
+        },
+        {
+          "id": "weekend",
+          "label": "只做週末，平日留給自己",
+          "effects": [
+            {
+              "type": "timed",
+              "target": "extraIncome",
+              "amount": 5,
+              "years": 3
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 1
+            }
+          ],
+          "resultText": "你週末去補貨，每年多賺大約 5 萬。平日的公園，還是你的。"
+        }
+      ]
+    },
+    {
+      "id": "kid_wedding",
+      "title": "孩子要結婚了",
+      "text": "孩子帶另一半回家吃飯，說明年要結婚。親家那邊傳話過來：喜餅要訂最貴的那家，「一輩子一次嘛」。",
+      "severity": "medium",
+      "rarity": "uncommon",
+      "trigger": "random",
+      "once": true,
+      "conditions": {
+        "kids": true,
+        "maxAge": 75
+      },
+      "tags": [
+        "kids"
+      ],
+      "source": "assumption",
+      "options": [
+        {
+          "id": "big",
+          "label": "包一個大紅包，面子裡子一次到位",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -60
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 6
+            },
+            {
+              "type": "flag",
+              "flag": "kid_married",
+              "value": true
+            },
+            {
+              "type": "schedule",
+              "event": "kid_grandchild",
+              "years": 2
+            }
+          ],
+          "resultText": "你出了 60 萬。婚宴上親家一直跟你敬酒，你記不得喝了幾杯，只記得孩子笑得很開心。"
+        },
+        {
+          "id": "table",
+          "label": "喜宴我出，其他你們自己來",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -20
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 3
+            },
+            {
+              "type": "flag",
+              "flag": "kid_married",
+              "value": true
+            },
+            {
+              "type": "schedule",
+              "event": "kid_grandchild",
+              "years": 2
+            }
+          ],
+          "resultText": "你出了 20 萬付喜宴。孩子說謝謝，親家說「也好也好」，語氣有一點點微妙。"
+        },
+        {
+          "id": "blessing",
+          "label": "結婚是你們的事，我出祝福和一封信",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -0.36
+            },
+            {
+              "type": "flag",
+              "flag": "kid_married",
+              "value": true
+            },
+            {
+              "type": "schedule",
+              "event": "kid_grandchild",
+              "years": 3
+            }
+          ],
+          "resultText": "你包了一個 3,600 的紅包，附上一封寫了三個晚上的信。",
+          "dice": {
+            "p": 0.5,
+            "success": {
+              "text": "孩子說這樣剛好，他們本來就想辦一場小小的戶外婚禮。那封信，在婚禮上被唸了出來。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": 5
+                }
+              ]
+            },
+            "fail": {
+              "text": "親家在婚宴上講了三次「現在的年輕人真不容易」，每次都看著你。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": -5
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "kid_grandchild",
+      "title": "你升格了",
+      "text": "孩子傳來一張超音波照片：「你要當阿公阿嬤了！」家族群組瞬間被貼圖洗版。",
+      "severity": "medium",
+      "rarity": "common",
+      "trigger": "chain",
+      "conditions": {
+        "kids": true,
+        "flags": [
+          "kid_married"
+        ]
+      },
+      "tags": [
+        "kids"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "nanny",
+          "label": "每月幫忙出保母費，孫子的事就是我的事",
+          "effects": [
+            {
+              "type": "timed",
+              "target": "annualSpendPct",
+              "amount": 0.2,
+              "years": 3
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 5
+            },
+            {
+              "type": "flag",
+              "flag": "has_grandchild",
+              "value": true
+            },
+            {
+              "type": "flag",
+              "flag": "grandkid_close",
+              "value": true
+            },
+            {
+              "type": "schedule",
+              "event": "grandkid_tablet",
+              "years": 6
+            }
+          ],
+          "resultText": "接下來三年，你每年多花大約兩成的開銷貼補保母費。孫子第一個會叫的人是保母，第二個是你。"
+        },
+        {
+          "id": "weekend",
+          "label": "平日你們顧，週末我免費帶孫",
+          "effects": [
+            {
+              "type": "timed",
+              "target": "healthPerYear",
+              "amount": -0.5,
+              "years": 3
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 6
+            },
+            {
+              "type": "flag",
+              "flag": "has_grandchild",
+              "value": true
+            },
+            {
+              "type": "flag",
+              "flag": "grandkid_close",
+              "value": true
+            },
+            {
+              "type": "schedule",
+              "event": "grandkid_tablet",
+              "years": 6
+            }
+          ],
+          "resultText": "你每個週末帶孫子去公園，腰痠了三年，但你學會了二十首兒歌和所有恐龍的名字。"
+        },
+        {
+          "id": "photo",
+          "label": "我只負責拍照上傳家族群組",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 3
+            },
+            {
+              "type": "flag",
+              "flag": "has_grandchild",
+              "value": true
+            },
+            {
+              "type": "text",
+              "text": "你成了家族群組的首席攝影師。"
+            },
+            {
+              "type": "schedule",
+              "event": "grandkid_tablet",
+              "years": 6
+            }
+          ],
+          "resultText": "你一年上傳了 900 張照片，其中 600 張是糊的。孩子說：「你開心就好。」"
+        }
+      ]
+    },
+    {
+      "id": "grandkid_tablet",
+      "title": "孫子教你視訊",
+      "text": "孫子拿著平板教你視訊。你只看得到他的鼻孔。他很有耐心地說：「你要把平板拿遠一點啦。」",
+      "severity": "small",
+      "rarity": "common",
+      "trigger": "chain",
+      "conditions": {
+        "kids": true,
+        "flags": [
+          "has_grandchild"
+        ]
+      },
+      "tags": [
+        "kids"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "learn",
+          "label": "認真學，以後每週視訊一次",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 4
+            },
+            {
+              "type": "flag",
+              "flag": "weekly_video",
+              "value": true
+            }
+          ],
+          "resultText": "你學會了視訊、貼圖，還有把自己變成一隻貓的濾鏡。之後每週日晚上，孫子都會打來。"
+        },
+        {
+          "id": "phone",
+          "label": "還是打電話比較習慣",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 1
+            }
+          ],
+          "resultText": "你說打電話就好。孫子說好，然後教你怎麼把電話音量調大。"
+        }
+      ]
+    },
+    {
+      "id": "kid_startup",
+      "title": "孩子要創業",
+      "text": "孩子說要辭職開一間手搖飲店：「這次一定會成功，跟上次一樣。」你努力回想上次是什麼。",
+      "severity": "medium",
+      "rarity": "rare",
+      "trigger": "random",
+      "once": true,
+      "conditions": {
+        "kids": true,
+        "maxAge": 78
+      },
+      "tags": [
+        "kids",
+        "money"
+      ],
+      "source": "assumption",
+      "options": [
+        {
+          "id": "lend",
+          "label": "借 100 萬，爸媽是最早的天使投資人",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -100
+            },
+            {
+              "type": "flag",
+              "flag": "lent_kid",
+              "value": true
+            },
+            {
+              "type": "schedule",
+              "event": "kid_startup_dinner",
+              "years": 3
+            }
+          ],
+          "resultText": "你匯了 100 萬。孩子抱了你一下。上一次這樣被抱，大概是孩子上國中以前。",
+          "dice": {
+            "p": 0.4,
+            "success": {
+              "text": "店開在大學旁邊，排隊排到馬路上。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": 3
+                },
+                {
+                  "type": "delayed",
+                  "years": 4,
+                  "effects": [
+                    {
+                      "type": "instant",
+                      "target": "assets",
+                      "amount": 100
+                    },
+                    {
+                      "type": "text",
+                      "text": "孩子分四年把 100 萬還清，最後一筆附了一杯招牌奶茶。"
+                    }
+                  ]
+                }
+              ]
+            },
+            "fail": {
+              "text": "店撐了一年半，招牌上的珍珠圖案慢慢褪色。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": -3
+                },
+                {
+                  "type": "delayed",
+                  "years": 3,
+                  "effects": [
+                    {
+                      "type": "instant",
+                      "target": "assets",
+                      "amount": 20
+                    },
+                    {
+                      "type": "text",
+                      "text": "店收了。孩子說會慢慢還，到現在還了 20 萬。你說不急，你是真的不急。"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "half",
+          "label": "借一半，另一半算我入股",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -50
+            },
+            {
+              "type": "flag",
+              "flag": "lent_kid",
+              "value": true
+            },
+            {
+              "type": "schedule",
+              "event": "kid_startup_dinner",
+              "years": 3
+            }
+          ],
+          "resultText": "你出了 50 萬，拿到一張手寫的「股東證明」，上面還蓋了店章。",
+          "dice": {
+            "p": 0.4,
+            "success": {
+              "text": "店越做越好，孩子每季都跟你報告營收。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": 2
+                },
+                {
+                  "type": "delayed",
+                  "years": 4,
+                  "effects": [
+                    {
+                      "type": "instant",
+                      "target": "assets",
+                      "amount": 65
+                    },
+                    {
+                      "type": "text",
+                      "text": "孩子把 50 萬加上分紅一起還你，總共 65 萬。"
+                    }
+                  ]
+                }
+              ]
+            },
+            "fail": {
+              "text": "店收了，你的股份變成一個紀念杯墊。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": -2
+                },
+                {
+                  "type": "delayed",
+                  "years": 3,
+                  "effects": [
+                    {
+                      "type": "instant",
+                      "target": "assets",
+                      "amount": 10
+                    },
+                    {
+                      "type": "text",
+                      "text": "孩子還了你 10 萬，說剩下的用一輩子的手搖飲抵。"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "plan",
+          "label": "不借，但我陪你寫營運計畫",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -3
+            },
+            {
+              "type": "text",
+              "text": "你們在餐桌上寫了三個晚上的計畫書。"
+            },
+            {
+              "type": "schedule",
+              "event": "kid_startup_dinner",
+              "years": 3
+            }
+          ],
+          "resultText": "你一毛錢都沒出。孩子說你比他的主管還嚴格。",
+          "dice": {
+            "p": 0.5,
+            "success": {
+              "text": "孩子後來自己找到合夥人，開幕那天特地請你去剪綵。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": 8
+                }
+              ]
+            },
+            "fail": {
+              "text": "孩子有一陣子比較少打電話回家。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": -4
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "kid_startup_dinner",
+      "title": "這次換孩子請客",
+      "text": "孩子約你吃飯，說要跟你報告近況。點菜的時候很熟練，最後還拿起帳單說：「這次我來。」",
+      "severity": "small",
+      "rarity": "common",
+      "trigger": "chain",
+      "conditions": {
+        "kids": true
+      },
+      "tags": [
+        "kids"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "let",
+          "label": "讓他請，好好吃這一頓",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 4
+            }
+          ],
+          "resultText": "你讓孩子付了帳。走出餐廳，孩子說：「謝謝你那時候陪我。」不管當年你們怎麼決定，那一刻都很值得。"
+        },
+        {
+          "id": "grab",
+          "label": "搶著付錢，爸媽就是要付錢",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -0.3
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 1
+            }
+          ],
+          "resultText": "你們在櫃台搶了三分鐘帳單，最後你贏了，花了 3 千。店員說很少看到這麼有誠意的搶帳單。"
+        }
+      ]
+    },
+    {
+      "id": "grandkid_ntu",
+      "title": "孫子考上台大",
+      "text": "孫子考上台大了。家族群組的貼圖多到手機當機，你偷偷把榜單截圖設成了手機桌布。",
+      "severity": "small",
+      "rarity": "legend",
+      "trigger": "random",
+      "once": true,
+      "conditions": {
+        "kids": true,
+        "flags": [
+          "has_grandchild"
+        ],
+        "minAge": 72
+      },
+      "tags": [
+        "kids",
+        "legend"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "redpacket",
+          "label": "包一個大紅包，上面寫「金榜題名」",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -6.6
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 5
+            }
+          ],
+          "resultText": "你包了 6 萬 6。孫子說他要拿去買一台好電腦，你聽不太懂規格，但聽得懂他很開心。"
+        },
+        {
+          "id": "pen",
+          "label": "把你年輕時用的那支鋼筆送給他",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 5
+            },
+            {
+              "type": "flag",
+              "flag": "gave_pen",
+              "value": true
+            }
+          ],
+          "resultText": "孫子拿著鋼筆研究了很久：「這要怎麼打字？」然後把它放進了書包最裡面的那一層。"
+        }
+      ]
+    },
+    {
+      "id": "consultant_offer",
+      "title": "老公司找你回去",
+      "text": "前公司的主管打電話來：「新來的人搞不定那個系統，只有你懂。回來當顧問，一週兩天就好。」",
+      "severity": "medium",
+      "rarity": "uncommon",
+      "trigger": "random",
+      "once": true,
+      "conditions": {
+        "maxAge": 66
+      },
+      "tags": [
+        "work",
+        "money"
+      ],
+      "source": "assumption",
+      "options": [
+        {
+          "id": "yes",
+          "label": "回去，讓他們知道薑是老的辣",
+          "effects": [
+            {
+              "type": "timed",
+              "target": "extraIncome",
+              "amount": 30,
+              "years": 3
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -3
+            },
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": -1
+            },
+            {
+              "type": "flag",
+              "flag": "consultant",
+              "value": true
+            },
+            {
+              "type": "schedule",
+              "event": "consultant_renew",
+              "years": 3
+            }
+          ],
+          "resultText": "你回去當了三年顧問，每年多賺大約 30 萬。你發現那個系統還是你十年前寫的版本。"
+        },
+        {
+          "id": "no",
+          "label": "婉拒，我的行程表已經排滿了公園和菜市場",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 3
+            },
+            {
+              "type": "text",
+              "text": "掛完電話，你去公園坐了一下午。"
+            }
+          ],
+          "resultText": "你婉拒了。這個決定很貴，你覺得也很值得。"
+        },
+        {
+          "id": "remote",
+          "label": "只接遠端諮詢，一次算一次",
+          "effects": [
+            {
+              "type": "timed",
+              "target": "extraIncome",
+              "amount": 8,
+              "years": 3
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 1
+            },
+            {
+              "type": "flag",
+              "flag": "consultant",
+              "value": true
+            }
+          ],
+          "resultText": "你在家用視訊接案，三年每年多賺大約 8 萬。每次開會都只換上半身的襯衫。"
+        }
+      ]
+    },
+    {
+      "id": "consultant_renew",
+      "title": "合約到期",
+      "text": "三年合約到期了。主管問你要不要再續一約。新來的人已經會用那個系統了，但還是會在半夜傳訊息問你。",
+      "severity": "small",
+      "rarity": "common",
+      "trigger": "chain",
+      "conditions": {
+        "flags": [
+          "consultant"
+        ]
+      },
+      "tags": [
+        "work"
+      ],
+      "source": "assumption",
+      "options": [
+        {
+          "id": "renew",
+          "label": "再續一約，錢不會咬人",
+          "effects": [
+            {
+              "type": "timed",
+              "target": "extraIncome",
+              "amount": 25,
+              "years": 2
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -2
+            },
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": -1
+            }
+          ],
+          "resultText": "你又做了兩年，每年多賺大約 25 萬。最後一天，同事送你一個寫著「傳說中的前輩」的蛋糕。"
+        },
+        {
+          "id": "retire",
+          "label": "這次是真的退休了",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 3
+            }
+          ],
+          "resultText": "你把識別證還回去，走出大樓的時候，陽光剛好照在臉上。"
+        }
+      ]
+    },
+    {
+      "id": "learn_new",
+      "title": "學一樣新東西",
+      "text": {
+        "55": "社區大學的課表寄來了。你想起年輕時說過「等我有空要學……」的那些東西。現在你有空了。",
+        "75": "社區關懷據點開了新課程，海報上寫著：「活到老，學到老，只要帶水壺。」"
+      },
+      "severity": "medium",
+      "rarity": "common",
+      "trigger": "random",
+      "once": true,
+      "conditions": {
+        "maxAge": 82
+      },
+      "tags": [
+        "hobby",
+        "enjoy"
+      ],
+      "enjoyTag": "hobby",
+      "source": "narrative",
+      "options": [
+        {
+          "id": "ukulele",
+          "label": "烏克麗麗，四條弦應該比人生簡單",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -1.2
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 5
+            },
+            {
+              "type": "flag",
+              "flag": "learned_ukulele",
+              "value": true
+            },
+            {
+              "type": "schedule",
+              "event": "learn_show",
+              "years": 2
+            }
+          ],
+          "resultText": "你花了 1 萬 2 買琴和上課。前三個月，家人學會了在你練琴時出門散步。"
+        },
+        {
+          "id": "camera",
+          "label": "攝影，把退休生活拍成作品集",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -4
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 5
+            },
+            {
+              "type": "flag",
+              "flag": "learned_photo",
+              "value": true
+            },
+            {
+              "type": "schedule",
+              "event": "learn_show",
+              "years": 2
+            }
+          ],
+          "resultText": "你買了一台二手相機，花了 4 萬。你拍了 3,000 張夕陽，其中有 12 張你自己很滿意。"
+        },
+        {
+          "id": "japanese",
+          "label": "日文，下次去日本要自己點餐",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -1.5
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 4
+            },
+            {
+              "type": "flag",
+              "flag": "learned_japanese",
+              "value": true
+            },
+            {
+              "type": "schedule",
+              "event": "learn_show",
+              "years": 2
+            }
+          ],
+          "resultText": "你花 1 萬 5 上了一年的日文課，學會了「すみません」的八種用法。"
+        }
+      ]
+    },
+    {
+      "id": "learn_show",
+      "title": "成果發表會",
+      "text": "社區的成果發表會到了，老師問你要不要上台。台下會有一百張折疊椅，和一百個比你還緊張的人。",
+      "severity": "small",
+      "rarity": "common",
+      "trigger": "chain",
+      "tags": [
+        "hobby",
+        "enjoy"
+      ],
+      "enjoyTag": "hobby",
+      "source": "narrative",
+      "options": [
+        {
+          "id": "stage",
+          "label": "上台，人生難得當一次主角",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 3
+            }
+          ],
+          "resultText": "你上台了。",
+          "dice": {
+            "p": 0.7,
+            "success": {
+              "text": "表演很順利，台下的掌聲比你預期的久了三秒。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": 3
+                }
+              ]
+            },
+            "fail": {
+              "text": "你忘了中間一段，台下有人大喊「加油」，你笑著從頭再來一次。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": 1
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "audience",
+          "label": "在台下當最大聲的觀眾",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 1
+            }
+          ],
+          "resultText": "你幫每個上台的人拍手、拍照，散場時大家都來跟你要照片。"
+        }
+      ]
+    },
+    {
+      "id": "accident_insured",
+      "title": "路口的擦撞",
+      "text": "你在路口被一台轉彎的機車擦到，腳踝骨折。醫生說要開刀，幸好你的保險會付大部分費用。",
+      "severity": "medium",
+      "rarity": "uncommon",
+      "trigger": "random",
+      "cooldown": 8,
+      "conditions": {
+        "insurance": true
+      },
+      "tags": [
+        "bad",
+        "health"
+      ],
+      "source": "assumption",
+      "options": [
+        {
+          "id": "single",
+          "label": "住單人房，好好休息",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -6
+            },
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": -3
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -2
+            },
+            {
+              "type": "schedule",
+              "event": "accident_rehab",
+              "years": 1
+            }
+          ],
+          "resultText": "你住了一週單人房，保險付了八成，你自付大約 6 萬。安靜到你開始想念隔壁床的電視聲。"
+        },
+        {
+          "id": "ward",
+          "label": "健保房就好，隔壁床還可以聊天",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -1.5
+            },
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": -4
+            },
+            {
+              "type": "schedule",
+              "event": "accident_rehab",
+              "years": 1
+            }
+          ],
+          "resultText": "你住健保房，自付大約 1 萬 5。",
+          "dice": {
+            "p": 0.5,
+            "success": {
+              "text": "隔壁阿伯教你下象棋，你們約好出院後繼續。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": 4
+                },
+                {
+                  "type": "flag",
+                  "flag": "chess_friend",
+                  "value": true
+                }
+              ]
+            },
+            "fail": {
+              "text": "隔壁阿伯每天凌晨三點講電話。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": -3
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "early",
+          "label": "提早出院，家裡的床比較好睡",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -0.5
+            },
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": -6
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 2
+            },
+            {
+              "type": "schedule",
+              "event": "accident_rehab",
+              "years": 1
+            }
+          ],
+          "resultText": "你只付了 5 千就回家了。家裡的床確實比較好睡，只是腳踝不太同意。"
+        }
+      ]
+    },
+    {
+      "id": "accident_uninsured",
+      "title": "路口的擦撞",
+      "text": "你在路口被一台轉彎的機車擦到，腳踝骨折。醫生說要開刀。你沒有買商業保險，除了健保給付的部分，其他要自己付。",
+      "severity": "medium",
+      "rarity": "uncommon",
+      "trigger": "random",
+      "cooldown": 8,
+      "conditions": {
+        "insurance": false
+      },
+      "tags": [
+        "bad",
+        "health"
+      ],
+      "source": "assumption",
+      "options": [
+        {
+          "id": "single",
+          "label": "住單人房，好好休息",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -30
+            },
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": -3
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -2
+            },
+            {
+              "type": "schedule",
+              "event": "accident_rehab",
+              "years": 1
+            }
+          ],
+          "resultText": "你住了一週單人房，加上自費耗材，總共自付大約 30 萬。"
+        },
+        {
+          "id": "ward",
+          "label": "健保房就好，隔壁床還可以聊天",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -7
+            },
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": -4
+            },
+            {
+              "type": "schedule",
+              "event": "accident_rehab",
+              "years": 1
+            }
+          ],
+          "resultText": "你住健保房，自付大約 7 萬。",
+          "dice": {
+            "p": 0.5,
+            "success": {
+              "text": "隔壁阿伯教你下象棋，你們約好出院後繼續。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": 4
+                },
+                {
+                  "type": "flag",
+                  "flag": "chess_friend",
+                  "value": true
+                }
+              ]
+            },
+            "fail": {
+              "text": "隔壁阿伯每天凌晨三點講電話。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": -3
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "early",
+          "label": "提早出院，家裡的床比較好睡",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -2.5
+            },
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": -6
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 2
+            },
+            {
+              "type": "schedule",
+              "event": "accident_rehab",
+              "years": 1
+            }
+          ],
+          "resultText": "你自付大約 2 萬 5 就回家了。家裡的床確實比較好睡，只是腳踝不太同意。"
+        }
+      ]
+    },
+    {
+      "id": "accident_rehab",
+      "title": "復健的日子",
+      "text": "復健科排了三個月的療程，一週三次。治療師很年輕，喊「再一下！」的時候特別有精神。",
+      "severity": "small",
+      "rarity": "common",
+      "trigger": "chain",
+      "tags": [
+        "health"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "go",
+          "label": "乖乖去，每次都做滿",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -0.5
+            },
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": 2
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -1
+            }
+          ],
+          "resultText": "你三個月沒缺過一次，掛號和交通費大約 5 千。最後一次，治療師說你是他見過最認真的病人。"
+        },
+        {
+          "id": "home",
+          "label": "在家照著影片自己做",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": 1
+            }
+          ],
+          "resultText": "你在客廳照著影片做，貓在旁邊看。",
+          "dice": {
+            "p": 0.3,
+            "success": {
+              "text": "有一次動作太大，舊傷又痛了一陣子。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "health",
+                  "amount": -2
+                }
+              ]
+            },
+            "fail": {
+              "text": "慢慢地，你上下樓梯又可以不扶欄杆了。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "health",
+                  "amount": 1
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "cancer_screen",
+      "title": "報告上的一行紅字",
+      "text": "例行篩檢的報告上有一行紅字。進一步檢查後，醫生說是早期，治療有幾條路可以選，慢慢討論，不用急。",
+      "severity": "medium",
+      "rarity": "rare",
+      "trigger": "random",
+      "once": true,
+      "conditions": {
+        "minAge": 60
+      },
+      "tags": [
+        "health",
+        "bad"
+      ],
+      "source": "assumption",
+      "options": [
+        {
+          "id": "selfpay",
+          "label": "自費新藥，副作用聽說比較少",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -60
+            },
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": -3
+            },
+            {
+              "type": "flag",
+              "flag": "cancer_treated",
+              "value": true
+            },
+            {
+              "type": "schedule",
+              "event": "cancer_followup",
+              "years": 3
+            }
+          ],
+          "resultText": "你自費了大約 60 萬。每次去醫院，你都帶一本小說，看完了好幾本。",
+          "dice": {
+            "p": 0.75,
+            "success": {
+              "text": "療程比預期順利，你還有力氣每天傍晚散步。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": 3
+                }
+              ]
+            },
+            "fail": {
+              "text": "療程中間有一段很辛苦，你瘦了五公斤，但走過來了。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "health",
+                  "amount": -3
+                },
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": -3
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "nhi",
+          "label": "健保標準療程，跟著醫生的計畫走",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -5
+            },
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": -5
+            },
+            {
+              "type": "flag",
+              "flag": "cancer_treated",
+              "value": true
+            },
+            {
+              "type": "schedule",
+              "event": "cancer_followup",
+              "years": 3
+            }
+          ],
+          "resultText": "你走健保標準療程，自付大約 5 萬。醫生說，標準療程就是經過很多人驗證的路。",
+          "dice": {
+            "p": 0.7,
+            "success": {
+              "text": "治療效果很好，回診時醫生的表情很輕鬆。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "health",
+                  "amount": 2
+                }
+              ]
+            },
+            "fail": {
+              "text": "副作用讓你有好幾個月吃不下飯，家人和朋友輪流送粥來。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": -6
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "second",
+          "label": "先去另一家醫院聽第二意見",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -1
+            },
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": -4
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -2
+            },
+            {
+              "type": "flag",
+              "flag": "cancer_treated",
+              "value": true
+            },
+            {
+              "type": "text",
+              "text": "兩位醫生的建議差不多，你比較安心了，選了標準療程。"
+            },
+            {
+              "type": "schedule",
+              "event": "cancer_followup",
+              "years": 3
+            }
+          ],
+          "resultText": "你多跑了一家醫院，自付大約 1 萬，晚了一個月開始治療，但心裡踏實很多。"
+        }
+      ]
+    },
+    {
+      "id": "cancer_followup",
+      "title": "三年後的回診",
+      "text": "治療結束三年了，今天是回診的日子。候診室的電視在播料理節目，你一直盯著時鐘。",
+      "severity": "small",
+      "rarity": "common",
+      "trigger": "chain",
+      "conditions": {
+        "flags": [
+          "cancer_treated"
+        ]
+      },
+      "tags": [
+        "health"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "noodle",
+          "label": "看完報告，去吃那碗想了很久的牛肉麵",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -0.03
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 3
+            }
+          ],
+          "resultText": "醫生說數字都很好。你走去那家牛肉麵店，點了大碗，加了一顆蛋。"
+        },
+        {
+          "id": "home",
+          "label": "看完報告就回家，跟在乎的人說一聲",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 2
+            },
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": 1
+            }
+          ],
+          "resultText": "醫生說數字都很好。你在回家的捷運上傳了一則訊息，很快就收到好幾個愛心。"
+        }
+      ]
+    },
+    {
+      "id": "cataract",
+      "title": "白內障手術",
+      "text": "看報紙越來越像在看霧。眼科醫生說是白內障，建議開刀，人工水晶體有健保款和自費款可以選。",
+      "severity": "medium",
+      "rarity": "common",
+      "trigger": "random",
+      "once": true,
+      "conditions": {
+        "minAge": 70
+      },
+      "tags": [
+        "health"
+      ],
+      "source": "official",
+      "options": [
+        {
+          "id": "premium",
+          "label": "自費多焦點水晶體，以後看什麼都清楚",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -12
+            },
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": 2
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 3
+            },
+            {
+              "type": "flag",
+              "flag": "cataract_done",
+              "value": true
+            }
+          ],
+          "resultText": "雙眼自費大約 12 萬。手術完第一天，你發現自家牆壁原來不是米色，是白色。"
+        },
+        {
+          "id": "nhi",
+          "label": "健保標準款，看得到就好",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -0.5
+            },
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": 2
+            },
+            {
+              "type": "flag",
+              "flag": "cataract_done",
+              "value": true
+            }
+          ],
+          "resultText": "你選了健保給付的單焦點，自付大約 5 千。遠的看得很清楚，看報紙還是要戴老花眼鏡，跟以前差不多。"
+        },
+        {
+          "id": "wait",
+          "label": "再撐一下，還看得到紅綠燈",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -1
+            }
+          ],
+          "resultText": "你決定再撐一下。",
+          "dice": {
+            "p": 0.3,
+            "success": {
+              "text": "一個晚上，你在樓梯踩空了一階，膝蓋瘀青了好幾天。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "health",
+                  "amount": -4
+                }
+              ]
+            },
+            "fail": {
+              "text": "撐得過去，只是看電視要坐得很近。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "health",
+                  "amount": -1
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "scam_line",
+      "title": "LINE 投資群組的老師",
+      "text": "一個 LINE 投資群組的「老師」每天早上傳長輩圖問候你，群組裡每個人都在曬獲利截圖。今天老師私訊你：「有一個內部名額，只開給你。」",
+      "severity": "medium",
+      "rarity": "uncommon",
+      "trigger": "random",
+      "once": true,
+      "conditions": {
+        "max": {
+          "happiness": 55
+        }
+      },
+      "tags": [
+        "bad",
+        "scam",
+        "money"
+      ],
+      "source": "scenario",
+      "options": [
+        {
+          "id": "invest",
+          "label": "老師這麼照顧我，先投一點試試",
+          "effects": [
+            {
+              "type": "text",
+              "text": "你照著老師的指示，去 ATM 操作了一次。"
+            }
+          ],
+          "resultText": "你按下了匯款。",
+          "dice": {
+            "p": 0.85,
+            "success": {
+              "text": "第一筆有「獲利」，第二筆要你加碼，第三次你就領不出來了。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "assetsPct",
+                  "amount": -0.08
+                },
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": -8
+                },
+                {
+                  "type": "flag",
+                  "flag": "scammed",
+                  "value": true
+                }
+              ]
+            },
+            "fail": {
+              "text": "匯款前，銀行行員多問了你兩句，跟你說這是詐騙，幫你把錢攔了下來。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": -2
+                },
+                {
+                  "type": "flag",
+                  "flag": "scam_aware",
+                  "value": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "ask",
+          "label": "先打 165 反詐騙專線問問看",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 1
+            },
+            {
+              "type": "flag",
+              "flag": "scam_aware",
+              "value": true
+            }
+          ],
+          "resultText": "165 的人很有耐心地跟你說：「這是典型的投資詐騙。」你默默退出群組，順手做了一張長輩圖提醒同學。"
+        },
+        {
+          "id": "family",
+          "label": "跟老師說要先問家人",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -1
+            }
+          ],
+          "resultText": "老師說名額只到今天。",
+          "dice": {
+            "p": 0.4,
+            "success": {
+              "text": "你一緊張，還是匯了一半。後來才知道，那是一場騙局。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "assetsPct",
+                  "amount": -0.04
+                },
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": -6
+                },
+                {
+                  "type": "flag",
+                  "flag": "scammed",
+                  "value": true
+                }
+              ]
+            },
+            "fail": {
+              "text": "家人一聽就說是詐騙，你逃過一劫，順便被唸了一個晚上。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": 1
+                },
+                {
+                  "type": "flag",
+                  "flag": "scam_aware",
+                  "value": true
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nk_longstay",
+      "title": "單程機票",
+      "text": "你發現平日出發的機票便宜得離譜。去清邁住一個月，好像也不是什麼大事。",
+      "severity": "small",
+      "rarity": "uncommon",
+      "trigger": "random",
+      "cooldown": 4,
+      "conditions": {
+        "kids": false,
+        "maxAge": 74,
+        "min": {
+          "health": 45
+        }
+      },
+      "tags": [
+        "travel",
+        "enjoy"
+      ],
+      "enjoyTag": "travel",
+      "source": "narrative",
+      "options": [
+        {
+          "id": "month",
+          "label": "去住一個月，當一次當地人",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -8
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 5
+            },
+            {
+              "type": "flag",
+              "flag": "long_stay",
+              "value": true
+            }
+          ],
+          "resultText": "你花了大約 8 萬，在清邁住了一個月。你學會了用泰文說「不要辣」，然後每一餐都很辣。"
+        },
+        {
+          "id": "week",
+          "label": "先去一週試試看",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -3
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 2
+            }
+          ],
+          "resultText": "你花了 3 萬去了一週。回來的飛機上，你已經在查下一次的機票。"
+        }
+      ]
+    },
+    {
+      "id": "nk_cohousing",
+      "title": "老朋友說要一起住",
+      "text": "三個大學同學在群組裡認真討論：一起租一間有電梯的大房子，各有房間，共用客廳和廚房。「我們互相照應，比一個人住好玩。」",
+      "severity": "medium",
+      "rarity": "uncommon",
+      "trigger": "random",
+      "once": true,
+      "conditions": {
+        "kids": false,
+        "minAge": 62,
+        "maxAge": 80
+      },
+      "tags": [
+        "friends"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "join",
+          "label": "加入，退休版的宿舍生活",
+          "effects": [
+            {
+              "type": "ongoing",
+              "target": "annualSpend",
+              "amount": -3
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 7
+            },
+            {
+              "type": "flag",
+              "flag": "cohousing",
+              "value": true
+            },
+            {
+              "type": "schedule",
+              "event": "nk_cohousing_later",
+              "years": 4
+            }
+          ],
+          "resultText": "你們搬進去了，水電、網路和菜錢大家分攤，你每年少花大約 3 萬。第一個晚上，你們聊到兩點才睡。"
+        },
+        {
+          "id": "nearby",
+          "label": "我不搬，但要住在走路十分鐘的地方",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -2
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 3
+            },
+            {
+              "type": "flag",
+              "flag": "cohousing_nearby",
+              "value": true
+            }
+          ],
+          "resultText": "你花了 2 萬搬到他們附近。每天晚餐時間，你都會「剛好經過」。"
+        },
+        {
+          "id": "alone",
+          "label": "我還是習慣一個人住",
+          "effects": [
+            {
+              "type": "text",
+              "text": "他們說隨時歡迎你來吃飯。"
+            }
+          ],
+          "resultText": "你留在自己熟悉的家。週末去他們那裡吃飯，吃完回家，覺得剛剛好。"
+        }
+      ]
+    },
+    {
+      "id": "nk_cohousing_later",
+      "title": "共居第四年",
+      "text": "共居第四年，你們排了一張家事輪值表，吵架的次數比當年宿舍少很多。最近有一位室友開始需要人陪他回診。",
+      "severity": "small",
+      "rarity": "common",
+      "trigger": "chain",
+      "conditions": {
+        "flags": [
+          "cohousing"
+        ]
+      },
+      "tags": [
+        "friends",
+        "care"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "rotate",
+          "label": "大家輪流陪，就像他以前陪我們一樣",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 3
+            },
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": -1
+            },
+            {
+              "type": "flag",
+              "flag": "cohousing_care",
+              "value": true
+            }
+          ],
+          "resultText": "你們排了陪診表。每次回診完，你們都會繞去吃一碗豆花，當作獎勵。"
+        },
+        {
+          "id": "helper",
+          "label": "一起出錢請居家照服員",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -3
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 2
+            }
+          ],
+          "resultText": "你們每人分攤，你出了大約 3 萬。照服員每週來兩次，家裡多了一個會唱老歌的人。"
+        }
+      ]
+    },
+    {
+      "id": "nk_tutor",
+      "title": "課輔班缺志工",
+      "text": "社區的課輔班在找志工，陪國小的孩子寫功課。主任說：「不用很會教，會陪就好。」",
+      "severity": "small",
+      "rarity": "common",
+      "trigger": "random",
+      "once": true,
+      "conditions": {
+        "kids": false,
+        "maxAge": 78
+      },
+      "tags": [
+        "volunteer"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "weekly",
+          "label": "每週去三天，陪他們寫功課",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 4
+            },
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": -1
+            },
+            {
+              "type": "flag",
+              "flag": "volunteer_tutor",
+              "value": true
+            },
+            {
+              "type": "schedule",
+              "event": "nk_tutor_visit",
+              "years": 5
+            }
+          ],
+          "resultText": "你教了三年的數學，學會了現在的小學生怎麼算分數。有一個孩子在你生日時畫了一張卡片，你把它貼在冰箱上。"
+        },
+        {
+          "id": "donate",
+          "label": "捐一筆錢買點心和文具就好",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -2
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 1
+            }
+          ],
+          "resultText": "你捐了 2 萬。主任寄來一張照片，孩子們手上都拿著同一款餅乾。"
+        }
+      ]
+    },
+    {
+      "id": "nk_tutor_visit",
+      "title": "畢業典禮的邀請",
+      "text": "你在課輔班陪過的那個孩子要國小畢業了。他寫了一張邀請卡，字歪歪的：「請你一定要來，你是我的貴賓。」",
+      "severity": "small",
+      "rarity": "common",
+      "trigger": "chain",
+      "conditions": {
+        "flags": [
+          "volunteer_tutor"
+        ]
+      },
+      "tags": [
+        "volunteer"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "go",
+          "label": "穿上最好的衣服去參加",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -0.1
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 5
+            }
+          ],
+          "resultText": "你坐在家長席的最後一排。他上台領獎的時候，往你的方向揮了揮手。"
+        },
+        {
+          "id": "gift",
+          "label": "去不了，寄一本字典和一張卡片",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -0.1
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 1
+            }
+          ],
+          "resultText": "你在卡片上寫：「不會的字，就查它；不會的事，就問人。」他後來說，那本字典他用到高中。"
+        }
+      ]
+    },
+    {
+      "id": "nk_neighbors",
+      "title": "隔壁的年輕夫妻",
+      "text": "隔壁搬來一對年輕夫妻，兩個人都加班到很晚。某天太太很不好意思地問你，能不能幫忙接一下孩子下課。",
+      "severity": "small",
+      "rarity": "common",
+      "trigger": "random",
+      "once": true,
+      "conditions": {
+        "kids": false,
+        "maxAge": 78
+      },
+      "tags": [
+        "neighbors"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "pickup",
+          "label": "好啊，每週二、四我去接",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 4
+            },
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": -1
+            },
+            {
+              "type": "flag",
+              "flag": "young_neighbors",
+              "value": true
+            }
+          ],
+          "resultText": "你每週接兩次孩子。他們夫妻常常留一份晚餐給你，你們變成了不是家人的家人。"
+        },
+        {
+          "id": "parcel",
+          "label": "接小孩不太方便，但可以幫忙收包裹",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 1
+            },
+            {
+              "type": "flag",
+              "flag": "young_neighbors",
+              "value": true
+            }
+          ],
+          "resultText": "你每天幫他們收包裹。週末他們會敲門送一盒水果來。"
+        }
+      ]
+    },
+    {
+      "id": "nk_neighbors_help",
+      "title": "隔壁的敲門聲",
+      "text": "你感冒拖了一個禮拜。某天晚上，隔壁的年輕夫妻敲門：「這幾天沒看到你，我們煮了粥，順便帶你去看醫生好嗎？」",
+      "severity": "small",
+      "rarity": "uncommon",
+      "trigger": "threshold",
+      "once": true,
+      "conditions": {
+        "kids": false,
+        "flags": [
+          "young_neighbors"
+        ],
+        "max": {
+          "health": 35
+        }
+      },
+      "tags": [
+        "neighbors",
+        "rescue",
+        "health"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "go",
+          "label": "讓他們陪你去看醫生",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": 2
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 4
+            }
+          ],
+          "resultText": "他們開車載你去急診，在外面等到半夜。回家的路上，孩子在後座睡著了，手裡還握著你的外套。"
+        },
+        {
+          "id": "soup",
+          "label": "喝了粥就好，請他們不用擔心",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": 1
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 3
+            }
+          ],
+          "resultText": "你喝完一整碗粥。之後那一週，每天晚上門口都會多一個保溫罐。"
+        }
+      ]
+    },
+    {
+      "id": "nk_workshop",
+      "title": "興趣變成工作坊",
+      "text": "你在家做的手工皂被朋友瘋傳，有人問你要不要開工作坊教大家做。",
+      "severity": "medium",
+      "rarity": "uncommon",
+      "trigger": "random",
+      "once": true,
+      "conditions": {
+        "kids": false,
+        "maxAge": 76
+      },
+      "tags": [
+        "hobby",
+        "work"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "open",
+          "label": "開工作坊，退休第二春",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -5
+            },
+            {
+              "type": "timed",
+              "target": "extraIncome",
+              "amount": 4,
+              "years": 4
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 5
+            },
+            {
+              "type": "flag",
+              "flag": "workshop",
+              "value": true
+            }
+          ],
+          "resultText": "你花 5 萬買材料和模具。接下來四年，每年多賺大約 4 萬，你的家永遠有一股薰衣草的味道。"
+        },
+        {
+          "id": "friends",
+          "label": "只接朋友的訂單，不要有壓力",
+          "effects": [
+            {
+              "type": "timed",
+              "target": "extraIncome",
+              "amount": 1,
+              "years": 3
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 2
+            }
+          ],
+          "resultText": "你接了一些朋友的訂單，每年多賺大約 1 萬。每一塊肥皂你都包得很漂亮。"
+        },
+        {
+          "id": "free",
+          "label": "免費教社區的鄰居",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -1
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 6
+            },
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": -1
+            },
+            {
+              "type": "flag",
+              "flag": "workshop",
+              "value": true
+            }
+          ],
+          "resultText": "你花了 1 萬買材料，在活動中心教了二十個人。現在整個社區的人洗手都是同一個味道。"
+        }
+      ]
+    },
+    {
+      "id": "nk_checkin",
+      "title": "每週報平安",
+      "text": "老朋友在群組裡提議：每週日晚上九點，每個人回一個字報平安。「不用多，一個字就好。」",
+      "severity": "small",
+      "rarity": "common",
+      "trigger": "random",
+      "once": true,
+      "conditions": {
+        "kids": false,
+        "minAge": 62
+      },
+      "tags": [
+        "friends"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "yes",
+          "label": "好，我負責提醒大家",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 3
+            },
+            {
+              "type": "flag",
+              "flag": "weekly_checkin",
+              "value": true
+            }
+          ],
+          "resultText": "你每週日八點五十分準時傳「要報平安囉」。大家回的字五花八門：「安」「在」「飽」「睏」。"
+        },
+        {
+          "id": "meh",
+          "label": "太刻意了吧，想聊再聊",
+          "effects": [],
+          "resultText": "群組還是照常運作，只是少了你那一個字。"
+        }
+      ]
+    },
+    {
+      "id": "nk_checkin_missed",
+      "title": "九點十五分",
+      "text": "那個週日，你身體不舒服，早早就睡了，忘了在群組回那個字。九點十五分，電話響了。",
+      "severity": "small",
+      "rarity": "uncommon",
+      "trigger": "threshold",
+      "once": true,
+      "conditions": {
+        "flags": [
+          "weekly_checkin"
+        ],
+        "max": {
+          "health": 35
+        }
+      },
+      "tags": [
+        "friends",
+        "rescue",
+        "health"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "answer",
+          "label": "接起來，跟他們說實話",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": 2
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 5
+            }
+          ],
+          "resultText": "你說你不太舒服。半小時後，兩個老朋友出現在你家門口，一個帶粥，一個帶血壓計。"
+        },
+        {
+          "id": "fine",
+          "label": "說沒事，只是睡著了",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 3
+            }
+          ],
+          "resultText": "他們說好，但隔天一早，還是有人來按電鈴「剛好經過」。"
+        }
+      ]
+    },
+    {
+      "id": "golden_anniversary",
+      "title": "金婚",
+      "text": "今年是你們在一起的第五十年。另一半翻出當年的照片，兩個人在照片裡都很瘦，笑得很用力。",
+      "severity": "medium",
+      "rarity": "rare",
+      "trigger": "random",
+      "once": true,
+      "conditions": {
+        "partner": true,
+        "partnerAlive": true,
+        "minAge": 72
+      },
+      "tags": [
+        "partner",
+        "enjoy"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "photo",
+          "label": "重拍一組婚紗照",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -3
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 8
+            },
+            {
+              "type": "flag",
+              "flag": "golden_photo",
+              "value": true
+            }
+          ],
+          "resultText": "你們花了 3 萬重拍婚紗照。攝影師一直說「靠近一點」，你們靠得比五十年前還近。"
+        },
+        {
+          "id": "trip",
+          "label": "回當年蜜月的地方走走",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -6
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 9
+            },
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": -1
+            }
+          ],
+          "resultText": "你們花了 6 萬回到當年的蜜月地點。那間旅館已經改成民宿了，但門口那棵樹還在。"
+        },
+        {
+          "id": "dinner",
+          "label": "在家煮一頓你們第一次約會吃的菜",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -0.2
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 5
+            },
+            {
+              "type": "text",
+              "text": "你們一邊吃一邊吵當年到底是誰先約誰。"
+            }
+          ],
+          "resultText": "你花 2 千買菜，煮了一桌五十年前的菜。味道不太一樣，但你們都說一模一樣。"
+        }
+      ]
+    },
+    {
+      "id": "partner_loss",
+      "title": "另一半先走了",
+      "text": "另一半先走了。家裡突然變得很大，牙刷架上還插著兩支牙刷。",
+      "severity": "medium",
+      "rarity": "common",
+      "trigger": "mandatory",
+      "once": true,
+      "conditions": {
+        "partner": true
+      },
+      "tags": [
+        "partner_loss",
+        "partner"
+      ],
+      "source": "calibrated",
+      "options": [
+        {
+          "id": "keep",
+          "label": "家裡的擺設都不動，慢慢來",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -10
+            },
+            {
+              "type": "text",
+              "text": "你沒有收起任何東西，只是每天幫那盆植物澆水。"
+            }
+          ],
+          "resultText": "你讓家裡維持原來的樣子。有些晚上很難熬，但你一天一天地過了。"
+        },
+        {
+          "id": "move",
+          "label": "搬到離親友近一點的地方",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -3
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -6
+            },
+            {
+              "type": "flag",
+              "flag": "moved_after_loss",
+              "value": true
+            }
+          ],
+          "resultText": "你花了大約 3 萬搬家，搬到走路就能見到熟人的地方。新家很小，但窗外有人聲。"
+        },
+        {
+          "id": "promise",
+          "label": "把你們說好要一起做的事，一件一件做完",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -8
+            },
+            {
+              "type": "timed",
+              "target": "happinessPerYear",
+              "amount": 2,
+              "years": 3
+            },
+            {
+              "type": "flag",
+              "flag": "kept_promise",
+              "value": true
+            }
+          ],
+          "resultText": "你翻出你們以前寫的清單。第一件是去看海，你去了，帶著一張照片。"
+        }
+      ]
+    },
+    {
+      "id": "partner_photo",
+      "title": "跟照片說話",
+      "text": "另一半離開以後，你開始跟照片說話。早上說今天的天氣，晚上說今天吃了什麼。",
+      "severity": "small",
+      "rarity": "uncommon",
+      "trigger": "random",
+      "once": true,
+      "conditions": {
+        "partner": true,
+        "partnerAlive": false
+      },
+      "tags": [
+        "partner"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "park",
+          "label": "把照片帶去公園，讓照片裡的人也看看今年的花",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 2
+            },
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": 1
+            }
+          ],
+          "resultText": "你坐在你們以前常坐的那張椅子上。風吹過來的時候，你覺得被陪著。"
+        },
+        {
+          "id": "group",
+          "label": "去參加社區的喪偶支持團體",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 4
+            },
+            {
+              "type": "flag",
+              "flag": "support_group",
+              "value": true
+            }
+          ],
+          "resultText": "團體裡的人都不太說話，但每個人都懂。散會時，有人跟你說：「下週見。」"
+        }
+      ]
+    },
+    {
+      "id": "japan_trip",
+      "title": "日本自由行",
+      "text": {
+        "55": "機票促銷，大阪五天四夜。你在比價網站上滑了一整個晚上，購物車裡已經放了三盒藥妝。",
+        "75": "旅行社推出「慢慢走」長輩團，不趕行程，每天睡到八點，還有隨團護理師。"
+      },
+      "severity": "small",
+      "rarity": "common",
+      "trigger": "random",
+      "cooldown": 3,
+      "conditions": {
+        "maxAge": 82,
+        "min": {
+          "health": 40
+        }
+      },
+      "tags": [
+        "travel",
+        "enjoy"
+      ],
+      "enjoyTag": "travel",
+      "source": "assumption",
+      "options": [
+        {
+          "id": "go",
+          "label": "去，行李超重 5 公斤都是伴手禮",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -10
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 5
+            },
+            {
+              "type": "flag",
+              "flag": "went_japan",
+              "value": true
+            }
+          ],
+          "resultText": "你花了大約 10 萬，回來行李超重 5 公斤，全是伴手禮。親戚收到的時候，你覺得自己像聖誕老人。"
+        },
+        {
+          "id": "next",
+          "label": "明年再去，機票會更便宜",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -1
+            },
+            {
+              "type": "flag",
+              "flag": "travel_skipped",
+              "value": true
+            }
+          ],
+          "resultText": "你關掉購物車。三個月後，同一張機票漲了 4 千。"
+        }
+      ]
+    },
+    {
+      "id": "cny",
+      "title": "過年發紅包",
+      "text": {
+        "55": "過年了。家族聚會上，小孩一排站好，雙手伸出來的速度比你當年領年終還快。",
+        "85": "過年了，你是全家最年長的人。大家輪流來跟你拜年，你把準備好的紅包一個一個發出去。"
+      },
+      "severity": "small",
+      "rarity": "common",
+      "trigger": "random",
+      "cooldown": 4,
+      "tags": [
+        "festival"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "big",
+          "label": "每個人都包大的，過年就是要大氣",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -3
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 4
+            }
+          ],
+          "resultText": "你包了大約 3 萬的紅包。小孩們說你是今年的財神爺，你決定接受這個封號。"
+        },
+        {
+          "id": "small",
+          "label": "每人一個 600，心意到就好",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -0.6
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 1
+            }
+          ],
+          "resultText": "你包了大約 6 千。有個姪子打開紅包，很有禮貌地說了三次謝謝。"
+        }
+      ]
+    },
+    {
+      "id": "mid_autumn",
+      "title": "中秋烤肉",
+      "text": "中秋節，社區在中庭烤肉，香味飄到七樓。樓下有人在喊：「香腸烤好了，誰要？」",
+      "severity": "small",
+      "rarity": "common",
+      "trigger": "random",
+      "cooldown": 4,
+      "tags": [
+        "festival",
+        "enjoy"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "join",
+          "label": "下樓加入，自備一盒肉片",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -0.1
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 4
+            }
+          ],
+          "resultText": "你帶了一盒肉片下樓，回來的時候多了三個新朋友和一身烤肉味。",
+          "dice": {
+            "p": 0.3,
+            "success": {
+              "text": "你吃了五串香腸和兩片吐司，半夜胃食道逆流。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "health",
+                  "amount": -1
+                }
+              ]
+            },
+            "fail": {
+              "text": "你吃得剛剛好，還帶了一顆柚子回家。",
+              "effects": []
+            }
+          }
+        },
+        {
+          "id": "moon",
+          "label": "在陽台泡茶賞月，安安靜靜",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 1
+            },
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": 1
+            }
+          ],
+          "resultText": "你在陽台泡了一壺茶。月亮很圓，樓下的笑聲剛好傳得上來。"
+        }
+      ]
+    },
+    {
+      "id": "mazu",
+      "title": "媽祖遶境",
+      "text": "媽祖遶境經過你家附近，鞭炮聲從早上響到晚上。鄰居問你：「要不要跟著走一段？聽說很保庇。」",
+      "severity": "small",
+      "rarity": "uncommon",
+      "trigger": "random",
+      "cooldown": 5,
+      "conditions": {
+        "maxAge": 80,
+        "min": {
+          "health": 45
+        }
+      },
+      "tags": [
+        "festival"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "walk",
+          "label": "跟著走一段，順便鑽轎底",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 5
+            }
+          ],
+          "resultText": "你跟著走了八公里，拿到三個平安符、一瓶礦泉水和一包香腸。",
+          "dice": {
+            "p": 0.25,
+            "success": {
+              "text": "腳底起了兩顆水泡，你一拐一拐地走回家。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "health",
+                  "amount": -1
+                }
+              ]
+            },
+            "fail": {
+              "text": "走完你覺得全身通暢，晚上睡得特別好。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "health",
+                  "amount": 1
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "home",
+          "label": "在家門口擺香案拜拜",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -0.2
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 2
+            }
+          ],
+          "resultText": "你準備了水果和餅乾，等了兩個小時，轎子經過只用了十秒。你覺得很值得。"
+        }
+      ]
+    },
+    {
+      "id": "house_leak",
+      "title": "天花板在滴水",
+      "text": "天花板開始滴水，節奏比你的心跳還穩。師傅爬上頂樓看了一下：「整個防水層都要重做。」",
+      "severity": "medium",
+      "rarity": "common",
+      "trigger": "random",
+      "cooldown": 10,
+      "conditions": {
+        "home": "own"
+      },
+      "tags": [
+        "bad",
+        "home"
+      ],
+      "source": "assumption",
+      "options": [
+        {
+          "id": "full",
+          "label": "整個重做，一次花錢一次心安",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -45
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 2
+            },
+            {
+              "type": "flag",
+              "flag": "roof_fixed",
+              "value": true
+            }
+          ],
+          "resultText": "你花了 45 萬重做防水。之後每次下大雨，你都會抬頭看天花板，然後很滿意。"
+        },
+        {
+          "id": "patch",
+          "label": "先局部補一下，撐幾年再說",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -8
+            }
+          ],
+          "resultText": "你花了 8 萬局部修補。",
+          "dice": {
+            "p": 0.4,
+            "success": {
+              "text": "兩年後又漏了，這次漏在床頭。",
+              "effects": [
+                {
+                  "type": "delayed",
+                  "years": 2,
+                  "effects": [
+                    {
+                      "type": "instant",
+                      "target": "assets",
+                      "amount": -25
+                    },
+                    {
+                      "type": "instant",
+                      "target": "happiness",
+                      "amount": -3
+                    },
+                    {
+                      "type": "text",
+                      "text": "天花板又漏水了，這次修了 25 萬。"
+                    }
+                  ]
+                }
+              ]
+            },
+            "fail": {
+              "text": "補得很好，撐了好多年。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": 1
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "bucket",
+          "label": "先放一個水桶，雨聲當白噪音",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -4
+            }
+          ],
+          "resultText": "你在客廳放了一個紅色水桶，下雨時滴答滴答，像一首不太好聽的歌。",
+          "dice": {
+            "p": 0.5,
+            "success": {
+              "text": "壁癌開始長，你的鼻子也開始癢。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "health",
+                  "amount": -2
+                },
+                {
+                  "type": "delayed",
+                  "years": 3,
+                  "effects": [
+                    {
+                      "type": "instant",
+                      "target": "assets",
+                      "amount": -30
+                    },
+                    {
+                      "type": "text",
+                      "text": "牆壁的壁癌越來越大，最後還是整面重做，花了 30 萬。"
+                    }
+                  ]
+                }
+              ]
+            },
+            "fail": {
+              "text": "那年雨下得不多，水桶只裝了一點點。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": 1
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "diary",
+      "title": "年輕時的日記",
+      "text": "整理抽屜時，你翻出一本年輕時的日記，紙已經黃了。你想把它交給家裡最年輕的那個人。",
+      "severity": "small",
+      "rarity": "rare",
+      "trigger": "random",
+      "once": true,
+      "conditions": {
+        "minAge": 84
+      },
+      "tags": [
+        "family"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "give",
+          "label": "交給他，跟他說「慢慢看就好」",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 4
+            },
+            {
+              "type": "flag",
+              "flag": "gave_diary",
+              "value": true
+            }
+          ],
+          "resultText": "他接過日記，翻開第一頁，看了很久。後來他說，原來你年輕的時候也害怕過。"
+        },
+        {
+          "id": "reread",
+          "label": "先自己再讀一遍",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 2
+            }
+          ],
+          "resultText": "你讀了一個下午。有些事情你已經忘了，有些事情你還記得很清楚。"
+        }
+      ]
+    },
+    {
+      "id": "insomnia",
+      "title": "凌晨三點",
+      "text": "半夜三點醒來，天花板很清楚，睡意很模糊。這已經是這個月的第十次了。",
+      "severity": "small",
+      "rarity": "common",
+      "trigger": "random",
+      "cooldown": 5,
+      "conditions": {
+        "max": {
+          "happiness": 55
+        }
+      },
+      "tags": [
+        "bad",
+        "health"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "clinic",
+          "label": "去掛睡眠門診，好好問一次",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -0.5
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -1
+            },
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": 1
+            }
+          ],
+          "resultText": "你花了大約 5 千做檢查。醫生說你需要的不只是藥，也需要白天多曬太陽、多跟人說話。"
+        },
+        {
+          "id": "drama",
+          "label": "起來追劇，等天亮",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -3
+            },
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": -1
+            }
+          ],
+          "resultText": "你一個晚上看完了六集。天亮的時候，劇裡的人都和好了，你還是很累。"
+        }
+      ]
+    },
+    {
+      "id": "friend_farewell",
+      "title": "老同學的告別式",
+      "text": "老同學走了。告別式上，照片裡的他還很年輕，是你記得的樣子。",
+      "severity": "small",
+      "rarity": "common",
+      "trigger": "random",
+      "cooldown": 6,
+      "conditions": {
+        "minAge": 65
+      },
+      "tags": [
+        "bad",
+        "friends"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "speak",
+          "label": "上台說幾句話，替大家說聲再見",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -3
+            },
+            {
+              "type": "flag",
+              "flag": "lost_friend",
+              "value": true
+            }
+          ],
+          "resultText": "你說了你們高中翹課去吃冰的那一天。台下有人笑了，也有人哭了。"
+        },
+        {
+          "id": "quiet",
+          "label": "安靜地坐在最後一排",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -4
+            },
+            {
+              "type": "flag",
+              "flag": "lost_friend",
+              "value": true
+            }
+          ],
+          "resultText": "你坐在最後一排，從頭到尾都沒有說話。回家的路上，你傳了一則訊息給另一個很久沒聯絡的同學。"
+        }
+      ]
+    },
+    {
+      "id": "appliances_break",
+      "title": "家電約好一起退休",
+      "text": "冷氣、洗衣機和熱水器像是約好了一樣，同一個月一起壞掉。你覺得它們也想退休了。",
+      "severity": "small",
+      "rarity": "common",
+      "trigger": "random",
+      "cooldown": 7,
+      "tags": [
+        "bad",
+        "home"
+      ],
+      "source": "assumption",
+      "options": [
+        {
+          "id": "new",
+          "label": "全部換新的一級能效，一次解決",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -8
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -1
+            }
+          ],
+          "resultText": "你花了大約 8 萬換了三台新家電。說明書加起來比你的健保卡還厚。"
+        },
+        {
+          "id": "repair",
+          "label": "叫師傅來修，能撐就撐",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -2
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -2
+            }
+          ],
+          "resultText": "師傅修好了兩台，收了 2 萬。",
+          "dice": {
+            "p": 0.4,
+            "success": {
+              "text": "熱水器在寒流來的那天又壞了，你洗了一個很清醒的冷水澡。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": -2
+                },
+                {
+                  "type": "instant",
+                  "target": "health",
+                  "amount": -1
+                }
+              ]
+            },
+            "fail": {
+              "text": "修好的兩台撐得比你想的還久。",
+              "effects": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "family_quarrel",
+      "title": "團圓飯上的爭執",
+      "text": "團圓飯吃到一半，孩子們為了以後誰要多照顧你吵了起來。火鍋還在滾，桌上突然很安靜。",
+      "severity": "small",
+      "rarity": "uncommon",
+      "trigger": "random",
+      "once": true,
+      "conditions": {
+        "kids": true,
+        "minAge": 68
+      },
+      "tags": [
+        "bad",
+        "kids"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "meeting",
+          "label": "把話說開，約一次家庭會議",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -2
+            },
+            {
+              "type": "flag",
+              "flag": "family_meeting",
+              "value": true
+            }
+          ],
+          "resultText": "你們約了一個週末，把你的想法、錢和以後的安排都攤開來說。",
+          "dice": {
+            "p": 0.5,
+            "success": {
+              "text": "說開之後，大家反而輕鬆了，還排了一張輪流回家吃飯的表。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": 4
+                }
+              ]
+            },
+            "fail": {
+              "text": "有些話說開了，有些話還卡著，但至少大家都知道你的想法了。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": -2
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "eat",
+          "label": "先吃飯，這件事以後再說",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -4
+            }
+          ],
+          "resultText": "你夾了一塊肉給每個人，說：「先吃，菜要涼了。」那頓飯後來很安靜。"
+        }
+      ]
+    },
+    {
+      "id": "quiet_holiday",
+      "title": "安靜的連假",
+      "text": "連假的時候，大家都出去玩了，整棟樓安靜到你聽得到冰箱的聲音。",
+      "severity": "small",
+      "rarity": "common",
+      "trigger": "random",
+      "cooldown": 5,
+      "conditions": {
+        "max": {
+          "happiness": 60
+        }
+      },
+      "tags": [
+        "bad"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "movie",
+          "label": "自己去看一場電影",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -0.03
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -1
+            }
+          ],
+          "resultText": "你一個人去看了一場電影，買了一份爆米花。散場時你發現，一個人看電影也沒有那麼糟。"
+        },
+        {
+          "id": "sleep",
+          "label": "在家早早睡了",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -3
+            }
+          ],
+          "resultText": "你九點就關燈了。半夜醒來，外面還是很安靜。"
+        }
+      ]
+    },
+    {
+      "id": "bathroom_slip",
+      "title": "浴室滑了一跤",
+      "text": "你在浴室滑了一跤，還好只是瘀青。醫生說，下一次不一定有這麼好運。",
+      "severity": "small",
+      "rarity": "common",
+      "trigger": "random",
+      "once": true,
+      "conditions": {
+        "minAge": 75
+      },
+      "tags": [
+        "bad",
+        "health",
+        "home"
+      ],
+      "source": "calibrated",
+      "options": [
+        {
+          "id": "rails",
+          "label": "裝扶手和止滑墊，家裡全面檢查",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -1.5
+            },
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": 1
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -1
+            },
+            {
+              "type": "flag",
+              "flag": "home_safety",
+              "value": true
+            }
+          ],
+          "resultText": "你花了大約 1 萬 5 裝扶手和止滑墊。家裡看起來有點像醫院，但你走起來安心多了。"
+        },
+        {
+          "id": "careful",
+          "label": "以後小心一點就好",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -1
+            }
+          ],
+          "resultText": "你說以後會小心。",
+          "dice": {
+            "p": 0.3,
+            "success": {
+              "text": "幾個月後你又滑了一次，這次扭到了手腕。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "health",
+                  "amount": -4
+                }
+              ]
+            },
+            "fail": {
+              "text": "後來你都扶著牆走，沒有再滑倒。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "health",
+                  "amount": -1
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "invoice_jackpot",
+      "title": "統一發票特獎",
+      "text": "你對發票對到第三張，手開始抖。對了四次，沒有錯：特獎，200 萬。",
+      "severity": "small",
+      "rarity": "legend",
+      "trigger": "random",
+      "once": true,
+      "tags": [
+        "legend"
+      ],
+      "source": "official",
+      "options": [
+        {
+          "id": "save",
+          "label": "低調存起來，跟誰都不說",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": 160
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 4
+            }
+          ],
+          "resultText": "扣完稅，你拿到 160 萬。你跟誰都沒說，只是那陣子走路特別輕。"
+        },
+        {
+          "id": "share",
+          "label": "請全家出國，剩下的存起來",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": 130
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 6
+            }
+          ],
+          "resultText": "扣完稅 160 萬，你拿 30 萬請全家出國。大家在機場合照，舉著那張發票的影印本。"
+        }
+      ]
+    },
+    {
+      "id": "live_to_100",
+      "title": "一百歲",
+      "text": "你一百歲了。里長帶著一束花和區公所的賀禮來，還有記者幫你拍了一張照片。",
+      "severity": "small",
+      "rarity": "legend",
+      "trigger": "random",
+      "once": true,
+      "conditions": {
+        "minAge": 100
+      },
+      "tags": [
+        "legend"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "secret",
+          "label": "跟記者說，長壽的秘訣是每天一顆芭樂",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 5
+            }
+          ],
+          "resultText": "隔天的地方新聞標題是「百歲人瑞：芭樂是關鍵」。那個月，巷口水果攤的芭樂賣光了。"
+        },
+        {
+          "id": "thanks",
+          "label": "只說了一句：謝謝大家",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 4
+            }
+          ],
+          "resultText": "你說完那句話，大家都安靜了一下，然後一起鼓掌。照片裡的你，笑得很淡，也很亮。"
+        }
+      ]
+    }
+  ]
+}

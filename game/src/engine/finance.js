@@ -1,0 +1,99 @@
+/** 現金流、勞保、醫療、照顧、財富分數（全部萬元、實質）。 */
+import {
+  laborInsuranceMonthly,
+  laborInsuranceLumpSum,
+  laborInsuranceStatutoryAge,
+} from '../../../src/domain/taiwanBenefits.js';
+import { V, clamp } from './assumptions.js';
+
+/** 勞保：年資 = 退休年齡 − 22；未滿 15 年改領一次金。 */
+export function laborInsuranceSetup(inputs) {
+  const years = Math.max(0, inputs.retireAge - V.income.workStartAge);
+  const birthYear = inputs.currentYear - inputs.age;
+  const statutory = laborInsuranceStatutoryAge(birthYear);
+  const salary = V.income.insuredSalary;
+  const monthly = laborInsuranceMonthly({ salary, years });
+  const lumpSum = monthly > 0 ? 0 : laborInsuranceLumpSum({ salary, years }) / 10000;
+  return {
+    startAge: Math.max(inputs.retireAge, statutory),
+    annual: (monthly * 12) / 10000,
+    monthly: Math.round(monthly),
+    years,
+    lumpSum,
+  };
+}
+
+/** 自付醫療（萬／年）。 */
+export function medicalCost(age, health, insurance) {
+  let m = V.spending.medicalAt65 * Math.pow(1 + V.spending.medicalGrowth, age - 65);
+  if (health < V.spending.lowHealthLine) m *= V.spending.medicalLowHealthMult;
+  if (insurance) m *= V.spending.insuranceMult;
+  return m;
+}
+
+export function careCost(mode, insurance) {
+  if (!mode) return 0;
+  const c = V.spending.care[mode] || 0;
+  return insurance ? c * V.spending.insuranceMult : c;
+}
+
+/** 在第 yi 年仍有效的限時效果總和。 */
+export function timedSum(state, target, yi) {
+  let s = 0;
+  for (const t of state.timed) if (t.target === target && t.untilYearIndex >= yi) s += t.amount;
+  return s;
+}
+
+/** 某一年的支出明細（萬）。loanBalance 可傳入推算用的剩餘貸款。 */
+export function spendingFor(state, age, yi, loanBalance = state.loan.balance) {
+  const mult = Math.max(0, 1 + timedSum(state, 'annualSpendPct', yi));
+  const living = Math.max(0, state.annualSpend * mult);
+  const loan = state.loan.annualPayment > 0 ? Math.min(loanBalance, state.loan.annualPayment) : 0;
+  const nhi = V.spending.nhiAnnual;
+  const medical = medicalCost(age, state.indices.health, state.inputs.insurance) + nhi;
+  const care = careCost(state.care, state.inputs.insurance);
+  return { living, loan, medical, care, total: living + loan + medical + care };
+}
+
+/** 某一年的收入明細（萬）。 */
+export function incomeFor(state, age, yi) {
+  const labor = age >= state.laborInsurance.startAge ? state.laborInsurance.annual : 0;
+  const work = Math.max(0, state.extraIncome + timedSum(state, 'extraIncome', yi));
+  return { labor, work, total: labor + work };
+}
+
+/**
+ * 還能撐的年數（0% 實質報酬，往前逐年推算），從 fromAge / fromYi 那一年開始算。
+ * @returns {number} 年數，上限 horizon
+ */
+export function yearsOfRunway(state, fromAge, fromYi, horizon = V.wealth.horizon) {
+  let A = Math.max(0, state.assets);
+  let loan = state.loan.balance;
+  let years = 0;
+  for (let t = 0; t < horizon; t++) {
+    const age = fromAge + t;
+    const yi = fromYi + t;
+    const sp = spendingFor(state, age, yi, loan);
+    loan = Math.max(0, loan - sp.loan);
+    const net = sp.total - incomeFor(state, age, yi).total;
+    if (net <= 0) {
+      A -= net;
+      years += 1;
+      continue;
+    }
+    if (A >= net) {
+      A -= net;
+      years += 1;
+    } else {
+      years += A / net;
+      return years;
+    }
+  }
+  return years;
+}
+
+/** 財富分數 0–100。 */
+export function wealthScore(state, fromAge, fromYi) {
+  const y = yearsOfRunway(state, fromAge, fromYi);
+  return clamp(y * V.wealth.perYear, 0, 100);
+}
