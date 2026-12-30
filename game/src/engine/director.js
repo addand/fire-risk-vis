@@ -146,6 +146,9 @@ export function cardWeight(card, state, yi) {
   if (t.includes('rescue') && (h < V.director.rescueLine || state.indices.wealth < V.director.rescueLine)) w *= V.director.rescueMult;
   if (t.includes('health')) w *= 1 + V.director.lowHealthHealth * Math.max(0, 60 - state.indices.health);
   if (t.includes('scam')) w *= 1 + V.director.scamLowHappiness * Math.max(0, 50 - h);
+  // 家庭狀態塑造人生：另一半還在就常有伴侶事件，有兒女就常有兒女事件
+  if (t.includes('partner') && state.family.partner && state.family.partnerAlive) w *= V.director.partnerWeight;
+  if (t.includes('kids') && state.family.kids) w *= V.director.kidsWeight;
   if (card.npc) {
     const n = npcOf(state, card.npc);
     w *= V.director.npcWeight * clamp(1 + 0.25 * (n ? n.affinity : 0), 0.25, 2);
@@ -261,8 +264,13 @@ export function pickGray(state, lib, rng, world) {
   const stage = stageOf(state.age);
   const pool = lib.gray.filter((l) => l.stages.includes(stage) && checkConditions(l.conditions, state, null, world));
   if (pool.length === 0) return null;
-  // callback 類 ×2；依生活等級寫的灰字 ×2，讓花費和文字對得起來
-  const w = pool.map((l) => ((l.kind === 'callback' ? 2 : 1) * (l.conditions && l.conditions.lifestyle ? 2 : 1)) / (1 + 4 * (state.grayUsed[l.id] || 0)));
+  // callback 類 ×2；依生活等級寫的灰字 ×2，讓花費和文字對得起來；伴侶、兒女的句子 ×5
+  const family = (c) => !!c && (c.partnerAlive === true || c.partner === true || c.kids === true);
+  const w = pool.map(
+    (l) =>
+      ((l.kind === 'callback' ? 2 : 1) * (l.conditions && l.conditions.lifestyle ? 2 : 1) * (family(l.conditions) ? V.director.familyGrayWeight : 1)) /
+      (1 + 4 * (state.grayUsed[l.id] || 0)),
+  );
   const i = weightedIndex(rng, w);
   return i < 0 ? null : pool[i];
 }

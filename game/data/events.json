@@ -2622,7 +2622,8 @@
       "once": true,
       "tags": [
         "care",
-        "health"
+        "health",
+        "kids"
       ],
       "source": "calibrated",
       "options": [
@@ -2758,7 +2759,8 @@
       "conditions": {
         "kids": false,
         "partner": true,
-        "care": false
+        "care": false,
+        "partnerAlive": true
       },
       "once": true,
       "tags": [
@@ -2903,8 +2905,8 @@
       "trigger": "mandatory",
       "conditions": {
         "kids": false,
-        "partner": false,
-        "care": false
+        "care": false,
+        "partnerAlive": false
       },
       "once": true,
       "tags": [
@@ -4250,7 +4252,7 @@
       "options": [
         {
           "id": "lend",
-          "label": "借 100 萬，爸媽是最早的天使投資人",
+          "label": "借 100 萬，你就是最早的天使投資人",
           "effects": [
             {
               "type": "instant",
@@ -4476,7 +4478,7 @@
         },
         {
           "id": "grab",
-          "label": "搶著付錢，爸媽就是要付錢",
+          "label": "搶著付錢，長輩就是要付錢",
           "effects": [
             {
               "type": "instant",
@@ -7445,6 +7447,737 @@
             }
           ],
           "resultText": "你說完那句話，大家都安靜了一下，然後一起鼓掌。照片裡的你，笑得很淡，也很亮。"
+        }
+      ]
+    },
+    {
+      "id": "partner_trip",
+      "title": "兩個人的小旅行",
+      "text": "另一半翻著旅遊雜誌，指著一間海邊民宿說：「我們好久沒有兩個人出去了。」",
+      "severity": "small",
+      "rarity": "common",
+      "trigger": "random",
+      "cooldown": 6,
+      "conditions": {
+        "partner": true,
+        "partnerAlive": true,
+        "maxAge": 85
+      },
+      "tags": [
+        "partner",
+        "travel"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "go",
+          "label": "訂兩晚，坐火車去",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -3
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 4
+            }
+          ],
+          "resultText": "你們花了 3 萬去海邊住了兩晚。早餐的煎蛋普普通通，但窗外的海很好看。"
+        },
+        {
+          "id": "bus",
+          "label": "搭公車坐到一個沒去過的終點站",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -0.1
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 2
+            }
+          ],
+          "resultText": "終點站是一間廟和一家豆花店。你們吃了兩碗豆花，說下次要坐另一條線。"
+        }
+      ]
+    },
+    {
+      "id": "partner_quarrel",
+      "title": "冷氣要開幾度",
+      "text": "你覺得 26 度剛好，另一半覺得 24 度才睡得著。遙控器被藏起來兩次了。",
+      "severity": "small",
+      "rarity": "common",
+      "trigger": "random",
+      "cooldown": 5,
+      "conditions": {
+        "partner": true,
+        "partnerAlive": true
+      },
+      "tags": [
+        "partner",
+        "bad"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "sorry",
+          "label": "先道歉，順便買一台電風扇",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -0.2
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -1
+            }
+          ],
+          "resultText": "你花 2 千買了一台電風扇，放在自己那一邊。",
+          "dice": {
+            "p": 0.5,
+            "stake": "對方也讓一步",
+            "success": {
+              "text": "另一半把冷氣調成 25 度，說這是兩個人的中間值。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": 3
+                }
+              ]
+            },
+            "fail": {
+              "text": "另一半說電風扇很吵，你們又多吵了一個晚上。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": -1
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "separate",
+          "label": "今晚你去睡客廳沙發",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -2
+            },
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": -1
+            }
+          ],
+          "resultText": "沙發比你記得的還短。隔天早上，你們都裝作沒事。"
+        }
+      ]
+    },
+    {
+      "id": "partner_checkup",
+      "title": "陪另一半回診",
+      "text": "另一半的回診單上寫著「需家屬陪同」。醫院的停車場排到馬路上。",
+      "severity": "small",
+      "rarity": "uncommon",
+      "trigger": "random",
+      "cooldown": 6,
+      "conditions": {
+        "partner": true,
+        "partnerAlive": true,
+        "minAge": 63
+      },
+      "tags": [
+        "partner",
+        "health"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "together",
+          "label": "一起去，順便你也做個健康檢查",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -0.5
+            },
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": 2
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 1
+            }
+          ],
+          "resultText": "你們在候診區坐了兩個小時，聊了很多平常不會聊的事。你也順便抽了血。"
+        },
+        {
+          "id": "cook",
+          "label": "讓對方自己去，你在家煮好晚餐",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 1
+            }
+          ],
+          "resultText": "你煮了一鍋雞湯等對方回來。",
+          "dice": {
+            "p": 0.3,
+            "stake": "報告有事沒告訴你",
+            "success": {
+              "text": "過了一個月你才知道報告上有一項要追蹤。對方說：「怕你擔心。」",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": -3
+                }
+              ]
+            },
+            "fail": {
+              "text": "對方回來說一切都好，還把雞湯喝了兩碗。",
+              "effects": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "partner_anniversary",
+      "title": "結婚紀念日",
+      "text": "手機跳出提醒：今天是你們的結婚紀念日。你看了一眼另一半，對方好像也剛看到。",
+      "severity": "small",
+      "rarity": "common",
+      "trigger": "random",
+      "cooldown": 4,
+      "conditions": {
+        "partner": true,
+        "partnerAlive": true
+      },
+      "tags": [
+        "partner",
+        "enjoy"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "dinner",
+          "label": "訂一間好一點的餐廳",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -0.8
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 3
+            }
+          ],
+          "resultText": "你們花了 8 千吃了一頓牛排。服務生問要不要拍照，你們都說好。"
+        },
+        {
+          "id": "card",
+          "label": "手寫一張卡片",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 2
+            }
+          ],
+          "resultText": "你寫了三行字，改了兩次，最後偷偷夾在對方的老花眼鏡盒裡。",
+          "dice": {
+            "p": 0.5,
+            "stake": "對方看到偷偷紅了眼眶",
+            "success": {
+              "text": "對方什麼都沒說，但那張卡片後來一直放在床頭。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": 2
+                }
+              ]
+            },
+            "fail": {
+              "text": "對方說你的字還是一樣醜，然後笑了很久。",
+              "effects": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "partner_dream",
+      "title": "另一半一直想去的地方",
+      "text": "另一半說，年輕時一直想去看一次極光，那時候沒錢也沒假。現在有時間了，只是膝蓋沒以前好。",
+      "severity": "medium",
+      "rarity": "uncommon",
+      "trigger": "random",
+      "once": true,
+      "conditions": {
+        "partner": true,
+        "partnerAlive": true,
+        "minAge": 62,
+        "maxAge": 80
+      },
+      "tags": [
+        "partner",
+        "travel",
+        "enjoy"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "aurora",
+          "label": "報名冰島團，去看極光",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -25
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 10
+            },
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": -1
+            }
+          ],
+          "resultText": "你們花了 25 萬去冰島。第三個晚上，天空真的綠了，對方在冷風裡哭得很用力。"
+        },
+        {
+          "id": "stars",
+          "label": "先去合歡山看星星",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -2
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 5
+            }
+          ],
+          "resultText": "你們花了 2 萬上合歡山。沒有極光，但銀河很清楚，對方說這樣也很好。"
+        },
+        {
+          "id": "later",
+          "label": "說再等幾年，等錢多存一點",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -3
+            },
+            {
+              "type": "flag",
+              "flag": "dream_delayed",
+              "value": true
+            }
+          ],
+          "resultText": "對方說好，然後把那本旅遊雜誌收進了抽屜。"
+        }
+      ]
+    },
+    {
+      "id": "partner_fall",
+      "title": "另一半跌倒了",
+      "text": "另一半在浴室滑了一跤，手腕骨折，醫生說要休養三個月。很多事突然都變成你的事。",
+      "severity": "medium",
+      "rarity": "uncommon",
+      "trigger": "random",
+      "once": true,
+      "conditions": {
+        "partner": true,
+        "partnerAlive": true,
+        "minAge": 70
+      },
+      "tags": [
+        "partner",
+        "health",
+        "bad"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "self",
+          "label": "自己照顧，什麼都自己來",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -1
+            },
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": -2
+            }
+          ],
+          "resultText": "你學會了綁頭髮、扣釦子和煮不太鹹的粥。",
+          "dice": {
+            "p": 0.4,
+            "stake": "你也閃到腰",
+            "success": {
+              "text": "第二個月你扶對方起床時閃到腰，兩個人一起去復健。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "health",
+                  "amount": -3
+                }
+              ]
+            },
+            "fail": {
+              "text": "三個月過去，對方說你是全世界最兇但最準時的看護。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": 2
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "aide",
+          "label": "請看護三個月",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -12
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -1
+            }
+          ],
+          "resultText": "你們花了 12 萬請看護。看護很會做菜，三個月後你們都胖了一點。"
+        },
+        {
+          "id": "respite",
+          "label": "申請長照的喘息服務，輪著來",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -2
+            },
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": -1
+            }
+          ],
+          "resultText": "居家服務每週來三次，自付大約 2 萬。其他時間你自己來，累，但撐得住。"
+        }
+      ]
+    },
+    {
+      "id": "kids_visit",
+      "title": "孩子帶全家回來吃飯",
+      "text": "孩子在群組說週末要回家吃飯，後面跟了一個「大家都會到」的貼圖。",
+      "severity": "small",
+      "rarity": "common",
+      "trigger": "random",
+      "cooldown": 3,
+      "conditions": {
+        "kids": true
+      },
+      "tags": [
+        "kids",
+        "enjoy"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "cook",
+          "label": "自己煮一桌",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -0.6
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 3
+            },
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": -1
+            }
+          ],
+          "resultText": "你從早上忙到晚上，花了 6 千買菜。大家吃得很乾淨，碗是孩子洗的。"
+        },
+        {
+          "id": "restaurant",
+          "label": "直接訂餐廳，大家都輕鬆",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -1.5
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 3
+            }
+          ],
+          "resultText": "你們在餐廳吃了 1 萬 5。結帳時孩子搶著付，你搶贏了。"
+        }
+      ]
+    },
+    {
+      "id": "kids_loan",
+      "title": "孩子想借錢買房",
+      "text": "孩子看中了一間房子，頭期款還差一點。吃飯時說得很小聲：「可以先跟你借一點嗎？」",
+      "severity": "medium",
+      "rarity": "uncommon",
+      "trigger": "random",
+      "cooldown": 10,
+      "conditions": {
+        "kids": true,
+        "minAge": 62,
+        "maxAge": 80
+      },
+      "tags": [
+        "kids",
+        "money"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "lend",
+          "label": "借 50 萬，說好慢慢還",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -50
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 2
+            }
+          ],
+          "resultText": "你借了 50 萬。孩子說每個月會還一點。",
+          "dice": {
+            "p": 0.6,
+            "stake": "孩子三年內還清",
+            "success": {
+              "text": "孩子每個月都準時轉帳，備註寫著「謝謝你」。",
+              "effects": [
+                {
+                  "type": "delayed",
+                  "years": 3,
+                  "effects": [
+                    {
+                      "type": "instant",
+                      "target": "assets",
+                      "amount": 50
+                    },
+                    {
+                      "type": "text",
+                      "text": "孩子把 50 萬還完了，最後一筆還多轉了一點，說是利息。"
+                    }
+                  ]
+                }
+              ]
+            },
+            "fail": {
+              "text": "孩子的房貸比想的重，還錢的事，後來大家都不太提了。",
+              "effects": [
+                {
+                  "type": "instant",
+                  "target": "happiness",
+                  "amount": -2
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "gift",
+          "label": "給 20 萬，不用還",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -20
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 3
+            }
+          ],
+          "resultText": "你給了 20 萬，跟孩子說這是提早給的。孩子抱了你一下，很用力。"
+        },
+        {
+          "id": "explain",
+          "label": "把自己的退休帳攤開來說清楚",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": -3
+            }
+          ],
+          "resultText": "你把每個月的開銷算給孩子看。孩子說懂了，那頓飯後半段有點安靜。"
+        }
+      ]
+    },
+    {
+      "id": "kids_move_back",
+      "title": "孩子搬回來住",
+      "text": "孩子換了工作，說想先搬回家住一陣子。你看著那間堆滿雜物的舊房間，想了一下要從哪裡開始整理。",
+      "severity": "medium",
+      "rarity": "uncommon",
+      "trigger": "random",
+      "once": true,
+      "conditions": {
+        "kids": true,
+        "maxAge": 80
+      },
+      "tags": [
+        "kids"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "welcome",
+          "label": "回來吧，伙食費不用給",
+          "effects": [
+            {
+              "type": "timed",
+              "target": "annualSpendPct",
+              "amount": 0.08,
+              "years": 3
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 4
+            }
+          ],
+          "resultText": "家裡多了一個人，電費和菜錢多了大約一成，晚餐桌上也多了一個人講話。"
+        },
+        {
+          "id": "rent",
+          "label": "可以，但每個月收一點伙食費",
+          "effects": [
+            {
+              "type": "timed",
+              "target": "annualSpendPct",
+              "amount": 0.03,
+              "years": 3
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 2
+            }
+          ],
+          "resultText": "孩子每個月放一個信封在餐桌上。你沒有拆，全部存了起來。"
+        },
+        {
+          "id": "nearby",
+          "label": "幫忙找附近的套房，常回來吃飯就好",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "assets",
+              "amount": -5
+            },
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 1
+            }
+          ],
+          "resultText": "你幫孩子出了 5 萬的押金和搬家費。孩子住在走路十分鐘的地方，常常剛好在吃飯時間出現。"
+        }
+      ]
+    },
+    {
+      "id": "grandkid_babysit",
+      "title": "幫忙帶孫",
+      "text": "孩子問你，下學期能不能幫忙接送孫子，還要顧到晚上七點。",
+      "severity": "small",
+      "rarity": "common",
+      "trigger": "random",
+      "cooldown": 4,
+      "conditions": {
+        "kids": true,
+        "flags": [
+          "has_grandchild"
+        ],
+        "maxAge": 82
+      },
+      "tags": [
+        "kids"
+      ],
+      "source": "narrative",
+      "options": [
+        {
+          "id": "weekdays",
+          "label": "好，一週三天",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 3
+            },
+            {
+              "type": "instant",
+              "target": "health",
+              "amount": -1
+            }
+          ],
+          "resultText": "你學會了五種恐龍的名字和一首你聽不懂的英文歌。晚上睡得特別好。"
+        },
+        {
+          "id": "weekend",
+          "label": "平常不行，週末可以",
+          "effects": [
+            {
+              "type": "instant",
+              "target": "happiness",
+              "amount": 1
+            }
+          ],
+          "resultText": "你說週末可以。孫子每個週六都在門口大喊你的名字。"
         }
       ]
     }
