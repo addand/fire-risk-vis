@@ -1,9 +1,10 @@
 // Ending: return-sequence scatter. x = 退休頭 10 年的大盤報酬（環境運氣，照開局股債比例；不是個人帳戶實際報酬）, y = lifetime average 財富.
 import * as d3 from 'd3';
 import { makeSvg } from './base.js';
-import { ENDING_COLORS, pct } from '../shared/format.js';
+import { pct } from '../shared/format.js';
+import { OTHER_COLOR } from '../shared/palette.js';
 
-export function drawScatter(container, { lives = [], pathNo, state }) {
+export function drawScatter(container, { lives = [], pathNo, state, colorOf = () => OTHER_COLOR }) {
   container.innerHTML = '';
   const pts = lives
     .map((l, i) => ({
@@ -36,9 +37,9 @@ export function drawScatter(container, { lives = [], pathNo, state }) {
     .attr('cx', (p) => x(p.x))
     .attr('cy', (p) => y(p.y))
     .attr('r', 3.5)
-    .attr('fill', (p) => ENDING_COLORS[p.type] || '#999');
+    .attr('fill', (p) => colorOf(p.type));
   if (mine) {
-    g.append('circle').attr('class', 'pt mine').attr('cx', x(mine.x)).attr('cy', y(mine.y)).attr('r', 7).attr('fill', ENDING_COLORS[mine.type] || '#d9480f');
+    g.append('circle').attr('class', 'pt mine').attr('cx', x(mine.x)).attr('cy', y(mine.y)).attr('r', 7).attr('fill', colorOf(mine.type));
     g.append('text').attr('class', 'mine-label').attr('x', x(mine.x)).attr('y', y(mine.y) - 11).attr('text-anchor', 'middle').text('你');
   }
 }

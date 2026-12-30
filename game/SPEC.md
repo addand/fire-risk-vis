@@ -355,3 +355,14 @@ start + 各項 = end）、`shares`、`returns`（stock、bond、cash、portfolio
 - 條件：`conditions.lifestyle: ['frugal', ...]`（事件卡和灰字都可用）；有這個條件的灰字權重 ×2。
 - 畫面：每年那一行加 `log-spend`（「這一年花了 N 萬・精打細算的日子」，帶 `data-lifestyle`）；通知單寫出這一段退休生活的等級。
 - 幸福目標（Alex 2026-12-30 選「花費影響幸福」）：`happinessTarget(state) = clamp(50 + 10 × log2(花費比), 40, 60)`，花費比和生活等級同一個算法（`lifestyleRatio`），錢用完後依實際能花的錢算。每年幸福往這個目標拉回差距的 15%（原本固定往 50）。生活等級（文字）在年初決定，整年不變。
+
+## 12. 配色分三層（Alex 2026-12-30）
+
+資料色只從 `src/styles.css` 的 `:root` 拿；圖表要在 JS 裡用的分類色在 `src/ui/shared/palette.js`，`tests/game/palette.test.js` 比對兩邊。
+
+1. **焦點色** `--you`：只給「你」，揭曉圖的線、100 格裡你那一格的框、散點圖你那一點。其他地方不能用（測試會檢查）。
+2. **語意色**：`--wealth`（金）、`--health`（藍綠）、`--happiness`（紫），OKLCH 亮度拉齊在 0.56–0.60。指標條、幸福／健康膠囊用同一色；膠囊上的字用 `-ink`（對比 ≥ 4.5）。健康不用綠色，因為綠色是「跌」。指標低於 30 時保留原色，加斜紋和「!」。
+3. **市場色**：`--mkt-up`／`--mkt-down` 照台股紅漲綠跌。紅綠色盲分不太出來，所以錢和報酬的漲跌數字前面一律用 CSS `::before` 加 ▲▼（不改文字內容）。
+
+其他：股債配置條 `--stock`／`--bond`／`--cash` 同一個藍，越深越冒險；桑基圖節點 `--slate`；100 格的結局只上色你的結局（`--cat-1`）和其他人最多的 3 種（`--cat-2`～`--cat-4`），其餘灰色「其他」，`endingPalette(types, myType)` 算出這一頁共用的顏色（100 格、散點圖、如果當初、結局卡）。
+檢查工具 `tools/color-check.js`：OKLab 色差 ×100，色盲用 Machado 2009 模擬；一般視覺 ≥ 15、色盲 ≥ 8（有文字或符號輔助時 ≥ 6）。

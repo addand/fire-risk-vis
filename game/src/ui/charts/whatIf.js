@@ -1,6 +1,7 @@
 // Ending: 如果當初 — the one decision whose alternatives swing the ending most (engine's whatIf()).
 import { h } from '../shared/dom.js';
-import { INDEX_KEYS, INDEX_NAMES, ENDING_COLORS, int } from '../shared/format.js';
+import { INDEX_KEYS, INDEX_NAMES, int } from '../shared/format.js';
+import { OTHER_COLOR } from '../shared/palette.js';
 
 function miniBars(avg = {}) {
   return h(
@@ -16,17 +17,17 @@ function miniBars(avg = {}) {
   );
 }
 
-function row({ label, endingName, type, averages, mine }) {
+function row({ label, endingName, type, averages, mine }, colorOf) {
   return h(
     'li',
     { class: `wi-row${mine ? ' mine' : ''}` },
     h('p', { class: 'wi-label' }, mine ? h('strong', {}, '你選的：') : '如果改選：', label),
-    h('p', { class: 'wi-ending' }, h('span', { class: 'swatch', style: { background: ENDING_COLORS[type] || '#999' } }), endingName || ''),
+    h('p', { class: 'wi-ending' }, h('span', { class: 'swatch', style: { background: colorOf(type) } }), endingName || ''),
     miniBars(averages),
   );
 }
 
-export function whatIfView(result, state, names) {
+export function whatIfView(result, state, names, colorOf = () => OTHER_COLOR) {
   if (!result || !result.decision) {
     return h('p', { class: 'quiet' }, '這一生沒有遇到中大型的決定，所以沒有「如果當初」可以比較。');
   }
@@ -44,9 +45,9 @@ export function whatIfView(result, state, names) {
     h(
       'ul',
       { class: 'wi-list' },
-      row({ label: myLabel, endingName: ending.name || names[ending.type], type: ending.type, averages: ending.averages, mine: true }),
+      row({ label: myLabel, endingName: ending.name || names[ending.type], type: ending.type, averages: ending.averages, mine: true }, colorOf),
       (result.alternatives || []).map((a) =>
-        row({ label: a.label ?? a.optionId, endingName: a.ending?.name ?? names[a.ending?.type ?? a.ending] ?? '', type: a.ending?.type ?? a.ending, averages: a.averages ?? a.ending?.averages }),
+        row({ label: a.label ?? a.optionId, endingName: a.ending?.name ?? names[a.ending?.type ?? a.ending] ?? '', type: a.ending?.type ?? a.ending, averages: a.averages ?? a.ending?.averages }, colorOf),
       ),
     ),
     h('p', { class: 'quiet small' }, '同一組市場、壽命和配角，只換掉這一個決定重跑；之後遇到同一件事照你原本的選擇，其他用中性選法。'),

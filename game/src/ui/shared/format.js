@@ -94,14 +94,3 @@ export const ENDING_FALLBACK_NAMES = {
   impermanence: '人生無常',
   dependent: '靠別人過完下半生',
 };
-export const ENDING_COLORS = {
-  full: '#2b8a3e',
-  poor_happy: '#e8590c',
-  rich_quiet: '#1971c2',
-  memories: '#c2255c',
-  laughing: '#e0a800',
-  long_road: '#0c8599',
-  kept_money: '#6741d9',
-  impermanence: '#868e96',
-  dependent: '#5c3d2e',
-};
